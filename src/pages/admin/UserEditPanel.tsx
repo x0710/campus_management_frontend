@@ -140,8 +140,9 @@ export default function UserEditPanel({
     if (showRoles) void loadRoleRelations()
   }, [load, loadRoleRelations, showRoles])
 
+  // 组织下拉只展示名称，不拼接组织编码
   const orgOptions = useMemo(
-    () => organizations.map((o) => ({ value: o.id, title: `${o.name}（${o.code}）` })),
+    () => organizations.map((o) => ({ value: o.id, title: o.name })),
     [organizations],
   )
 
@@ -343,7 +344,8 @@ export default function UserEditPanel({
       {showOrgs && (
         <>
           <div className="user-edit-label">{t('adminUsers.orgRelations')}</div>
-          <div className="org-add-member" style={{ margin: '8px 0' }}>
+          {/* 新增任职使用两列：组织 / 身份各占一半，工作地点与添加按钮单独一行 */}
+          <div className="org-add-member">
             <TreeSelect
               className="org-add-member-uid"
               treeData={orgOptions}
@@ -360,21 +362,24 @@ export default function UserEditPanel({
               onChange={(v: string) => setNewPosition(v ?? '')}
               placeholder={t('adminOrg.positionPlaceholder')}
               allowClear
+              showCode={false}
             />
-            <Input
-              className="org-add-member-place"
-              value={newWorkplace}
-              onChange={(e: ChangeEvent<HTMLInputElement>) => setNewWorkplace(e.target.value)}
-              placeholder={t('adminOrg.workplacePlaceholder')}
-            />
-            <Button
-              type="primary"
-              loading={orgBusy === 'add'}
-              disabled={newOrgId === null || !newPosition.trim()}
-              onClick={() => void addRelation()}
-            >
-              {t('adminUsers.addRelation')}
-            </Button>
+            <div className="org-add-member-row">
+              <Input
+                className="org-add-member-place"
+                value={newWorkplace}
+                onChange={(e: ChangeEvent<HTMLInputElement>) => setNewWorkplace(e.target.value)}
+                placeholder={t('adminOrg.workplacePlaceholder')}
+              />
+              <Button
+                type="primary"
+                loading={orgBusy === 'add'}
+                disabled={newOrgId === null || !newPosition.trim()}
+                onClick={() => void addRelation()}
+              >
+                {t('adminUsers.addRelation')}
+              </Button>
+            </div>
           </div>
           <Table<UserOrganization>
             rowKey="id"

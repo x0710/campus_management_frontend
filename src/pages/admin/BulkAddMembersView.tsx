@@ -110,6 +110,8 @@ interface TemplateColumnRow {
   label: string
   description: string
   required: boolean
+  /** 列名标红强调（系统角色需按规则填写） */
+  highlight?: boolean
   sampleA: string
   sampleB: string
 }
@@ -433,6 +435,7 @@ export default function BulkAddMembersView() {
         label: t(col.labelKey),
         description: t(col.descKey),
         required: col.required,
+        highlight: col.highlight,
         sampleA: col.sampleA,
         sampleB: col.sampleB,
       })),
@@ -447,7 +450,7 @@ export default function BulkAddMembersView() {
         key: 'label',
         width: 240,
         render: (value: string, record) => (
-          <span className="bulk-sample-name">
+          <span className={`bulk-sample-name${record.highlight ? ' bulk-sample-name-highlight' : ''}`}>
             {value}
             {record.required && (
               <Tag color="red" variant="filled" className="bulk-required-tag">

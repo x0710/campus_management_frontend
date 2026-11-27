@@ -8,7 +8,11 @@ import { listAllPositions } from '../api/positions'
 import { extractErrorReason } from '../api/common'
 import { useT } from '../i18n'
 
-type Props = Omit<SelectProps<string>, 'options'> & { organizationId?: number | null }
+type Props = Omit<SelectProps<string>, 'options'> & {
+  organizationId?: number | null
+  /** 是否在身份名称后附带编码（默认附带；成员详情编辑任职时只看名称） */
+  showCode?: boolean
+}
 
 /**
  * 切换组织时重建选择器，避免短暂展示上一个组织的职位。
@@ -19,7 +23,7 @@ export default function UsablePositionSelect(props: Props) {
   return <OrganizationPositionSelect key={props.organizationId ?? 'none'} {...props} />
 }
 
-function OrganizationPositionSelect({ organizationId, ...props }: Props) {
+function OrganizationPositionSelect({ organizationId, showCode = true, ...props }: Props) {
   const t = useT()
   const [options, setOptions] = useState<{ value: string; label: string }[]>([])
   const [loading, setLoading] = useState(Boolean(organizationId))
@@ -28,6 +32,9 @@ function OrganizationPositionSelect({ organizationId, ...props }: Props) {
   // 已加载的可用职位足以格式化名称，无需额外请求整份职位字典。
   const names = useMemo(() => new Map(options.map((option) => [option.value, option.label])), [options])
   const positionLabel = usePositionFormatter(names)
+  // 只展示身份名称时复用同一份名称映射，不拼接编码
+  const formatPosition = (code: string, name?: string | null) =>
+    showCode ? positionLabel(code, name) : name?.trim() || names.get(code)?.trim() || t('common.unknown')
 
   useEffect(() => {
     let cancelled = false
@@ -53,8 +60,8 @@ function OrganizationPositionSelect({ organizationId, ...props }: Props) {
       {...props}
       value={props.value || undefined}
       placeholder={!organizationId ? t('adminOrg.selectOrganizationFirst') : props.placeholder || t('adminOrg.positionPlaceholder')}
-      labelRender={({ value, label }) => label ?? positionLabel(String(value))}
-      options={options.map((option) => ({ ...option, label: positionLabel(option.value, option.label) }))}
+      labelRender={({ value, label }) => label ?? formatPosition(String(value))}
+      options={options.map((option) => ({ ...option, label: formatPosition(option.value, option.label) }))}
       loading={loading}
       disabled={props.disabled || !organizationId || loading}
       status={error ? 'error' : props.status}

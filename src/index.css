@@ -2181,28 +2181,38 @@ h3 {
   box-shadow: inset 3px 0 0 var(--member-hit-ink);
 }
 
-/* 「添加任职组织」行内表单（用于 UserEditPanel 的用户详情弹窗） */
+/* 「添加任职组织」表单（用于 UserEditPanel 的用户详情弹窗）：
+   组织 / 身份各占一半宽度，工作地点与按钮单独一行，避免输入框拉满弹窗 */
 .org-add-member {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  margin-bottom: 12px;
+}
+
+.org-add-member-uid,
+.org-add-member-pos {
+  width: 100%;
+  min-width: 0;
+}
+
+.org-add-member-row {
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 12px;
-  flex-wrap: wrap;
-}
-
-.org-add-member-uid {
-  width: 140px;
-  flex-shrink: 0;
-}
-
-.org-add-member-pos {
-  width: 200px;
-  flex-shrink: 0;
 }
 
 .org-add-member-place {
   flex: 1;
-  min-width: 120px;
+  min-width: 0;
+}
+
+/* 窄屏（手机）时恢复单列，每个控件独占一行 */
+@media (max-width: 576px) {
+  .org-add-member {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* 组织成员表：所属组织标签组（可换行，标签间留间距） */
@@ -4283,6 +4293,12 @@ h3 {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+/* 需按规则必填的列名（系统角色）标红强调 */
+.bulk-sample-name-highlight {
+  color: #cf1322;
+  font-weight: 600;
 }
 
 .bulk-required-tag {

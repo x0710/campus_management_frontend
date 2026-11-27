@@ -79,6 +79,8 @@ export function buildMemberTemplateSheets(input: MemberTemplateInput): MemberTem
       columns: BULK_TEMPLATE_COLUMNS.map((col) => ({
         header: t(col.labelKey),
         width: col.excelWidth,
+        // 需按规则必填的列（系统角色）表头标红，与页面样表说明保持一致
+        ...(col.highlight ? { headerStyle: 'danger' as const } : {}),
       })),
       rows: [
         // 第 2 行为填写说明，与第 3–4 行示例一起由导入程序自动跳过

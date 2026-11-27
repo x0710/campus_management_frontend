@@ -108,6 +108,8 @@ export interface BulkTemplateColumn {
   descKey: string
   /** 是否必填 */
   required: boolean
+  /** 是否在页面样表说明中把列名标红强调（如系统角色需按规则填写） */
+  highlight?: boolean
   /** 示例行 1 的单元格内容（李同学） */
   sampleA: string
   /** 示例行 2 的单元格内容（王同学） */
@@ -163,7 +165,8 @@ export const BULK_TEMPLATE_COLUMNS: BulkTemplateColumn[] = [
     key: 'roles',
     labelKey: 'adminUsers.fieldRoles',
     descKey: 'bulkMembers.colDesc.roles',
-    required: false,
+    required: true,
+    highlight: true,
     sampleA: '15/14',
     sampleB: '15',
     excelWidth: 18,
