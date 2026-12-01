@@ -23,6 +23,7 @@ import {
 import axios from 'axios'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router'
+import { appNameOf } from '../config/branding'
 import { CAS_LOGOUT_URL } from '../config/auth'
 import { invalidate } from '../api/cache'
 import { changeMyPassword, getCurrentUser } from '../api/auth'
@@ -241,7 +242,7 @@ export default function PortalHeader({ left }: PortalHeaderProps) {
             src={`${import.meta.env.BASE_URL}logo2.svg`}
             alt="井冈山大学"
           />
-          <span className="header-brand-name">{t('common.appName')}</span>
+          <span className="header-brand-name">{appNameOf(locale)}</span>
         </div>
         {showPortalSwitcher && (
           <Dropdown

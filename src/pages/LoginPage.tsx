@@ -1,5 +1,6 @@
 import ThemeMenu from '../components/ThemeMenu'
 import { CAMPUS_PATH } from '../config/routes'
+import { BRANDING, appNameOf } from '../config/branding'
 /**
  * 登录页：
  * 提供用户名密码登录、记住用户名、语言切换和主题切换。
@@ -120,7 +121,8 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="login-page">
+    // login-page--<项目> 由展示配置决定登录页版式与背景（见 src/config/branding/）
+    <div className={`login-page login-page--${BRANDING.loginLayout}`}>
       {/* 左上角校名标识，叠在背景板之上 */}
       <img className="login-brand" src={`${import.meta.env.BASE_URL}logo2.svg`} alt="井冈山大学" />
 
@@ -147,6 +149,8 @@ export default function LoginPage() {
           <div className="login-logo">
             <SafetyCertificateOutlined />
           </div>
+
+          <p className="login-app-name">{appNameOf(locale)}</p>
 
           <div className="login-heading">
             <h2>{t('login.welcome')}</h2>
@@ -222,7 +226,7 @@ export default function LoginPage() {
       </main>
 
       <footer className="login-footer">
-        © {new Date().getFullYear()} CampusManager
+        © {new Date().getFullYear()} {appNameOf(locale)}
       </footer>
     </div>
   )

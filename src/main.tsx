@@ -11,6 +11,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import App from './App'
 import './index.css'
+import { applyProjectBranding } from './config/branding'
 import { useClearButtonTabOrder } from './hooks/useClearButtonTabOrder'
 import { PROJECT } from './projects'
 import { useSettingsStore } from './store/settings'
@@ -58,10 +59,12 @@ function RootProviders() {
   const systemDark = useSyncExternalStore(subscribeSystemTheme, systemIsDark)
   const dark = themeMode === 'system' ? systemDark : themeMode === 'dark'
 
-  // 同步到 <html data-theme>，供自定义 CSS 变量切换明暗配色
+  // 同步到 <html data-theme>，供自定义 CSS 变量切换明暗配色；
+  // 同时按当前项目写入网页名称、浏览器标题、登录背景与品牌配色（见 src/config/branding/）
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-  }, [dark])
+    applyProjectBranding(locale, dark)
+  }, [dark, locale])
 
   // dayjs 语言：DatePicker / Calendar 的月份名、星期名取自 dayjs locale，需与应用语言同步
   useEffect(() => {
