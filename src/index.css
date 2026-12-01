@@ -3512,6 +3512,62 @@ h3 {
   color: var(--ink);
 }
 
+/* 成员详情成绩信息工具条：左侧分数汇总与右侧筛选/操作同一行，字重字号与右侧一致 */
+.party-score-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+
+.party-score-toolbar .approval-toolbar {
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+.party-score-summary {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  max-width: 100%;
+}
+
+.party-score-summary-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+/* 与创建日期、按钮文案保持同一字号，避免左右两侧一大一小 */
+.party-score-summary-label,
+.party-score-summary-value {
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.party-score-summary-label {
+  color: var(--ink-secondary);
+}
+
+.party-score-summary-value {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.party-score-summary-value-total {
+  color: var(--brand);
+}
+
+.party-score-summary-split {
+  width: 1px;
+  height: 12px;
+  background: var(--line);
+}
+
 /* 近期记录 */
 .party-records-title {
   margin: 0 0 12px;

@@ -9,7 +9,7 @@ import PartyScoreDeductionButton from '../../../components/PartyScoreDeductionBu
 import PartyScoreDeductionInfo from '../../../components/PartyScoreDeductionInfo'
 import { isPartyScoreDeduction } from '../../../utils/partyScore'
 import { ReloadOutlined } from '@ant-design/icons'
-import { Button, Descriptions, Modal, Space, Spin, Table, Tag, Tooltip, Typography } from 'antd'
+import { Button, Descriptions, Modal, Space, Spin, Table, Tag, Tooltip } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import axios from 'axios'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -23,6 +23,7 @@ import {
 import type { PartyScore, PartyScoreDetail } from '../../../api/types/partyScores'
 import PartyScoreApprovalRecords from '../../../components/PartyScoreApprovalRecords'
 import { useErrorFeedback } from '../../../composables/useErrorFeedback'
+import { usePartyTemplateNames } from '../../../composables/usePartyTemplateNames'
 import { MEMBER_DETAIL_PAGE_SIZE } from '../../../config/leaderOrg'
 import { PARTY_SCORE_BASE } from '../../../config/partyDeclaration'
 import { type TranslateFn } from '../../../i18n'
@@ -30,8 +31,6 @@ import { formatPaginationTotal } from '../../../utils/pagination'
 import { formatDateTime } from '../../../utils/datetime'
 import { formatPartyScore, isNegativePartyScore } from '../../../utils/partyScore'
 import ErrorState from '../../../components/ErrorState'
-
-const { Text } = Typography
 
 /**
  * 「获得加分总数」Tab（支部端 / 学院端 / 学校端成员详情专用）：
@@ -49,6 +48,8 @@ export default function PartyScoreTab({
   locale: 'zh' | 'en'
 }) {
   const reportError = useErrorFeedback()
+  // 审批模板 ID → 名称：详情弹窗展示模板名称，取不到名称时才回退模板 ID
+  const templateNames = usePartyTemplateNames()
 
   const [records, setRecords] = useState<PartyScore[]>([])
   const [total, setTotal] = useState(0)
@@ -200,47 +201,54 @@ export default function PartyScoreTab({
     [t, locale],
   )
 
+  // 分数项「标签：数值」的冒号，中英文各用对应写法
+  const scoreColon = locale === 'zh' ? '：' : ': '
+
   return (
     <>
-      <div className="approval-toolbar approval-toolbar-right" style={{ marginBottom: 12, flexWrap: 'wrap' }}>
-        <CreatedDateFilter value={createdDates} onChange={(next) => { setPage(1); setCreatedDates(next) }} />
-        <PartyScoreDeductionButton key={uid} userId={uid} onSaved={() => {
-          setPage(1)
-          setReload((r) => ({ seq: r.seq + 1, force: true }))
-        }} />
-        <Tooltip title={t('memberDetail.partyScoreRefreshHint')}>
-          <Button
-            icon={<ReloadOutlined />}
-            onClick={() => setReload((r) => ({ seq: r.seq + 1, force: true }))}
-          >
-            {t('common.refresh')}
-          </Button>
-        </Tooltip>
-      </div>
+      {/* 同一行：左侧分数汇总，右侧创建日期筛选与操作按钮 */}
+      <div className="party-score-toolbar">
+        <div className="party-score-summary">
+          <span className="party-score-summary-item">
+            <span className="party-score-summary-label">
+              {t('memberDetail.partyScoreBaseScore')}{scoreColon}
+            </span>
+            <span className="party-score-summary-value">{PARTY_SCORE_BASE}</span>
+          </span>
+          <span className="party-score-summary-split" aria-hidden="true" />
+          <span className="party-score-summary-item">
+            <span className="party-score-summary-label">
+              {t('partyDeduction.netScore')}{scoreColon}
+            </span>
+            <span className="party-score-summary-value">
+              {bonusText === null ? '—' : formatPartyScore(bonusText)}
+            </span>
+          </span>
+          <span className="party-score-summary-split" aria-hidden="true" />
+          <span className="party-score-summary-item">
+            <span className="party-score-summary-label">
+              {t('memberDetail.partyScoreTotalLabel')}{scoreColon}
+            </span>
+            <span className="party-score-summary-value party-score-summary-value-total">{totalText}</span>
+          </span>
+        </div>
 
-      <Descriptions
-        bordered
-        size="small"
-        column={3}
-        style={{ marginBottom: 12 }}
-        items={[
-          {
-            key: 'base',
-            label: t('memberDetail.partyScoreBaseScore'),
-            children: PARTY_SCORE_BASE,
-          },
-          {
-            key: 'bonus',
-            label: t('partyDeduction.netScore'),
-            children: bonusText === null ? '—' : formatPartyScore(bonusText),
-          },
-          {
-            key: 'total',
-            label: t('memberDetail.partyScoreTotalLabel'),
-            children: <Text strong>{totalText}</Text>,
-          },
-        ]}
-      />
+        <div className="approval-toolbar approval-toolbar-right">
+          <CreatedDateFilter value={createdDates} onChange={(next) => { setPage(1); setCreatedDates(next) }} />
+          <PartyScoreDeductionButton key={uid} userId={uid} onSaved={() => {
+            setPage(1)
+            setReload((r) => ({ seq: r.seq + 1, force: true }))
+          }} />
+          <Tooltip title={t('memberDetail.partyScoreRefreshHint')}>
+            <Button
+              icon={<ReloadOutlined />}
+              onClick={() => setReload((r) => ({ seq: r.seq + 1, force: true }))}
+            >
+              {t('common.refresh')}
+            </Button>
+          </Tooltip>
+        </div>
+      </div>
 
       {error ? (
         <ErrorState
@@ -299,7 +307,11 @@ export default function PartyScoreTab({
                   {
                     key: 'template',
                     label: t('memberDetail.partyScoreTemplate'),
-                    children: isPartyScoreDeduction(detail) ? t('partyDeduction.type') : detail.template_id,
+                    children: isPartyScoreDeduction(detail)
+                      ? t('partyDeduction.type')
+                      : detail.template_id != null
+                        ? templateNames.get(detail.template_id) ?? detail.template_id
+                        : t('common.unknown'),
                   },
                   {
                     key: 'requested',
