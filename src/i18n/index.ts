@@ -6,6 +6,7 @@ import { createContext, useCallback, useContext } from 'react'
 import { useSettingsStore } from '../store/settings'
 import messages from './messages'
 import { partyTerminology } from './partyTerminology'
+import { projectTerminology } from './terminology'
 
 /** 由党委门户布局提供，使共用页面与弹窗采用党建用语。 */
 export const PartyTerminologyContext = createContext(false)
@@ -33,6 +34,8 @@ export function useT(): TranslateFn {
     (key, vars) => {
       const dict = messages[locale]  // 从消息字典中获取当前语言的翻译
       let text = resolve(dict, key) ?? resolve(messages.zh, key) ?? key  // 从当前语言或默认语言中获取翻译，或返回键名
+      // 先按项目覆盖措辞（如党建「加分细则」/ 校园「审批详情」），再按党建门户调整用语
+      text = projectTerminology(key, text, locale)
       if (partyPortal) text = partyTerminology(key, text, locale)
       if (vars) {
         for (const [name, value] of Object.entries(vars)) {
@@ -52,5 +55,6 @@ export function useT(): TranslateFn {
  * @returns 类型：string
  */
 export function translate(locale: 'zh' | 'en', key: string): string {
-  return resolve(messages[locale], key) ?? resolve(messages.zh, key) ?? key
+  const text = resolve(messages[locale], key) ?? resolve(messages.zh, key) ?? key
+  return projectTerminology(key, text, locale)
 }
