@@ -20,6 +20,7 @@ import {
   DollarOutlined,
   FileDoneOutlined,
   FlagOutlined,
+  FolderOpenOutlined,
   FormOutlined,
   HeartOutlined,
   HomeOutlined,
@@ -52,6 +53,8 @@ export type PortalKey =
   | 'school'
   | 'student'
   | 'teacher'
+  // 资料端：承接教师端「规划中」的教务/学工资料类功能，奖学金及补助已接入真实接口
+  | 'archive'
   | 'leader'
   | 'admin'
 
@@ -181,24 +184,38 @@ export const PORTALS: PortalDef[] = [
     icon: <ProfileOutlined />,
     gradient: 'linear-gradient(135deg, #0fa968 0%, #36cfc9 100%)',
     accent: '#0fa968',
+    // 老师端：工作台（当前班级切换 + 班级人数 + 待处理审批）与请假审批接真实接口，
+    // 班级管理 / 学生成绩沿用原有页面；教务资料类功能在资料端门户
     modules: [
-      { key: 'teacher_m1', status: 'planned', icon: <BookOutlined /> },
-      { key: 'teacher_m2', status: 'planned', icon: <CheckCircleOutlined /> },
+      { key: 'teacher_m1', status: 'ready', icon: <HomeOutlined /> },
+      { key: 'teacher_m2', status: 'ready', icon: <CheckCircleOutlined /> },
       { key: 'teacher_m3', status: 'ready', icon: <TeamOutlined /> },
-      { key: 'teacher_m4', status: 'planned', icon: <FormOutlined /> },
       { key: 'teacher_m5', status: 'ready', icon: <TrophyOutlined /> },
-      { key: 'teacher_m6', status: 'planned', icon: <BellOutlined /> },
-      { key: 'teacher_m7', status: 'planned', icon: <CalendarOutlined /> },
-      { key: 'teacher_m8', status: 'planned', icon: <CheckCircleOutlined /> },
-      { key: 'teacher_m9', status: 'planned', icon: <CalendarOutlined /> },
-      { key: 'teacher_m10', status: 'planned', icon: <CheckCircleOutlined /> },
-      { key: 'teacher_m11', status: 'planned', icon: <CalendarOutlined /> },
-      { key: 'teacher_m12', status: 'planned', icon: <CheckCircleOutlined /> },
-      { key: 'teacher_m13', status: 'planned', icon: <CalendarOutlined /> },
-      { key: 'teacher_m14', status: 'planned', icon: <CheckCircleOutlined /> },
-      { key: 'teacher_m15', status: 'planned', icon: <CalendarOutlined /> },
-      { key: 'teacher_m16', status: 'planned', icon: <CheckCircleOutlined /> },
-      { key: 'teacher_m17', status: 'planned', icon: <CheckCircleOutlined /> },
+    ],
+  },
+  {
+    // 资料端门户：承接教师端原「规划中」的教务/学工资料功能（多为规划中），
+    // 奖学金及补助已接入真实奖励接口（GET/POST/PATCH/DELETE /api/rewardings），故为已开通
+    key: 'archive',
+    icon: <FolderOpenOutlined />,
+    gradient: 'linear-gradient(135deg, #08979c 0%, #36cfc9 100%)',
+    accent: '#08979c',
+    modules: [
+      { key: 'archive_m1', status: 'ready', icon: <DollarOutlined /> },
+      { key: 'archive_m2', status: 'planned', icon: <BookOutlined /> },
+      { key: 'archive_m4', status: 'planned', icon: <FormOutlined /> },
+      { key: 'archive_m5', status: 'planned', icon: <BellOutlined /> },
+      { key: 'archive_m6', status: 'planned', icon: <CalendarOutlined /> },
+      { key: 'archive_m7', status: 'planned', icon: <CheckCircleOutlined /> },
+      { key: 'archive_m8', status: 'planned', icon: <CalendarOutlined /> },
+      { key: 'archive_m9', status: 'planned', icon: <CheckCircleOutlined /> },
+      { key: 'archive_m10', status: 'planned', icon: <CalendarOutlined /> },
+      { key: 'archive_m11', status: 'planned', icon: <CheckCircleOutlined /> },
+      { key: 'archive_m12', status: 'planned', icon: <CalendarOutlined /> },
+      { key: 'archive_m13', status: 'planned', icon: <CheckCircleOutlined /> },
+      { key: 'archive_m14', status: 'planned', icon: <CalendarOutlined /> },
+      { key: 'archive_m15', status: 'planned', icon: <CalendarOutlined /> },
+      { key: 'archive_m16', status: 'planned', icon: <CheckCircleOutlined /> },
     ],
   },
   {
@@ -336,11 +353,17 @@ export const ACADEMY_PORTAL_KEY: PortalKey = 'academy'
 export const SCHOOL_PORTAL_KEY: PortalKey = 'school'
 
 /**
+ * 暂不限制角色即可访问的门户：资料端用于沉淀教务/学工资料，访问权限待后期规划，
+ * 当前所有登录用户都可进入（仍受「当前项目是否提供该门户」限制）。
+ */
+export const OPEN_PORTAL_KEYS: readonly PortalKey[] = ['archive']
+
+/**
  * 各门户「我的」模块 key。
- * 党员端「我的」保留在左侧菜单；支部端 / 学院端 / 学校端仍隐藏侧栏入口，
- * 统一由顶栏头像菜单进入。
+ * 党员端「我的」保留在左侧菜单；学生端、支部端 / 学院端 / 学校端由顶栏头像菜单进入。
  */
 export const PORTAL_PROFILE_MODULE_KEYS: Partial<Record<PortalKey, string>> = {
+  student: 'student_m5',
   [BRANCH_PORTAL_KEY]: 'branch_m4',
   [ACADEMY_PORTAL_KEY]: 'academy_m4',
   [SCHOOL_PORTAL_KEY]: 'school_m4',
@@ -374,6 +397,8 @@ export function resolveDefaultPortalKey(positions: { code: string }[]): PortalKe
 export function getAccessiblePortalKeys(roles: PortalRole[], positions: { code: string }[] = []): PortalKey[] {
   const allowed = new Set<PortalKey>([
     DEFAULT_PORTAL_KEY,
+    // 资料端等暂不限制角色的门户：所有登录用户可访问（门户是否属于当前项目由后面统一过滤）
+    ...OPEN_PORTAL_KEYS,
     ...getPortalKeysByRoleCodes(roles.map((role) => role.code)),
   ])
   // 当前项目不提供的门户不进可访问列表（例如校园平台没有党员端 / 支部端）

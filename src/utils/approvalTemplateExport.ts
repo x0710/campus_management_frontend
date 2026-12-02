@@ -28,6 +28,8 @@ export interface ApprovalTemplateExportOptions {
   t: TranslateFn
   /** 下载文件名（含 .xlsx 后缀） */
   fileName: string
+  /** 是否导出「业务类型」列（可选，默认 true；党建侧指标不区分类型时传 false） */
+  includeBusinessType?: boolean
 }
 
 /** 导出结果 */
@@ -48,7 +50,7 @@ export async function exportApprovalTemplatesXlsx(
   rows: readonly ApprovalTemplate[],
   options: ApprovalTemplateExportOptions,
 ): Promise<ApprovalTemplateExportResult> {
-  const { locale, t, fileName } = options
+  const { locale, t, fileName, includeBusinessType = true } = options
 
   // 组织名称按去重后的组织 ID 查询（权限与指标列表一致，失败回退 #ID）
   const organizationIds = Array.from(new Set(rows.map((row) => row.organization_id)))
@@ -91,14 +93,16 @@ export async function exportApprovalTemplatesXlsx(
   )
   const { names: assigneeNames } = await resolveUserNames(assigneeIds)
 
-  /** 第一张表：指标本身字段 */
+  /** 第一张表：指标本身字段（类型列仅在领导端导出） */
   const metricSheet: XlsxSheet = {
     name: t('approvalTemplate.exportSheetMetrics'),
     columns: [
       { header: t('approvalTemplate.colCode'), width: 18 },
       { header: t('approvalTemplate.colName'), width: 28 },
       { header: t('approvalTemplate.fieldOrganization'), width: 32 },
-      { header: t('approvalTemplate.colBusinessType'), width: 14 },
+      ...(includeBusinessType
+        ? [{ header: t('approvalTemplate.colBusinessType'), width: 14 }]
+        : []),
       { header: t('approvalTemplate.colEnabled'), width: 10 },
       { header: t('approvalTemplate.fieldDescription'), width: 40 },
       { header: t('approvalTemplate.fieldCreatedAt'), width: 20 },
@@ -108,7 +112,7 @@ export async function exportApprovalTemplatesXlsx(
       row.code,
       row.name,
       organizationNameById.get(row.organization_id) ?? `#${row.organization_id}`,
-      getBusinessTypeLabel(row.business_type, t),
+      ...(includeBusinessType ? [getBusinessTypeLabel(row.business_type, t)] : []),
       row.enabled ? t('approvalTemplate.enabled_yes') : t('approvalTemplate.enabled_no'),
       row.description?.trim() || '—',
       formatDateTime(row.created_at, locale),

@@ -36,6 +36,7 @@ const CounselingBookingView = lazy(() => import('../student/CounselingBookingVie
 const SecondClassCreditsView = lazy(() => import('../student/SecondClassCreditsView'))
 const ViolationQueryView = lazy(() => import('../student/ViolationQueryView'))
 const FeedbackView = lazy(() => import('../student/FeedbackView'))
+const TeacherWorkbenchView = lazy(() => import('../teacher/TeacherWorkbenchView'))
 const LeaveApprovalView = lazy(() => import('../teacher/LeaveApprovalView'))
 const StudentScoresView = lazy(() => import('../teacher/StudentScoresView'))
 const ClassManageView = lazy(() => import('../teacher/ClassManageView'))
@@ -156,9 +157,14 @@ const MODULE_VIEWS: Partial<Record<`${PortalKey}:${string}`, ComponentType>> = {
   'student:student_m8': SchoolCalendarView,
   'student:student_m9': ViolationQueryView,
   'student:student_m10': FeedbackView,
+  // 老师端「工作台」：当前班级切换 + 班级人数 + 待处理审批
+  'teacher:teacher_m1': TeacherWorkbenchView,
+  // 老师端「请假审批」：原资料端规划中的请假审批迁回老师端，接真实审批接口
   'teacher:teacher_m2': LeaveApprovalView,
   'teacher:teacher_m3': ClassManageView,
   'teacher:teacher_m5': StudentScoresView,
+  // 资料端「奖学金及补助」：复用领导端同一页面，接口为真实的 /api/rewardings
+  'archive:archive_m1': RewardingManageView,
   'leader:leader_m3': LeaderOrgView,
   'leader:leader_m4': PublishAnnouncementView,
   'leader:leader_m5': CalendarManageView,

@@ -12,7 +12,7 @@ import { usePositionLabel } from '../../composables/usePositionLabel'
  *
  * 页面空间分配：
  *   - 左栏「指标信息」：编码、名称、业务类型、启用状态、创建/更新时间，
- *     以及整块展示的「加分细则」（模板 description 字段）；
+ *     以及整块展示的「审批详情」（模板 description 字段）；
  *   - 右栏「审批步骤」：步骤表格（编号 / 审批人角色 / 审批人工号 / 审批人姓名 / 步骤说明 / 操作），
  *     支持新增、编辑、删除步骤；编辑指标基础信息沿用原有编辑弹窗。
  *
@@ -38,6 +38,7 @@ import {
   Input,
   Popconfirm,
   Row,
+  Select,
   Skeleton,
   Space,
   Switch,
@@ -60,15 +61,21 @@ import type { ApprovalStep, ApprovalTemplateDetail } from '../../api/types/appro
 import ApprovalTemplateStepModal, {
   type ApprovalTemplateStepMode,
 } from '../../components/ApprovalTemplateStepModal'
-import { PARTY_TEMPLATE_BUSINESS_TYPE } from '../../config/partyDeclaration'
 import ErrorState from '../../components/ErrorState'
 import OrganizationName from '../../components/OrganizationName'
 import { useErrorFeedback } from '../../composables/useErrorFeedback'
 import { useUserNames } from '../../composables/useUserNames'
 import {
+  APPROVAL_BUSINESS_TYPE_OPTIONS,
+  APPROVAL_BUSINESS_TYPE_OTHER,
+  APPROVAL_BUSINESS_TYPE_CUSTOM_MAX_LENGTH,
   APPROVAL_POSITION_FETCH_SIZE,
   APPROVAL_TEMPLATE_DESC_MAX_LENGTH,
   APPROVAL_TEMPLATE_NAME_MAX_LENGTH,
+  BUSINESS_TYPE_PORTAL_KEYS,
+  getBusinessTypeColor,
+  getBusinessTypeLabel,
+  getBusinessTypeOptions,
 } from '../../config/approvalTemplate'
 import { useT } from '../../i18n'
 import { useSettingsStore } from '../../store/settings'
@@ -80,9 +87,11 @@ interface StepModalState {
   step?: ApprovalStep
 }
 
-/** 指标信息卡片内联编辑表单值 */
+/** 指标信息卡片内联编辑表单值（类型仅在领导端可编辑） */
 interface TemplateInfoFormValues {
   name: string
+  business_type?: string
+  business_type_custom?: string
   enabled: boolean
   description?: string
 }
@@ -98,6 +107,10 @@ export default function ApprovalTemplateDetailPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const { portalKey, id } = usePortalParams<{ portalKey: string; id: string }>()
+  /** 是否展示并编辑类型：仅领导端指标管理需要，党建侧指标不区分类型 */
+  const typeSelectable = Boolean(
+    portalKey && BUSINESS_TYPE_PORTAL_KEYS.includes(portalKey),
+  )
   /** 来源模块：用于返回指标列表与父布局侧栏高亮 */
   const fromModuleKey = new URLSearchParams(location.search).get('from')
 
@@ -112,6 +125,13 @@ export default function ApprovalTemplateDetailPage() {
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [infoForm] = Form.useForm<TemplateInfoFormValues>()
+  /** 当前选中的类型值：选中「其他」时展开自定义输入框 */
+  const businessTypeValue = Form.useWatch('business_type', infoForm)
+  /** 类型下拉选项：保留已有类型，避免历史数据在选项中缺失 */
+  const businessTypeOptions = useMemo(
+    () => getBusinessTypeOptions(t, detail?.business_type),
+    [t, detail?.business_type],
+  )
   const [stepModal, setStepModal] = useState<StepModalState | null>(() =>
     new URLSearchParams(location.search).get('action') === 'add-step' ? { mode: 'create' } : null,
   )
@@ -223,13 +243,21 @@ export default function ApprovalTemplateDetailPage() {
   /** 进入指标信息卡片内联编辑：回填当前详情 */
   const startEdit = useCallback(() => {
     if (!detail) return
+    // 类型回填：默认选项之外的值落到「其他」并回填自定义输入
+    const isKnownType = APPROVAL_BUSINESS_TYPE_OPTIONS.includes(detail.business_type)
     infoForm.setFieldsValue({
       name: detail.name,
+      ...(typeSelectable
+        ? {
+            business_type: isKnownType ? detail.business_type : APPROVAL_BUSINESS_TYPE_OTHER,
+            business_type_custom: isKnownType ? undefined : (detail.business_type ?? undefined),
+          }
+        : {}),
       enabled: Boolean(detail.enabled),
       description: detail.description ?? undefined,
     })
     setEditing(true)
-  }, [detail, infoForm])
+  }, [detail, infoForm, typeSelectable])
 
   /** 取消内联编辑：丢弃未保存内容并恢复卡片展示态 */
   const cancelEdit = useCallback(() => {
@@ -243,9 +271,15 @@ export default function ApprovalTemplateDetailPage() {
     try {
       const values = await infoForm.validateFields()
       setSaving(true)
+      // 类型仅在领导端维护（选「其他」时取自定义输入）；党建侧不提交该字段，保持原值
+      const businessType = typeSelectable
+        ? values.business_type === APPROVAL_BUSINESS_TYPE_OTHER
+          ? (values.business_type_custom ?? '').trim()
+          : values.business_type
+        : undefined
       await updateApprovalTemplate(detail.id, {
         name: values.name.trim(),
-        business_type: PARTY_TEMPLATE_BUSINESS_TYPE,
+        ...(typeSelectable ? { business_type: businessType } : {}),
         enabled: values.enabled,
         description: values.description?.trim() ? values.description.trim() : null,
       })
@@ -260,7 +294,7 @@ export default function ApprovalTemplateDetailPage() {
     } finally {
       setSaving(false)
     }
-  }, [detail, infoForm, load, message, t, reportError])
+  }, [detail, infoForm, typeSelectable, load, message, t, reportError])
 
   /** 删除审批步骤：成功后强制刷新详情，保证表格与服务端一致 */
   const doDeleteStep = useCallback(
@@ -420,7 +454,7 @@ export default function ApprovalTemplateDetailPage() {
         <Skeleton active paragraph={{ rows: 8 }} />
       ) : detail ? (
         <div className="party-approval-detail-layout approval-template-detail-layout">
-          {/* 左栏：指标基础信息 + 加分细则；编辑入口位于卡片右上角，编辑时在卡片内展开表单 */}
+          {/* 左栏：指标基础信息 + 审批详情；编辑入口位于卡片右上角，编辑时在卡片内展开表单 */}
           <section className="panel-card">
             <header className="panel-card-header">
               <h3 className="panel-card-title">{t('approvalTemplate.infoTitle')}</h3>
@@ -477,6 +511,44 @@ export default function ApprovalTemplateDetailPage() {
                         />
                       </Form.Item>
                     </Col>
+                    {typeSelectable && (
+                      <Col span={24}>
+                        <Form.Item
+                          name="business_type"
+                          label={t('approvalTemplate.fieldBusinessType')}
+                          rules={[
+                            {
+                              required: true,
+                              message: t('approvalTemplate.businessTypeRequired'),
+                            },
+                          ]}
+                        >
+                          <Select
+                            placeholder={t('approvalTemplate.fieldBusinessTypePlaceholder')}
+                            options={businessTypeOptions}
+                          />
+                        </Form.Item>
+                      </Col>
+                    )}
+                    {typeSelectable && businessTypeValue === APPROVAL_BUSINESS_TYPE_OTHER && (
+                      <Col span={24}>
+                        <Form.Item
+                          name="business_type_custom"
+                          label={t('approvalTemplate.fieldBusinessTypeCustom')}
+                          rules={[
+                            {
+                              required: true,
+                              message: t('approvalTemplate.businessTypeCustomRequired'),
+                            },
+                          ]}
+                        >
+                          <Input
+                            maxLength={APPROVAL_BUSINESS_TYPE_CUSTOM_MAX_LENGTH}
+                            placeholder={t('approvalTemplate.fieldBusinessTypeCustomPlaceholder')}
+                          />
+                        </Form.Item>
+                      </Col>
+                    )}
                   </Row>
                   <Row gutter={16}>
                     <Col span={12}>
@@ -513,6 +585,14 @@ export default function ApprovalTemplateDetailPage() {
                     <Descriptions.Item label={t('approvalTemplate.fieldName')}>
                       {detail.name}
                     </Descriptions.Item>
+                    {/* 类型仅领导端展示；党建侧指标不区分类型 */}
+                    {typeSelectable && (
+                      <Descriptions.Item label={t('approvalTemplate.fieldBusinessType')}>
+                        <Tag color={getBusinessTypeColor(detail.business_type)}>
+                          {getBusinessTypeLabel(detail.business_type, t)}
+                        </Tag>
+                      </Descriptions.Item>
+                    )}
                     <Descriptions.Item label={t('approvalTemplate.fieldEnabled')}>
                       <Tag color={detail.enabled ? 'success' : 'default'}>
                         {detail.enabled

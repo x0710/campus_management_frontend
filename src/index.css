@@ -4778,3 +4778,209 @@ h3 {
   .party-home-notices .party-notif-body { font-size: 16px; line-height: 1.65; }
   .party-home .party-record-item:focus-visible { outline: 2px solid var(--brand-light); outline-offset: 2px; }
 }
+
+
+/* ============ 校园项目：蓝色门户主题 ============ */
+/* 仅覆盖 campus 项目，党建引领项目保持上方红金主题不变 */
+
+:root[data-project='campus'] .workspace-page {
+  --workspace-accent: #2f54eb;
+  --workspace-accent-soft: rgba(47, 84, 235, 0.08);
+  --workspace-gold: #597ef7;
+  background:
+    linear-gradient(135deg, rgba(47, 84, 235, 0.035) 0, transparent 34%),
+    var(--page-bg);
+}
+
+:root[data-project='campus'] .portal-header {
+  border-bottom-color: rgba(89, 126, 247, 0.22);
+  box-shadow: 0 3px 16px rgba(23, 40, 90, 0.06);
+}
+
+:root[data-project='campus'] .header-brand {
+  border-right-color: rgba(89, 126, 247, 0.2);
+}
+
+:root[data-project='campus'] .header-brand-name {
+  color: #1f2f66;
+}
+
+:root[data-project='campus'] .portal-switcher:hover {
+  border-color: rgba(47, 84, 235, 0.22);
+}
+
+:root[data-project='campus'] .feedback-nav-btn.ant-btn-primary {
+  border-color: #2f54eb;
+  background: #2f54eb;
+}
+
+:root[data-project='campus'] .workspace-sider {
+  background: rgba(250, 252, 255, 0.94) !important;
+  border-right-color: rgba(89, 126, 247, 0.22);
+  box-shadow: 5px 0 22px rgba(23, 40, 90, 0.045);
+}
+
+:root[data-project='campus'] .workspace-sider-title {
+  color: #1d39c4 !important;
+}
+
+:root[data-project='campus'] .workspace-sider-title::after {
+  background: linear-gradient(90deg, rgba(89, 126, 247, 0.65), transparent);
+}
+
+:root[data-project='campus'] .workspace-sider-icon {
+  border-color: rgba(133, 165, 255, 0.68);
+  box-shadow: 0 5px 12px rgba(29, 57, 196, 0.16);
+}
+
+:root[data-project='campus'] .workspace-menu.ant-menu-inline .ant-menu-item {
+  color: #44506b;
+}
+
+:root[data-project='campus'] .workspace-menu.ant-menu-light .ant-menu-item:hover:not(.ant-menu-item-selected) {
+  color: #1d39c4;
+  background: rgba(47, 84, 235, 0.055);
+}
+
+:root[data-project='campus'] .workspace-menu.ant-menu-light .ant-menu-item-selected {
+  color: #1d39c4;
+  background: linear-gradient(90deg, rgba(47, 84, 235, 0.13), rgba(89, 126, 247, 0.07));
+}
+
+:root[data-project='campus'] .workspace-menu.ant-menu-light .ant-menu-item-selected::before {
+  background: #2f54eb;
+}
+
+:root[data-project='campus'] .workspace-sider-footer {
+  border-top-color: rgba(89, 126, 247, 0.2);
+}
+
+:root[data-project='campus'] .workspace-sider-toggle:hover {
+  color: #2f54eb;
+  background: rgba(47, 84, 235, 0.08);
+}
+
+:root[data-project='campus'] .workspace-content .panel-card,
+:root[data-project='campus'] .workspace-content .party-profile,
+:root[data-project='campus'] .workspace-content .workspace-module-group {
+  border-color: rgba(47, 84, 235, 0.16);
+  box-shadow: 0 5px 18px rgba(23, 40, 90, 0.055);
+}
+
+:root[data-project='campus'] .workspace-content .panel-card-header {
+  border-bottom-color: rgba(47, 84, 235, 0.12);
+  background: linear-gradient(90deg, rgba(47, 84, 235, 0.045), transparent 44%);
+}
+
+:root[data-project='campus'] .workspace-content .panel-card-header::before {
+  background: linear-gradient(#1d39c4, #597ef7);
+}
+
+:root[data-project='campus'] .workspace-content .panel-card-title,
+:root[data-project='campus'] .workspace-content .academy-section-title,
+:root[data-project='campus'] .workspace-content .school-section-title {
+  color: #1f2f66;
+}
+
+:root[data-project='campus'] .workspace-content .ant-btn-primary {
+  border-color: #2f54eb;
+  background: #2f54eb;
+  box-shadow: 0 4px 10px rgba(47, 84, 235, 0.16);
+}
+
+:root[data-project='campus'] .workspace-content .ant-btn-primary:not(:disabled):hover {
+  border-color: #1d39c4;
+  background: #1d39c4;
+}
+
+/* 幽灵（ghost）主按钮：透明底 + 主色文字，避免蓝底蓝字导致文字不可见 */
+:root[data-project='campus'] .workspace-content .ant-btn-primary.ant-btn-background-ghost {
+  border-color: #2f54eb;
+  background: transparent;
+  box-shadow: none;
+  color: #2f54eb;
+}
+
+:root[data-project='campus'] .workspace-content .ant-btn-primary.ant-btn-background-ghost:not(:disabled):hover {
+  border-color: #1d39c4;
+  background: rgba(47, 84, 235, 0.06);
+  color: #1d39c4;
+}
+
+:root[data-project='campus'] .workspace-content .ant-table-wrapper .ant-table-thead > tr > th {
+  color: #4b5874;
+  background: #eef3fc;
+  border-bottom-color: #d9e3f5;
+}
+
+:root[data-project='campus'] .workspace-content .ant-table-wrapper .ant-table-tbody > tr > td {
+  border-bottom-color: rgba(47, 84, 235, 0.1);
+}
+
+:root[data-project='campus'] .workspace-content .ant-table-wrapper .ant-table-tbody > tr:hover > td {
+  background: rgba(47, 84, 235, 0.045) !important;
+}
+
+:root[data-project='campus'] .workspace-content .ant-tabs .ant-tabs-tab-active .ant-tabs-tab-btn,
+:root[data-project='campus'] .workspace-content .ant-tabs .ant-tabs-tab:hover {
+  color: #2f54eb;
+}
+
+:root[data-project='campus'] .workspace-content .ant-tabs .ant-tabs-ink-bar {
+  background: #2f54eb;
+}
+
+:root[data-project='campus'] .branch-overview,
+:root[data-project='campus'] .academy-overview,
+:root[data-project='campus'] .school-overview {
+  border-color: rgba(89, 126, 247, 0.25);
+  background: linear-gradient(110deg, #f5f8ff, #eef3ff);
+}
+
+:root[data-project='campus'] .branch-overview-value,
+:root[data-project='campus'] .academy-overview-value,
+:root[data-project='campus'] .school-overview-value {
+  color: #1d39c4;
+}
+
+:root[data-project='campus'] .branch-todo-item:hover,
+:root[data-project='campus'] .branch-todo-item:focus-within {
+  border-color: rgba(47, 84, 235, 0.42);
+  box-shadow: 0 4px 14px rgba(29, 57, 196, 0.09);
+}
+
+:root[data-theme='dark'][data-project='campus'] .header-brand-name {
+  color: #dbe6ff;
+}
+
+:root[data-theme='dark'][data-project='campus'] .workspace-sider {
+  background: rgba(18, 24, 38, 0.96) !important;
+}
+
+:root[data-theme='dark'][data-project='campus'] .workspace-menu.ant-menu-inline .ant-menu-item {
+  color: #c8d2e8;
+}
+
+:root[data-theme='dark'][data-project='campus'] .workspace-menu.ant-menu-light .ant-menu-item-selected {
+  color: #dbe6ff;
+  background: linear-gradient(90deg, rgba(47, 84, 235, 0.28), rgba(89, 126, 247, 0.12));
+}
+
+:root[data-theme='dark'][data-project='campus'] .workspace-content .panel-card-title,
+:root[data-theme='dark'][data-project='campus'] .workspace-content .academy-section-title,
+:root[data-theme='dark'][data-project='campus'] .workspace-content .school-section-title {
+  color: #dbe6ff;
+}
+
+:root[data-theme='dark'][data-project='campus'] .workspace-content .ant-table-wrapper .ant-table-thead > tr > th {
+  color: #d3dcf0;
+  background: #1b2437;
+  border-bottom-color: #2c3a57;
+}
+
+:root[data-theme='dark'][data-project='campus'] .branch-overview,
+:root[data-theme='dark'][data-project='campus'] .academy-overview,
+:root[data-theme='dark'][data-project='campus'] .school-overview {
+  background: linear-gradient(110deg, rgba(47, 84, 235, 0.18), rgba(89, 126, 247, 0.1));
+}
+
