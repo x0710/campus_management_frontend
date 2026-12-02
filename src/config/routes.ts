@@ -16,6 +16,7 @@ export const PORTAL_PATHS: Record<PortalKey, string> = {
   admin: adminBaseOf(APP_BASE),
   student: appPath('student'),
   teacher: appPath('teacher'),
+  archive: appPath('archive'),
   leader: appPath('leader'),
 }
 

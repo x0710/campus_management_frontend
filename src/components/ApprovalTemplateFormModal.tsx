@@ -12,7 +12,7 @@ import { usePositionLabel } from '../composables/usePositionLabel'
  *          （POST/PATCH/DELETE /api/approvals/templates/{template_id}/steps[/{step_id}]）；
  *          若传入 onEdit，弹窗底部提供「编辑」按钮，可在同一弹窗内切换到编辑模式。
  * 保存成功后回调 onSaved，由调用方刷新模板列表（代码要求 13）。
- * 指标业务类型固定为 party，新增与编辑不提供类型选择。
+ * 指标业务类型：领导端由表单选择（默认类型 + 「其他」自定义），党建侧固定为 party 且不展示该字段。
  */
 import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
 import {
@@ -52,9 +52,16 @@ import ApprovalTemplateStepModal, {
   type ApprovalTemplateStepMode,
 } from './ApprovalTemplateStepModal'
 import {
+  APPROVAL_BUSINESS_TYPE_CUSTOM_MAX_LENGTH,
+  APPROVAL_BUSINESS_TYPE_OPTIONS,
+  APPROVAL_BUSINESS_TYPE_OTHER,
   APPROVAL_POSITION_FETCH_SIZE,
   APPROVAL_TEMPLATE_DESC_MAX_LENGTH,
   APPROVAL_TEMPLATE_NAME_MAX_LENGTH,
+  BUSINESS_TYPE_PORTAL_KEYS,
+  getBusinessTypeColor,
+  getBusinessTypeLabel,
+  getBusinessTypeOptions,
 } from '../config/approvalTemplate'
 import {
   ACADEMY_ANCESTOR_DEPTHS,
@@ -81,10 +88,12 @@ const PORTAL_ORG_DEPTHS: Partial<Record<string, readonly number[]>> = {
   branch: BRANCH_ANCESTOR_DEPTHS,
 }
 
-/** 模板表单字段 */
+/** 模板表单字段（业务类型仅在领导端填写，选中「其他」时用 business_type_custom） */
 interface TemplateFormValues {
   organization_id?: number
   name: string
+  business_type?: string
+  business_type_custom?: string
   enabled: boolean
   description?: string
 }
@@ -148,6 +157,17 @@ export default function ApprovalTemplateFormModal({
 
   const readOnly = mode === 'view'
   const isEdit = mode === 'edit'
+  /** 是否展示并填写类型：仅领导端指标管理需要，党建侧指标固定为 party */
+  const typeSelectable = Boolean(
+    portalKey && BUSINESS_TYPE_PORTAL_KEYS.includes(portalKey),
+  )
+  /** 当前选中的类型值：选中「其他」时展开自定义输入框 */
+  const businessTypeValue = Form.useWatch('business_type', form)
+  /** 类型下拉选项：编辑时保留已有类型，避免历史数据在选项中缺失 */
+  const businessTypeOptions = useMemo(
+    () => getBusinessTypeOptions(t, detail?.business_type),
+    [t, detail?.business_type],
+  )
   /** 统一错误提示：带 HTTP 状态码与中文原因（代码要求 9） */
   const reportError = useErrorFeedback()
 
@@ -160,8 +180,18 @@ export default function ApprovalTemplateFormModal({
         const data = await getApprovalTemplateDetail(templateId, force)
         if (cancelledRef?.cancelled) return
         setDetail(data)
+        // 业务类型回填：仅领导端可编辑类型；默认选项之外的值落到「其他」并回填自定义输入
+        const isKnownType = APPROVAL_BUSINESS_TYPE_OPTIONS.includes(data.business_type)
         form.setFieldsValue({
           name: data.name,
+          ...(typeSelectable
+            ? {
+                business_type: isKnownType ? data.business_type : APPROVAL_BUSINESS_TYPE_OTHER,
+                business_type_custom: isKnownType
+                  ? undefined
+                  : (data.business_type ?? undefined),
+              }
+            : {}),
           // 后端响应 enabled 为 i8（0/1）数字，表单 Switch 需布尔值，故此处显式转换，
           // 否则回填后原样提交会给后端 `Option<bool>` 字段送去整数导致 400
           enabled: Boolean(data.enabled),
@@ -172,7 +202,7 @@ export default function ApprovalTemplateFormModal({
         setLoadError(extractErrorReason(err, t))
       }
     },
-    [templateId, form, t],
+    [templateId, form, t, typeSelectable],
   )
 
   // 打开时初始化：新增用默认值，编辑/查看拉取详情（走缓存）后回填
@@ -293,10 +323,16 @@ export default function ApprovalTemplateFormModal({
     try {
       const values = await form.validateFields()
       setSaving(true)
+      // 领导端使用表单选择的类型（选「其他」时取自定义输入）；党建侧指标固定为 party
+      const businessType = typeSelectable
+        ? values.business_type === APPROVAL_BUSINESS_TYPE_OTHER
+          ? (values.business_type_custom ?? '').trim()
+          : (values.business_type as string)
+        : PARTY_TEMPLATE_BUSINESS_TYPE
       if (isEdit && templateId !== undefined) {
         await updateApprovalTemplate(templateId, {
           name: values.name.trim(),
-          business_type: PARTY_TEMPLATE_BUSINESS_TYPE,
+          business_type: businessType,
           enabled: values.enabled,
           description: values.description?.trim() || null,
         })
@@ -310,7 +346,7 @@ export default function ApprovalTemplateFormModal({
             byte.toString(16).padStart(2, '0'),
           ).join('')}`,
           name: values.name.trim(),
-          business_type: PARTY_TEMPLATE_BUSINESS_TYPE,
+          business_type: businessType,
           enabled: values.enabled,
           description: values.description?.trim() || null,
         })
@@ -475,6 +511,13 @@ export default function ApprovalTemplateFormModal({
                 <Descriptions.Item label={t('approvalTemplate.fieldName')} span={2}>
                   {detail.name}
                 </Descriptions.Item>
+                {typeSelectable && (
+                  <Descriptions.Item label={t('approvalTemplate.fieldBusinessType')}>
+                    <Tag color={getBusinessTypeColor(detail.business_type)}>
+                      {getBusinessTypeLabel(detail.business_type, t)}
+                    </Tag>
+                  </Descriptions.Item>
+                )}
                 <Descriptions.Item label={t('approvalTemplate.fieldEnabled')}>
                   <Tag color={detail.enabled ? 'green' : 'default'}>
                     {detail.enabled
@@ -565,8 +608,24 @@ export default function ApprovalTemplateFormModal({
                 </Form.Item>
               </Col>
             </Row>
-            {/* 启用状态 */}
+            {/* 类型与启用状态并排；类型仅领导端填写（党建侧指标固定为党建加分模板，不展示该字段） */}
             <Row gutter={16}>
+              {typeSelectable && (
+                <Col span={12}>
+                  <Form.Item
+                    name="business_type"
+                    label={t('approvalTemplate.fieldBusinessType')}
+                    rules={[
+                      { required: true, message: t('approvalTemplate.businessTypeRequired') },
+                    ]}
+                  >
+                    <Select
+                      placeholder={t('approvalTemplate.fieldBusinessTypePlaceholder')}
+                      options={businessTypeOptions}
+                    />
+                  </Form.Item>
+                </Col>
+              )}
               <Col span={12}>
                 <Form.Item
                   name="enabled"
@@ -581,6 +640,23 @@ export default function ApprovalTemplateFormModal({
                 </Form.Item>
               </Col>
             </Row>
+            {typeSelectable && businessTypeValue === APPROVAL_BUSINESS_TYPE_OTHER && (
+              <Form.Item
+                name="business_type_custom"
+                label={t('approvalTemplate.fieldBusinessTypeCustom')}
+                rules={[
+                  {
+                    required: true,
+                    message: t('approvalTemplate.businessTypeCustomRequired'),
+                  },
+                ]}
+              >
+                <Input
+                  maxLength={APPROVAL_BUSINESS_TYPE_CUSTOM_MAX_LENGTH}
+                  placeholder={t('approvalTemplate.fieldBusinessTypeCustomPlaceholder')}
+                />
+              </Form.Item>
+            )}
             <Form.Item
               name="description"
               label={t('approvalTemplate.fieldDescription')}

@@ -48,6 +48,9 @@ import { useErrorFeedback } from '../../composables/useErrorFeedback'
 import {
   APPROVAL_TEMPLATE_FETCH_SIZE,
   APPROVAL_TEMPLATE_PAGE_SIZE,
+  BUSINESS_TYPE_PORTAL_KEYS,
+  getBusinessTypeColor,
+  getBusinessTypeLabel,
 } from '../../config/approvalTemplate'
 import { useT } from '../../i18n'
 import { useSettingsStore } from '../../store/settings'
@@ -83,6 +86,9 @@ export default function ApprovalTemplateManageView() {
     portalKey?: string
     moduleKey?: string
   }>()
+
+  /** 是否展示类型列：仅领导端指标管理需要（党建侧指标不区分类型） */
+  const showBusinessType = Boolean(portalKey && BUSINESS_TYPE_PORTAL_KEYS.includes(portalKey))
 
   /** 上次保存的筛选状态：用于初始化列表，保证搜索后进入详情再返回仍是搜索结果 */
   const [initialFilterState] = useState<ListFilterState | null>(() => {
@@ -267,6 +273,7 @@ export default function ApprovalTemplateManageView() {
         locale,
         t,
         fileName: `${t('approvalTemplate.exportFileName')}.xlsx`,
+        includeBusinessType: showBusinessType,
       })
       message.success(t('approvalTemplate.exportSuccess', { count: rows.length }))
     } catch (err) {
@@ -274,7 +281,7 @@ export default function ApprovalTemplateManageView() {
     } finally {
       setExporting(false)
     }
-  }, [applyFilters, applySort, locale, t, message, reportError])
+  }, [applyFilters, applySort, locale, t, message, reportError, showBusinessType])
 
   const columns = useMemo<ColumnsType<ApprovalTemplate>>(
     () => [
@@ -283,6 +290,22 @@ export default function ApprovalTemplateManageView() {
         dataIndex: 'name',
         key: 'name',
       },
+      // 类型列仅在领导端展示；党建（二级党委端「指标」）的指标均为党建加分模板，不展示类型
+      ...(showBusinessType
+        ? ([
+            {
+              title: t('approvalTemplate.colBusinessType'),
+              dataIndex: 'business_type',
+              key: 'business_type',
+              width: 120,
+              render: (type: string) => (
+                <Tag color={getBusinessTypeColor(type)}>
+                  {getBusinessTypeLabel(type, t)}
+                </Tag>
+              ),
+            },
+          ] as ColumnsType<ApprovalTemplate>)
+        : []),
       {
         title: t('approvalTemplate.fieldOrganization'),
         dataIndex: 'organization_id',
@@ -382,6 +405,7 @@ export default function ApprovalTemplateManageView() {
     [
       t,
       locale,
+      showBusinessType,
       enabledFilter,
       sortOrder,
       togglingId,

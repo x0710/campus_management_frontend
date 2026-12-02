@@ -6,21 +6,30 @@
  */
 import type { TranslateFn } from '../i18n'
 
-/** 业务类型固定选项（表单下拉与工具栏多选筛选共用） */
+/** 领导端新建指标时的默认业务类型选项（表单下拉与列表展示共用） */
 export const APPROVAL_BUSINESS_TYPE_OPTIONS: string[] = [
   'leave',
   'announcement',
   'course',
+  'reimburse',
 ]
 
 /** 「其他」选项值：选中后展开自定义输入框，提交时上送用户输入的真实类型 */
 export const APPROVAL_BUSINESS_TYPE_OTHER = 'other'
+
+/**
+ * 需要展示 / 填写业务类型的门户：领导端「审批指标管理」。
+ * 党建（二级党委端「指标」、党员端成绩申报）的指标都是党建加分模板，不需要类型。
+ */
+export const BUSINESS_TYPE_PORTAL_KEYS: readonly string[] = ['leader']
 
 /** 业务类型 → Tag 配色（夜间模式下 antd Tag 自动适配）；未命中时回退默认色 */
 export const APPROVAL_BUSINESS_TYPE_COLOR: Record<string, string> = {
   leave: 'blue',
   announcement: 'purple',
   course: 'geekblue',
+  reimburse: 'cyan',
+  party: 'volcano',
   other: 'default',
 }
 
@@ -64,7 +73,7 @@ export const APPROVAL_STEP_ASSIGNEE_MAX_LENGTH = 64
 export const APPROVAL_STEP_DESC_MAX_LENGTH = 200
 
 /**
- * 业务类型展示名：固定选项走 i18n，自定义（「其他」）类型原样展示。
+ * 业务类型展示名：固定选项走 i18n，党建固定类型单独文案，自定义（「其他」）类型原样展示。
  * @param type 业务类型原始值（可选，空值显示「未分类」）
  * @param t 翻译函数（必填，来自 useT()）
  * @returns string 展示文案（必返回）
@@ -74,10 +83,39 @@ export function getBusinessTypeLabel(
   t: TranslateFn,
 ): string {
   if (!type) return t('approvalTemplate.businessUnknown')
-  if (type === 'party') return t('approvalTemplate.business_other')
+  if (type === 'party') return t('approvalTemplate.business_party')
   return APPROVAL_BUSINESS_TYPE_OPTIONS.includes(type)
     ? t(`approvalTemplate.business_${type}`)
     : type
+}
+
+/**
+ * 业务类型下拉选项：默认类型 + 「其他」自定义。
+ * @param t 翻译函数（必填，来自 useT()）
+ * @param extra 需要额外保留的当前类型（可选，编辑历史数据时避免已有类型在下拉中丢失）
+ * @returns { value: string; label: string }[] 下拉选项（必返回）
+ */
+export function getBusinessTypeOptions(
+  t: TranslateFn,
+  extra?: string | null,
+): { value: string; label: string }[] {
+  const options = APPROVAL_BUSINESS_TYPE_OPTIONS.map((type) => ({
+    value: type,
+    label: t(`approvalTemplate.business_${type}`),
+  }))
+  // 当前值不在默认类型内（如党建侧创建的 party 模板）时补一个选项，避免编辑时被改掉
+  if (
+    extra &&
+    !APPROVAL_BUSINESS_TYPE_OPTIONS.includes(extra) &&
+    extra !== APPROVAL_BUSINESS_TYPE_OTHER
+  ) {
+    options.push({ value: extra, label: getBusinessTypeLabel(extra, t) })
+  }
+  options.push({
+    value: APPROVAL_BUSINESS_TYPE_OTHER,
+    label: t('approvalTemplate.business_other'),
+  })
+  return options
 }
 
 /**

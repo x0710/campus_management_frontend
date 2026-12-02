@@ -3,7 +3,7 @@ import CreatedDateFilter from '../../components/CreatedDateFilter'
 import type { CreatedDateQuery } from '../../api/types/common'
 import { isEntryActionTarget } from '../../utils/entryInteraction'
 /**
- * 领导端：奖学金及补助管理（分页查询 + 新增 + 查看详情 + 编辑 + 删除）。
+ * 领导端 / 资料端：奖学金及补助管理（分页查询 + 新增 + 查看详情 + 编辑 + 删除）。
  * 接口：
  * - GET    /api/rewardings  分页查询（权限 rewarding.read，支持 uid/project/keyword/金额区间/时间区间筛选）
  * - POST   /api/rewardings  创建（权限 rewarding.create）
