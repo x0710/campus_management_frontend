@@ -36,6 +36,7 @@ const CounselingBookingView = lazy(() => import('../student/CounselingBookingVie
 const SecondClassCreditsView = lazy(() => import('../student/SecondClassCreditsView'))
 const ViolationQueryView = lazy(() => import('../student/ViolationQueryView'))
 const FeedbackView = lazy(() => import('../student/FeedbackView'))
+const StudentHomeView = lazy(() => import('../student/StudentHomeView'))
 const TeacherWorkbenchView = lazy(() => import('../teacher/TeacherWorkbenchView'))
 const LeaveApprovalView = lazy(() => import('../teacher/LeaveApprovalView'))
 const StudentScoresView = lazy(() => import('../teacher/StudentScoresView'))
@@ -147,6 +148,7 @@ const MODULE_VIEWS: Partial<Record<`${PortalKey}:${string}`, ComponentType>> = {
   'school:school_m4': PartyProfileView,
   // 党委学校端「岗位管理」：复用管理端「岗位管理」页面（接真实职位接口）
   'school:school_m5': SchoolPositionsAdminView,
+  'student:student_home': StudentHomeView,
   'student:student_m1': ScheduleView,
   'student:student_m2': LeaveApplyView,
   'student:student_m3': GradesView,

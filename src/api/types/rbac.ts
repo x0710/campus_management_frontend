@@ -110,7 +110,7 @@ export interface RoleDataScopeRequest {
 
 /**
  * 当前登录用户的授权信息（api.json: CurrentUserPermissionsResponse，
- * GET /api/rbac/permissons/me 响应；该路径拼写以接口契约为准）。
+ * GET /api/rbac/permissions/me 响应）。
  */
 export interface CurrentUserPermissionsResponse {
   /** 当前登录用户 ID */

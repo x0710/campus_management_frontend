@@ -1,4 +1,4 @@
-import type { CreatedDateQuery } from './common'
+import type { CreatedDateQuery, PageQuery } from './common'
 /**
  * 审批实例模块类型定义：审批步骤状态/决定枚举、审批步骤条目、提交审批结果请求体与待办查询参数。
  * 供 api/approvals.ts 的请求函数与各视图复用。
@@ -60,4 +60,52 @@ export interface ApprovalTodoQuery extends CreatedDateQuery {
   status?: ApprovalStepStatus
   page?: number
   page_size?: number
+}
+
+/** 审批模板下拉选项（api.json: TemplateOption） */
+export interface ApprovalTemplateOption {
+  id: number
+  /** 模板编码 */
+  code: string
+  /** 模板名称 */
+  name: string
+  /** 业务类型 */
+  business_type: string
+  organization_id: number
+  organization_name: string
+  /** 模板步骤数 */
+  step_count: number
+}
+
+/**
+ * 审批模板下拉选项分页（api.json: TemplateOptionsPage）。
+ * 按模板 ID 降序返回；next_before_id 为下一页游标，为 null 表示已到末页。
+ */
+export interface ApprovalTemplateOptionsPage {
+  items: ApprovalTemplateOption[]
+  next_before_id: number | null
+}
+
+/** GET /api/approvals/templates/options 查询参数（均可选） */
+export interface ApprovalTemplateOptionsQuery {
+  /** 按名称或编码模糊搜索 */
+  keyword?: string
+  business_type?: string
+  /** 按所属组织过滤；不传时按当前用户数据范围过滤 */
+  organization_id?: number
+  /** 是否只查启用模板，默认由后端决定 */
+  enabled?: boolean
+  /** 上一页返回的 next_before_id，作为本次游标 */
+  before_id?: number
+  limit?: number
+}
+
+/**
+ * GET /api/users/{uid}/approvals 查询参数。
+ * 申请人固定取路径 uid，查询中的 applicant_id / approver_id 会被后端忽略。
+ */
+export interface UserApprovalQuery extends PageQuery, CreatedDateQuery {
+  /** 按审批步骤所属组织 ID 筛选 */
+  organization_id?: number
+  status?: ApprovalStepStatus
 }

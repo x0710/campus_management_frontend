@@ -167,6 +167,8 @@ export const PORTALS: PortalDef[] = [
     gradient: 'linear-gradient(135deg, #2f54eb 0%, #597ef7 100%)',
     accent: '#2f54eb',
     modules: [
+      // 主页固定在菜单第一行：常用功能、每日话题与校园论坛的聚合入口
+      { key: 'student_home', status: 'ready', icon: <HomeOutlined /> },
       { key: 'student_m5', status: 'ready', icon: <UserOutlined /> },
       { key: 'student_m1', status: 'preview', icon: <ScheduleOutlined /> },
       { key: 'student_m2', status: 'ready', icon: <FormOutlined /> },

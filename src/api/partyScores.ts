@@ -7,6 +7,7 @@
  *   GET    /api/party/scores                                        批量查询用户党建活动加分总计
  *   POST   /api/party-scores                                        创建加分申请
  *   GET    /api/party-scores/{id}                                   加分申请详情
+ *   GET    /api/party-scores/approvals                              当前审批人已处理过的加分审批列表
  *   PUT    /api/party-scores/approvals/{id}/approve                 审批通过（必须提交核定分数）
  *   PUT    /api/party-scores/approvals/{id}/reject                  审批驳回
  *   PUT    /api/party-scores/approvals/{id}/transfer                审批转交
@@ -264,6 +265,25 @@ export async function queryPartyScoreApprovals(
   }
 
   return collected.slice(targetOffset, targetEnd)
+}
+
+/**
+ * GET /api/party-scores/approvals 获取当前审批人**已处理过**的党建活动加分审批步骤（会话缓存）。
+ * 与 queryPartyScoreApprovals（待办列表，前端用 /api/approvals 合成）不同，
+ * 该接口由后端直接返回已处理的历史步骤，返回裸数组（无分页 total）。
+ * @param params 查询参数（start_date/end_date/approver_id/applicant_id/organization_id/status/page/page_size，均可选，默认 {}）
+ * @param force 是否强制绕过缓存重新请求（用于手动刷新），默认 false
+ * @returns Promise<ApprovalInstanceStep[]> 已处理的加分审批步骤数组（可能为空）
+ */
+export function queryProcessedPartyScoreApprovals(
+  params: PartyScoreApprovalQuery = {},
+  force?: boolean,
+): Promise<ApprovalInstanceStep[]> {
+  return cachedGet<ApprovalInstanceStep[]>(
+    '/party-scores/approvals',
+    params as Record<string, unknown>,
+    { force },
+  )
 }
 
 /**

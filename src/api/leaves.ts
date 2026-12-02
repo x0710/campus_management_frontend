@@ -13,6 +13,7 @@ import type {
   LeaveInfo,
   LeaveQuery,
   LeaveStatistics,
+  LeaveTemplate,
 } from './types/leaves'
 
 /**
@@ -71,6 +72,41 @@ export function checkLeaveConflict(params: {
  */
 export function getLeave(id: number, force?: boolean) {
   return cachedGet<LeaveDetail>(`/leaves/${id}`, undefined, { force })
+}
+
+/**
+ * GET /api/leaves/by-approval/{id} 通过通用审批待办中的审批实例 ID 查看请假详情。
+ * 审批列表里拿到的是审批实例 ID，用它直接取对应请假详情，无需先查请假 ID。
+ * force=true 可绕过缓存（手动刷新）。
+ * @param approvalId 类型：number；默认值：无；是否必填：必填（审批实例 ID）
+ * @param force 类型：boolean；默认值：无；是否必填：可选
+ * @returns 类型：Promise<LeaveDetail>
+ */
+export function getLeaveByApproval(approvalId: number, force?: boolean) {
+  return cachedGet<LeaveDetail>(`/leaves/by-approval/${approvalId}`, undefined, { force })
+}
+
+/**
+ * GET /api/leaves/templates 获取本人组织链上已启用的请假审批模板（会话内缓存）。
+ * 创建请假时把返回的模板 ID 作为 template_id 提交。
+ * @param force 类型：boolean；默认值：无；是否必填：可选
+ * @returns 类型：Promise<LeaveTemplate[]>
+ */
+export function queryLeaveTemplates(force?: boolean) {
+  return cachedGet<LeaveTemplate[]>('/leaves/templates', undefined, { force })
+}
+
+/**
+ * GET /api/leaves/{id}/attachments/{file_id} 获取一条有效期为五分钟的请假附件下载链接（text/plain 纯文本）。
+ * 链接短时有效且每次需重新签发，因此不做会话缓存，避免读到已过期链接。
+ * @param id 类型：number；默认值：无；是否必填：必填（请假 ID）
+ * @param fileId 类型：number；默认值：无；是否必填：必填（附件文件 ID）
+ * @returns 类型：Promise<string>
+ */
+export function getLeaveAttachmentLink(id: number, fileId: number): Promise<string> {
+  return http
+    .get<string>(`/leaves/${id}/attachments/${fileId}`, { responseType: 'text' })
+    .then((res) => res.data)
 }
 
 /**

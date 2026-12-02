@@ -29,6 +29,11 @@ import ImportPreviewBanner from '../../components/ImportPreviewBanner'
 import { useImportPreview } from '../../store/importPreview'
 import { BULK_ADD_MEMBERS_ROUTE } from '../../config/bulkMembers'
 import {
+  STUDENT_DAILY_TOPIC_ROUTE,
+  STUDENT_FORUM_ROUTE,
+  STUDENT_HOME_MODULE_KEY,
+} from '../../config/studentHome'
+import {
   DEFAULT_PORTAL_KEY,
   getPortal,
   isPortalDisabled,
@@ -99,6 +104,14 @@ function PortalWorkspaceContent() {
     if (!portal) return undefined
     const base = getPortalPath(portal.key)
     const child = location.pathname.slice(base.length).split('/').filter(Boolean)[0]
+    // 学生端主页派生页面（每日话题 / 校园论坛）不属于侧栏模块，
+    // 进入后仍高亮「主页」，避免菜单选中态丢失
+    if (
+      portal.key === 'student' &&
+      (child === STUDENT_DAILY_TOPIC_ROUTE || child === STUDENT_FORUM_ROUTE)
+    ) {
+      return STUDENT_HOME_MODULE_KEY
+    }
     // 详情类子路由（公告详情/编辑、成员详情、党建加分审批详情、成绩申报详情、审批指标详情）
     // 不在模块列表中，通过 ?from=<moduleKey> 让侧栏仍高亮来源模块
     if (

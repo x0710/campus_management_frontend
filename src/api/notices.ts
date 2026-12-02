@@ -3,6 +3,8 @@
  * - GET    /api/notices                    分页查询当前用户的站内通知
  * - POST   /api/notices                    管理员为指定接收人创建站内通知
  * - GET    /api/notices/unread-count       查询当前用户的未读通知数量
+ * - GET    /api/notices/unread-summary     查询当前用户各分类未读数量及最大未读通知编号
+ * - PUT    /api/notices/read-through       将指定编号及以前的通知批量标为已读
  * - GET    /api/notices/{id}               查询单条通知详情
  * - PATCH  /api/notices/{id}               更新当前用户自己的通知
  * - DELETE /api/notices/{id}               删除当前用户自己的通知
@@ -21,7 +23,9 @@ import type {
   Notice,
   NoticeCreateRequest,
   NoticeQuery,
+  NoticeReadThroughRequest,
   NoticeUpdateRequest,
+  UnreadNoticeSummary,
 } from './types/notices'
 
 /** 缓存失效前缀：命中通知列表与全部详情缓存 */
@@ -91,6 +95,29 @@ export async function createNotice(body: NoticeCreateRequest): Promise<number> {
  */
 export async function getUnreadNoticeCount(): Promise<number> {
   const res = await http.get<number | string>('/notices/unread-count')
+  const count = Number(res.data)
+  return Number.isFinite(count) ? count : 0
+}
+
+/**
+ * GET /api/notices/unread-summary 查询当前用户各分类未读数量及本次统计包含的最大未读通知编号。
+ * 结果随阅读状态频繁变化，与未读数量接口一致采用直连请求，不做会话缓存。
+ * @returns Promise<UnreadNoticeSummary> 分类未读统计
+ */
+export async function getUnreadNoticeSummary(): Promise<UnreadNoticeSummary> {
+  const res = await http.get<UnreadNoticeSummary>('/notices/unread-summary')
+  return res.data
+}
+
+/**
+ * PUT /api/notices/read-through 将本人指定编号及以前的通知标为已读。
+ * 后端响应为 text/plain 整数，表示本次新增的已读条数。
+ * @param body 类型：NoticeReadThroughRequest；默认值：无；是否必填：必填（through_id 必填，category 可选）
+ * @returns Promise<number> 本次新增的已读条数
+ */
+export async function markNoticesReadThrough(body: NoticeReadThroughRequest): Promise<number> {
+  const res = await http.put<number | string>('/notices/read-through', body)
+  invalidate(NOTICE_CACHE_PREFIX)
   const count = Number(res.data)
   return Number.isFinite(count) ? count : 0
 }

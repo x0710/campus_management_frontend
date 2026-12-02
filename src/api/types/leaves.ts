@@ -53,6 +53,16 @@ export interface LeaveDetail {
   deleted_at: string | null
 }
 
+/** 请假审批模板（api.json: LeaveTemplate，GET /api/leaves/templates 列表项） */
+export interface LeaveTemplate {
+  /** 模板 ID，创建请假时作为 template_id 提交 */
+  id: number
+  /** 模板所属组织 ID */
+  organization_id: number
+  /** 模板名称 */
+  name: string
+}
+
 /** 撤回请假请求（PATCH /api/leaves/{id}/cancel body；reason 可选） */
 export interface CancelLeaveRequest {
   reason?: string

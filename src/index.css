@@ -788,20 +788,32 @@ h3 {
 /* ============ 工作端框架页 ============ */
 
 .workspace-page {
+  width: 100%;
+  height: 100vh;
   min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background: var(--page-bg);
 }
 
 .workspace-body {
   display: flex;
   align-items: stretch;
+  flex: 1 1 auto;
+  width: 100%;
   max-width: unset !important;
-  margin: 0 auto;
-  min-height: calc(100vh - 56px);
+  /* 不能使用 margin: 0 auto：作为 flex 列的交叉轴项目时会把主体变成居中项，
+     侧栏随之被推到页面中间。固定布局下主体必须从左侧铺满。 */
+  margin: 0;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .workspace-sider {
   flex: none;
+  height: 100%;
+  overflow-y: auto;
   background: var(--card-bg) !important;
   border-right: 1px solid var(--line);
   padding-bottom: 0;
@@ -913,10 +925,12 @@ h3 {
 .workspace-content {
   flex: 1;
   min-width: 0;
+  min-height: 0;
   display: block;
   height: 100%;
   padding: 24px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .workspace-placeholder {
@@ -995,6 +1009,11 @@ h3 {
     var(--page-bg);
 }
 
+/* 顶栏固定，不参与内容区滚动 */
+.workspace-page > .portal-header {
+  flex: none;
+}
+
 .portal-header {
   height: 64px;
   padding: 0 24px;
@@ -1048,7 +1067,8 @@ h3 {
 }
 
 .workspace-body {
-  min-height: calc(100vh - 64px);
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .workspace-sider {
@@ -1931,11 +1951,11 @@ h3 {
   flex-direction: column;
   gap: 16px;
   width: 100%;
-  /* 用确定的视口高度而非 100%：工作区父链高度由 flex 决定时百分比可能退化为 auto，
-     导致卡片按内容撑高、表格被 overflow:hidden 裁掉且滚动条不出现 */
-  height: calc(100vh - 104px);
+  /* 工作区已固定为视口高度（顶栏 + 侧栏不动，仅内容区滚动），
+     这里直接占满内容区高度：表头固定、仅卡片体内部滚动 */
+  height: 100%;
   min-height: 0;
-  max-height: calc(100vh - 104px);
+  max-height: 100%;
 }
 
 .data-page-view > .panel-card {
@@ -4559,6 +4579,18 @@ h3 {
     min-height: 100dvh;
   }
 
+  /* 手机端取消固定视口：菜单改为抽屉，整页随内容滚动 */
+  .workspace-page {
+    height: auto;
+    overflow: visible;
+    display: block;
+  }
+
+  .workspace-body {
+    display: block;
+    overflow: visible;
+  }
+
   .portal-header {
     height: auto;
     min-height: 56px;
@@ -4633,6 +4665,7 @@ h3 {
     width: 100%;
     padding: 12px;
     height: auto;
+    overflow: visible;
   }
 
   .workspace-content .panel-card,
@@ -4982,5 +5015,549 @@ h3 {
 :root[data-theme='dark'][data-project='campus'] .academy-overview,
 :root[data-theme='dark'][data-project='campus'] .school-overview {
   background: linear-gradient(110deg, rgba(47, 84, 235, 0.18), rgba(89, 126, 247, 0.1));
+}
+
+/* ============ 学生端主页（常用功能 / 每日话题 / 校园论坛） ============ */
+
+.student-home {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* 顶部欢迎区：蓝色渐变，与校园项目主色一致 */
+.student-home-hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 24px 28px;
+  border-radius: 14px;
+  color: #fff;
+  background:
+    radial-gradient(140% 160% at 92% 0%, rgba(255, 255, 255, 0.24) 0%, transparent 52%),
+    linear-gradient(120deg, #1d39c4 0%, #2f54eb 52%, #597ef7 100%);
+  box-shadow: 0 12px 28px -16px rgba(29, 57, 196, 0.65);
+}
+
+.student-home-hero::after {
+  content: '';
+  position: absolute;
+  right: -70px;
+  bottom: -110px;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  pointer-events: none;
+}
+
+.student-home-hero-main {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+.student-home-hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
+.student-home-hero-title {
+  margin: 10px 0 6px;
+  color: #fff;
+  font-size: 24px;
+  line-height: 1.3;
+  font-weight: 700;
+}
+
+.student-home-hero-desc {
+  margin: 0;
+  max-width: 560px;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.student-home-hero-date {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.student-home .panel-card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.student-home .panel-card-title .anticon {
+  color: var(--workspace-accent, #2f54eb);
+}
+
+/* 常用功能 */
+.student-home-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.student-home-quick-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card-bg);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+
+.student-home-quick-card:hover {
+  border-color: var(--workspace-accent, #2f54eb);
+  box-shadow: 0 8px 20px -14px rgba(29, 57, 196, 0.5);
+  transform: translateY(-2px);
+}
+
+.student-home-quick-card:focus-visible {
+  outline: 2px solid var(--workspace-accent, #2f54eb);
+  outline-offset: 2px;
+}
+
+.student-home-quick-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--workspace-accent-soft, rgba(47, 84, 235, 0.08));
+  color: var(--workspace-accent, #2f54eb);
+  font-size: 18px;
+}
+
+.student-home-quick-label {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.student-home-quick-arrow {
+  flex: none;
+  color: var(--ink-secondary);
+  font-size: 12px;
+}
+
+/* 每日话题摘要 */
+.student-home-daily-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+}
+
+.student-home-daily-content {
+  margin: 0 0 14px;
+  padding: 14px 16px;
+  border-left: 3px solid var(--workspace-accent, #2f54eb);
+  border-radius: 0 10px 10px 0;
+  background: var(--workspace-accent-soft, rgba(47, 84, 235, 0.08));
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* 论坛预览 */
+.student-home-forum-summary,
+.student-forum-summary {
+  margin-bottom: 6px;
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+}
+
+.student-home-forum-list,
+.student-forum-list,
+.student-topic-answer-list,
+.student-forum-comment-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.student-home-forum-item,
+.student-forum-item {
+  display: block;
+  width: 100%;
+  padding: 14px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.student-home-forum-list > li:last-child .student-home-forum-item,
+.student-forum-list > li:last-child .student-forum-item {
+  border-bottom: 0;
+}
+
+.student-home-forum-item:hover,
+.student-forum-item:hover {
+  background: var(--workspace-accent-soft, rgba(47, 84, 235, 0.08));
+}
+
+.student-home-forum-item:focus-visible,
+.student-forum-item:focus-visible {
+  outline: 2px solid var(--workspace-accent, #2f54eb);
+  outline-offset: -2px;
+}
+
+.student-home-forum-meta,
+.student-forum-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+}
+
+.student-home-forum-author,
+.student-forum-author {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.student-home-forum-content,
+.student-forum-content {
+  margin: 0 0 4px;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.student-forum-content {
+  -webkit-line-clamp: 3;
+}
+
+.student-home-forum-reactions,
+.student-forum-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--ink-secondary);
+  font-size: 12px;
+}
+
+.student-forum-detail {
+  color: var(--workspace-accent, #2f54eb);
+  font-weight: 600;
+}
+
+.student-home-inline-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 77, 79, 0.25);
+  border-radius: 8px;
+  background: rgba(255, 77, 79, 0.06);
+  color: var(--ink-secondary);
+  font-size: 13px;
+}
+
+/* 常用功能选择弹窗 */
+.student-home-edit-desc {
+  margin: 0 0 8px;
+  color: var(--ink-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.student-home-edit-count {
+  margin-bottom: 12px;
+  color: var(--workspace-accent, #2f54eb);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.student-home-edit-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  width: 100%;
+}
+
+.student-home-edit-options .ant-checkbox-wrapper {
+  margin-inline-start: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.student-home-edit-options .ant-checkbox-wrapper:hover {
+  border-color: var(--workspace-accent, #2f54eb);
+  background: var(--workspace-accent-soft, rgba(47, 84, 235, 0.08));
+}
+
+.student-home-edit-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ============ 每日话题独立页面 ============ */
+
+.student-topic-card,
+.student-forum-card,
+.student-forum-post-card {
+  width: 100%;
+}
+
+.student-topic-actions,
+.student-forum-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.student-topic-question {
+  margin-bottom: 22px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--workspace-accent, #2f54eb);
+  border-radius: 0 12px 12px 0;
+  background: var(--workspace-accent-soft, rgba(47, 84, 235, 0.08));
+}
+
+.student-topic-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+}
+
+.student-topic-content {
+  margin: 0;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.student-topic-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.student-topic-answers-title,
+.student-forum-comments-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 10px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.student-forum-comments-title span {
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+  font-weight: 400;
+}
+
+.student-topic-answer,
+.student-forum-comment {
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--line);
+}
+
+.student-topic-answer:last-child,
+.student-forum-comment:last-child {
+  border-bottom: 0;
+}
+
+.student-topic-answer-meta,
+.student-forum-comment-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+}
+
+.student-topic-answer-author,
+.student-forum-comment-author {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.student-topic-answer-content,
+.student-forum-comment-content {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.student-topic-pagination,
+.student-forum-pagination {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+
+/* ============ 校园论坛独立页面 ============ */
+
+.student-forum-tabs {
+  margin-bottom: 4px;
+}
+
+.student-forum-post {
+  margin-bottom: 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.student-forum-post-content {
+  margin: 8px 0 14px;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.85;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.student-forum-reaction-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.student-forum-reaction-list span {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--workspace-accent-soft, rgba(47, 84, 235, 0.08));
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+}
+
+/* 夜间模式下欢迎区改用更深的蓝色，避免大面积亮色刺眼 */
+:root[data-theme='dark'] .student-home-hero {
+  background:
+    radial-gradient(140% 160% at 92% 0%, rgba(255, 255, 255, 0.12) 0%, transparent 52%),
+    linear-gradient(120deg, #13246e 0%, #1d39c4 55%, #2f54eb 100%);
+  box-shadow: 0 12px 28px -18px rgba(0, 0, 0, 0.75);
+}
+
+:root[data-theme='dark'] .student-home-inline-error {
+  background: rgba(255, 77, 79, 0.12);
+}
+
+/* 手机端：欢迎区纵向排列，常用功能两列，选择弹窗单列 */
+@media (max-width: 767px) {
+  .student-home-hero {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 18px 16px;
+  }
+
+  .student-home-hero-title {
+    font-size: 20px;
+  }
+
+  .student-home-quick-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .student-home-quick-card {
+    padding: 12px;
+  }
+
+  .student-home-edit-options {
+    grid-template-columns: 1fr;
+  }
+
+  .student-topic-actions,
+  .student-forum-actions {
+    flex-wrap: wrap;
+  }
+
+  .student-topic-question {
+    padding: 14px;
+  }
+
+  .student-topic-content {
+    font-size: 16px;
+  }
+
+  .student-topic-pagination,
+  .student-forum-pagination {
+    justify-content: center;
+  }
 }
 

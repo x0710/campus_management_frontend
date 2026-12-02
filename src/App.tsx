@@ -35,6 +35,9 @@ const ApprovalTemplateDetailPage = lazy(
 )
 const MemberDetailPage = lazy(() => import('./pages/leader/MemberDetailPage'))
 const BulkAddMembersView = lazy(() => import('./pages/admin/BulkAddMembersView'))
+const StudentDailyTopicView = lazy(() => import('./pages/student/StudentDailyTopicView'))
+const StudentForumView = lazy(() => import('./pages/student/StudentForumView'))
+const StudentForumPostView = lazy(() => import('./pages/student/StudentForumPostView'))
 
 
 /**
@@ -95,6 +98,11 @@ export default function App() {
               <Route path=":moduleKey" element={<PortalModuleRoute />} />
               {/* 顶栏全局入口：问题上报（独立于门户模块列表，所有已登录用户可进入） */}
               <Route path="feedback" element={path === PORTAL_PATHS.admin ? <AdminFeedbackView /> : <FeedbackView />} />
+              {/* 学生端主页派生页面：每日话题完整内容 / 校园论坛列表与帖子详情，
+                  沿用同一界面壳与侧栏，仅内容区替换（侧栏继续高亮「主页」） */}
+              <Route path="daily-topic" element={<StudentDailyTopicView />} />
+              <Route path="forum" element={<StudentForumView />} />
+              <Route path="forum/:postId" element={<StudentForumPostView />} />
               {/* 公告新建（必须先于 :id 声明，避免 /announcements/new 被当作 id="new" 匹配） */}
               <Route path="announcements/new" element={<AnnouncementEditorPage />} />
               {/* 公告编辑：带 id，走 GET/PATCH /api/announcements/{id} */}

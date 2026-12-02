@@ -60,3 +60,25 @@ export interface NoticeUpdateRequest {
   /** 通知分类（可选） */
   category?: NoticeCategory | null
 }
+
+/** 未读通知分类统计（api.json: UnreadSummary，GET /api/notices/unread-summary 响应） */
+export interface UnreadNoticeSummary {
+  /** 未读通知总数 */
+  total: number
+  /** 系统通知未读数 */
+  system: number
+  /** 审批通知未读数 */
+  approval: number
+  /** 公告通知未读数 */
+  announcement: number
+  /** 本次统计包含的最大未读通知 ID；无未读时为 null */
+  through_id: number | null
+}
+
+/** 按编号批量已读请求体（PUT /api/notices/read-through） */
+export interface NoticeReadThroughRequest {
+  /** 将本人该编号及以前的通知标为已读（必填） */
+  through_id: number
+  /** 仅处理该分类，不传表示全部分类（可选） */
+  category?: NoticeCategory | null
+}
