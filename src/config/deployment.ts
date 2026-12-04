@@ -10,8 +10,8 @@ export function normalizeAppBase(value = DEFAULT_APP_BASE): string {
 }
 
 /**
- * 管理端入口路径：与站点基础路径同级，不继承 party 前缀。
- * 例如 /campus/party -> /campus/admin；根目录部署 -> /admin。
+ * 管理端入口路径：与站点基础路径同级，不继承项目前缀。
+ * 例如 /campus/party → /campus/admin，/campus/school → /campus/admin；根目录部署 → /admin。
  * 部署时 Nginx 需把该前缀同样回退到前端 index.html。
  */
 export function adminBaseOf(appBase: string = DEFAULT_APP_BASE): string {

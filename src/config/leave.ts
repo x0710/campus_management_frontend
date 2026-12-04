@@ -41,3 +41,14 @@ export const LEAVE_TYPE_KEY_SUFFIX: Record<LeaveType, string> = {
  * 时间选择器（日期 + 时分）改动频繁，延迟合并可避免每次改动都请求 check-conflict。
  */
 export const LEAVE_CONFLICT_CHECK_DEBOUNCE_MS = 500
+
+/** 请假申请整体状态 → Tag 配色（用于独立详情页页头） */
+export const LEAVE_REQUEST_STATUS_COLOR: Record<
+  'pending' | 'approved' | 'rejected' | 'cancelled',
+  string
+> = {
+  pending: 'processing',
+  approved: 'green',
+  rejected: 'red',
+  cancelled: 'default',
+}

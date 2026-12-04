@@ -10,6 +10,7 @@
  *
  * 说明：后端 business_type 筛选仅支持单值，无法承载代码要求 18 的「类型多选」，
  * 因此本页取回全部分页（listAllApprovalTemplates，按 100 条/页循环）后在前端完成多选筛选与分页；
+ * 同时按门户固定隔离业务类型：党建侧只展示 party 模板，校园管理侧固定不展示 party 模板；
  * 列表查询走会话缓存，手动刷新与增删改后使用 force 强制刷新（代码要求 5、13）。
  * 交互：工具栏保留名称搜索、导出、刷新/新增；启用状态筛选与更新时间排序放在表头，
  * 操作列提供启用/停用按钮；双击表格任意一行或「详情」按钮进入独立详情页
@@ -50,7 +51,9 @@ import {
   BUSINESS_TYPE_PORTAL_KEYS,
   getBusinessTypeColor,
   getBusinessTypeLabel,
+  isPartyPortal,
 } from '../../config/approvalTemplate'
+import { PARTY_TEMPLATE_BUSINESS_TYPE } from '../../config/partyDeclaration'
 import { useT } from '../../i18n'
 import { useSettingsStore } from '../../store/settings'
 import { exportApprovalTemplatesXlsx } from '../../utils/approvalTemplateExport'
@@ -88,6 +91,9 @@ export default function ApprovalTemplateManageView() {
 
   /** 是否展示类型列：仅领导端指标管理需要（党建侧指标不区分类型） */
   const showBusinessType = Boolean(portalKey && BUSINESS_TYPE_PORTAL_KEYS.includes(portalKey))
+
+  /** 党建侧固定只查 party 类型；校园管理侧（领导端）固定不显示 party 类型 */
+  const partyOnly = isPartyPortal(portalKey)
 
   /** 上次保存的筛选状态：用于初始化列表，保证搜索后进入详情再返回仍是搜索结果 */
   const [initialFilterState] = useState<ListFilterState | null>(() => {
@@ -192,7 +198,21 @@ export default function ApprovalTemplateManageView() {
     [keyword, enabledFilter],
   )
 
-  const filtered = useMemo(() => applyFilters(allRows), [applyFilters, allRows])
+  /** 按门户隔离业务类型：党建侧只保留 party，校园管理侧固定排除 party */
+  const applyBusinessScope = useCallback(
+    (source: ApprovalTemplate[]) =>
+      source.filter((row) =>
+        partyOnly
+          ? row.business_type === PARTY_TEMPLATE_BUSINESS_TYPE
+          : row.business_type !== PARTY_TEMPLATE_BUSINESS_TYPE,
+      ),
+    [partyOnly],
+  )
+
+  const filtered = useMemo(
+    () => applyBusinessScope(applyFilters(allRows)),
+    [applyBusinessScope, applyFilters, allRows],
+  )
 
   /** 按更新时间正序/逆序（表头排序，作用于全部筛选结果而非当前页） */
   const applySort = useCallback(
@@ -263,7 +283,7 @@ export default function ApprovalTemplateManageView() {
     setExporting(true)
     try {
       const all = await listAllApprovalTemplates(true)
-      const rows = applySort(applyFilters(all))
+      const rows = applySort(applyBusinessScope(applyFilters(all)))
       if (rows.length === 0) {
         message.warning(t('approvalTemplate.exportEmpty'))
         return
@@ -280,7 +300,7 @@ export default function ApprovalTemplateManageView() {
     } finally {
       setExporting(false)
     }
-  }, [applyFilters, applySort, locale, t, message, reportError, showBusinessType])
+  }, [applyBusinessScope, applyFilters, applySort, locale, t, message, reportError, showBusinessType])
 
   const columns = useMemo<ColumnsType<ApprovalTemplate>>(
     () => [

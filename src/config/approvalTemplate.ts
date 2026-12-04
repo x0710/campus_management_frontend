@@ -23,6 +23,22 @@ export const APPROVAL_BUSINESS_TYPE_OTHER = 'other'
  */
 export const BUSINESS_TYPE_PORTAL_KEYS: readonly string[] = ['leader']
 
+/**
+ * 党建门户：党员端 / 支部端 / 学院党委端 / 学校党委端。
+ * 党建侧的审批查询固定只取业务类型为 party 的模板；
+ * 校园管理侧（领导端等）固定不展示 party 类型的模板，两侧互不混入。
+ */
+export const PARTY_PORTAL_KEYS: readonly string[] = ['party', 'branch', 'academy', 'school']
+
+/**
+ * 判断门户是否属于党建侧。
+ * @param portalKey 门户标识（可选，未传时按校园管理侧处理）
+ * @returns boolean 党建侧返回 true
+ */
+export function isPartyPortal(portalKey?: string | null): boolean {
+  return Boolean(portalKey && PARTY_PORTAL_KEYS.includes(portalKey))
+}
+
 /** 业务类型 → Tag 配色（夜间模式下 antd Tag 自动适配）；未命中时回退默认色 */
 export const APPROVAL_BUSINESS_TYPE_COLOR: Record<string, string> = {
   leave: 'blue',
@@ -35,6 +51,9 @@ export const APPROVAL_BUSINESS_TYPE_COLOR: Record<string, string> = {
 
 /** 模板列表每页展示条数（代码要求 12：表格每页最多 100 行） */
 export const APPROVAL_TEMPLATE_PAGE_SIZE = 100
+
+/** 查看审批模板 / 审批指南所需权限码 */
+export const APPROVAL_READ_PERMISSION = 'approval.read'
 
 /**
  * 前端一次拉取的模板条数上限。

@@ -51,7 +51,7 @@ yarn build
 | 项目 | 启动 / 构建 | 站点基路径 | 对外门户 |
 | --- | --- | --- | --- |
 | 党建（默认） | `yarn dev:party` / `yarn build:party` | `/campus/party` | 党员端、支部端、党委学院端、党委学校端、管理端 |
-| 校园平台 | `yarn dev:campus` / `yarn build:campus` | `/campus` | 学生端、教师端、领导端、管理端 |
+| 校园平台 | `yarn dev:campus` / `yarn build:campus` | `/campus/school` | 学生端、教师端、资料端、领导端、管理端 |
 
 `yarn dev` / `yarn build` 等价于党建项目，与历史行为一致。
 两个项目的构建产物分别输出到 `dist/` 与 `dist/campus/`，互不覆盖。
@@ -85,7 +85,9 @@ VITE_API_BASE=
 
 Vite 的 `base` 与运行时的 `APP_BASE` 共用这项配置；页面路由、JS/CSS、公共图片、
 登录跳转和 CAS 前端回调均从基础路径派生。修改后需重启开发服务，生产环境需重新构建。
-管理端入口不继承 party 前缀，固定为与基础路径同级的 `/admin`（默认 `/campus/admin`），
+管理端入口不继承项目前缀，固定为与项目基路径同级的 `/campus/admin`：
+党建构建 `/campus/party` 与校园构建 `/campus/school` 都对外提供该地址，
+管理端页面代码共用，颜色与品牌随进入时所在项目的构建/部署切换。
 开发服务器会自动回退到同一份页面，生产环境需按下方 Nginx 配置回退到 `index.html`。
 `API_BASE` 默认跟随站点基础路径，也可用 `VITE_API_BASE` 单独覆盖。
 同源部署需配置 Nginx 静态文件映射与页面回退，跨域 API 需由后端允许前端来源的 CORS 请求。
@@ -103,18 +105,21 @@ Vite 的 `base` 与运行时的 `APP_BASE` 共用这项配置；页面路由、J
 | 静态资源 | `/campus/party/assets/...` |
 | API | `/campus/party/api/...` |
 
-校园平台（基路径 `/campus`）同样结构：
+校园平台（基路径 `/campus/school`）同样结构：
 
 | 入口 | 路径 |
 | --- | --- |
-| 站点与门户选择 / 登录 | `/campus`、`/campus/login` |
-| 学生端 | `/campus/student` |
-| 教师端 | `/campus/teacher` |
-| 领导端 | `/campus/leader` |
-| 管理端 | `/campus/admin` |
-| 静态资源 / API | `/campus/assets/...`、`/campus/api/...` |
+| 站点与门户选择 / 登录 | `/campus/school`、`/campus/school/login` |
+| 学生端 | `/campus/school/student` |
+| 教师端 | `/campus/school/teacher` |
+| 资料端 | `/campus/school/archive` |
+| 领导端 | `/campus/school/leader` |
+| 管理端 | `/campus/admin`（两个项目共用同一路径与同一套管理端代码，样式随所在项目构建） |
+| 静态资源 / API | `/campus/school/assets/...`、`/campus/school/api/...` |
 
-旧 `/campus/login`、`/campus/admin/...`、`/campus/party/admin/...`、`/portal/...` 等地址进入前端后会迁移并保留参数和锚点。
+旧 `/campus/login`、`/campus/student`、`/campus/teacher`、`/campus/leader`、`/campus/admin/...`、`/campus/party/admin/...`、`/portal/...` 等地址进入前端后会迁移并保留参数和锚点。
+校园构建的静态资源在 `/campus/school/` 下，Nginx 还需把 `/campus/admin` 的页面请求回退到 `/campus/school/index.html`（与党建构建回退到 `/campus/party/index.html` 同理）。
+两个项目分别部署在不同域名或端口时，各自访问 `/campus/admin` 即使用本项目构建的管理端样式；若要在同一域名同时挂两套构建，需要把 `/campus/admin` 指定给其中一套，或另行按来源做管理端主题切换。
 多应用共用域名时，Nginx 是否继续把旧地址交给本应用需单独配置；新链接始终使用站点基础路径。
 修改部署基础路径后，后端 `CAS_SERVICE_URL` 和 Nginx 映射也需同步调整。
 

@@ -37,7 +37,9 @@ const MemberDetailPage = lazy(() => import('./pages/leader/MemberDetailPage'))
 const BulkAddMembersView = lazy(() => import('./pages/admin/BulkAddMembersView'))
 const StudentDailyTopicView = lazy(() => import('./pages/student/StudentDailyTopicView'))
 const StudentForumView = lazy(() => import('./pages/student/StudentForumView'))
+const StudentForumCreateView = lazy(() => import('./pages/student/StudentForumCreateView'))
 const StudentForumPostView = lazy(() => import('./pages/student/StudentForumPostView'))
+const LeaveDetailPage = lazy(() => import('./pages/leave/LeaveDetailPage'))
 
 
 /**
@@ -102,7 +104,12 @@ export default function App() {
                   沿用同一界面壳与侧栏，仅内容区替换（侧栏继续高亮「主页」） */}
               <Route path="daily-topic" element={<StudentDailyTopicView />} />
               <Route path="forum" element={<StudentForumView />} />
+              {/* 发布帖子独立页面：必须先于 forum/:postId 声明，避免 new 被当作帖子 ID */}
+              <Route path="forum/new" element={<StudentForumCreateView />} />
               <Route path="forum/:postId" element={<StudentForumPostView />} />
+              {/* 请假详情独立页面：学生查看/撤回/删除，教师审批（参照党建审批详情布局） */}
+              <Route path="leaves/:leaveId" element={<LeaveDetailPage />} />
+              <Route path="leave-approvals/:stepId" element={<LeaveDetailPage />} />
               {/* 公告新建（必须先于 :id 声明，避免 /announcements/new 被当作 id="new" 匹配） */}
               <Route path="announcements/new" element={<AnnouncementEditorPage />} />
               {/* 公告编辑：带 id，走 GET/PATCH /api/announcements/{id} */}

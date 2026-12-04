@@ -11,6 +11,7 @@
  */
 import {
   ArrowLeftOutlined,
+  EditOutlined,
   MessageOutlined,
   ReloadOutlined,
   SendOutlined,
@@ -32,6 +33,7 @@ import { useNavigate } from 'react-router'
 import { extractErrorReason } from '../../api/common'
 import {
   createHappywallDailyAnswer,
+  deleteHappywallDailyAnswer,
   getHappywallTodayDailyTopic,
   queryHappywallDailyAnswers,
 } from '../../api/happywall'
@@ -41,8 +43,6 @@ import type {
 } from '../../api/types/happywall'
 import { getPortalPath } from '../../config/routes'
 import {
-  HAPPYWALL_DAILY_ANSWER_MAX,
-  HAPPYWALL_NICKNAME_MAX,
   HAPPYWALL_PERMISSIONS,
   STUDENT_DAILY_ANSWER_PAGE_SIZE,
   STUDENT_HOME_MODULE_KEY,
@@ -86,12 +86,19 @@ export default function StudentDailyTopicView() {
   // 未设置校园墙昵称时，后端要求提交昵称
   const { requiresNickname } = useHappywallNickname()
   const canAnswer = can(HAPPYWALL_PERMISSIONS.createDailyAnswer)
+  const canDeleteAnswer = can(HAPPYWALL_PERMISSIONS.deleteDailyAnswer)
+  // 修改 = 删除旧回答 + 重新发布，因此两个权限都需要
+  const canEditAnswer = canAnswer && canDeleteAnswer
 
   // 回答表单：默认匿名（后端 anonymous 默认 true）
   const [answerDraft, setAnswerDraft] = useState('')
   const [answerNickname, setAnswerNickname] = useState('')
   const [answerAnonymous, setAnswerAnonymous] = useState(true)
   const [answerSubmitting, setAnswerSubmitting] = useState(false)
+  // 正在修改的本人回答；null 表示新增回答
+  const [editingAnswer, setEditingAnswer] = useState<HappywallDailyAnswerDto | null>(null)
+  // 点击「修改我的回答」时跨页查找本人回答
+  const [editSearching, setEditSearching] = useState(false)
 
   /** 加载今日话题；force=true 时绕过会话缓存 */
   const loadTopic = useCallback(
@@ -153,8 +160,9 @@ export default function StudentDailyTopicView() {
   }
 
   /**
-   * 提交今日话题回答：成功后重新拉取话题（刷新 has_answered）与回答列表。
-   * 每人每题仅可回答一次，因此已有回答时不展示输入框。
+   * 提交今日话题回答：新增时直接发布；修改时先删除旧回答再重新发布
+   * （后端未提供回答更新接口，删除自己的旧回答后可重新提交）。
+   * 成功后重新拉取话题（刷新 has_answered）与回答列表。
    */
   const submitAnswer = async () => {
     if (!topic || answerSubmitting) return
@@ -168,15 +176,27 @@ export default function StudentDailyTopicView() {
       message.warning(t('studentHome.nicknameRequired'))
       return
     }
+    const editing = editingAnswer
     setAnswerSubmitting(true)
     try {
+      if (editing) {
+        try {
+          await deleteHappywallDailyAnswer(editing.id)
+        } catch (err) {
+          // 上次删除已成功但后续发布失败时，重试会得到 404，可继续重新发布
+          if (!(axios.isAxiosError(err) && err.response?.status === 404)) throw err
+        }
+      }
       await createHappywallDailyAnswer(topic.id, {
         content,
         anonymous: answerAnonymous,
         ...(nickname ? { nickname } : {}),
       })
-      message.success(t('studentHome.dailyAnswerSuccess'))
+      message.success(
+        t(editing ? 'studentHome.dailyAnswerEditSuccess' : 'studentHome.dailyAnswerSuccess'),
+      )
       setAnswerDraft('')
+      setEditingAnswer(null)
       // 强制刷新回答列表，并重新拉取话题以更新 has_answered / 回答数
       forceAnswersRef.current = true
       setPage(1)
@@ -186,6 +206,47 @@ export default function StudentDailyTopicView() {
     } finally {
       setAnswerSubmitting(false)
     }
+  }
+
+  /**
+   * 进入修改回答：先在当前页查找本人回答，找不到时按 100 条/页跨页查找。
+   *
+   * @returns 类型：Promise<void>；默认值：无；是否必填：无
+   */
+  const startEditAnswer = async () => {
+    if (!topic || editSearching) return
+    setEditSearching(true)
+    try {
+      let mine = answers.find((answer) => answer.is_mine) ?? null
+      const pageSize = 100
+      for (let pageNo = 1; !mine; pageNo += 1) {
+        const result = await queryHappywallDailyAnswers(
+          topic.id,
+          { page: pageNo, page_size: pageSize },
+          true,
+        )
+        mine = result.data.find((answer) => answer.is_mine) ?? null
+        if (mine || result.data.length === 0 || pageNo * pageSize >= result.total) break
+      }
+      if (!mine) {
+        message.warning(t('studentHome.dailyAnswerEditNotFound'))
+        return
+      }
+      setEditingAnswer(mine)
+      setAnswerDraft(mine.content)
+      setAnswerNickname('')
+    } catch (err) {
+      reportError(err)
+    } finally {
+      setEditSearching(false)
+    }
+  }
+
+  /** 取消修改：清空草稿并退出编辑态 */
+  const cancelEditAnswer = () => {
+    setEditingAnswer(null)
+    setAnswerDraft('')
+    setAnswerNickname('')
   }
 
   /** 返回学生端主页 */
@@ -247,18 +308,32 @@ export default function StudentDailyTopicView() {
                 <p className="student-topic-content">{topic.content}</p>
               </div>
 
-              {/* 回答输入：每人每题仅可回答一次，已参与时展示提示 */}
-              {topic.has_answered ? (
+              {/* 回答输入：已参与时默认收起，可通过「修改我的回答」重新编辑 */}
+              {topic.has_answered && !editingAnswer ? (
                 <div className="student-topic-answered-hint">
-                  {t('studentHome.dailyAnsweredHint')}
+                  <span>{t('studentHome.dailyAnsweredHint')}</span>
+                  {canEditAnswer && (
+                    <Button
+                      size="small"
+                      icon={<EditOutlined />}
+                      loading={editSearching}
+                      onClick={() => void startEditAnswer()}
+                    >
+                      {t('studentHome.dailyAnswerEdit')}
+                    </Button>
+                  )}
                 </div>
-              ) : canAnswer ? (
+              ) : (editingAnswer !== null ? canEditAnswer : canAnswer) ? (
                 <div className="student-topic-composer">
+                  {editingAnswer && (
+                    <div className="student-topic-edit-hint">
+                      {t('studentHome.dailyAnswerEditHint')}
+                    </div>
+                  )}
                   {requiresNickname && (
                     <Input
                       value={answerNickname}
                       onChange={(event) => setAnswerNickname(event.target.value)}
-                      maxLength={HAPPYWALL_NICKNAME_MAX}
                       placeholder={t('studentHome.nicknamePlaceholder')}
                       aria-label={t('studentHome.nicknameLabel')}
                     />
@@ -266,8 +341,6 @@ export default function StudentDailyTopicView() {
                   <Input.TextArea
                     value={answerDraft}
                     onChange={(event) => setAnswerDraft(event.target.value)}
-                    maxLength={HAPPYWALL_DAILY_ANSWER_MAX}
-                    showCount
                     rows={3}
                     placeholder={t('studentHome.dailyAnswerPlaceholder')}
                   />
@@ -278,15 +351,23 @@ export default function StudentDailyTopicView() {
                     >
                       {t('studentHome.anonymousAnswer')}
                     </Checkbox>
-                    <Button
-                      type="primary"
-                      icon={<SendOutlined />}
-                      loading={answerSubmitting}
-                      disabled={!answerDraft.trim()}
-                      onClick={() => void submitAnswer()}
-                    >
-                      {t('studentHome.dailyAnswerSubmit')}
-                    </Button>
+                    <div className="student-composer-actions">
+                      {editingAnswer && (
+                        <Button onClick={cancelEditAnswer}>{t('common.cancel')}</Button>
+                      )}
+                      <Button
+                        type="primary"
+                        icon={<SendOutlined />}
+                        loading={answerSubmitting}
+                        onClick={() => void submitAnswer()}
+                      >
+                        {t(
+                          editingAnswer
+                            ? 'studentHome.dailyAnswerEditSave'
+                            : 'studentHome.dailyAnswerSubmit',
+                        )}
+                      </Button>
+                    </div>
                   </div>
                 </div>
               ) : null}

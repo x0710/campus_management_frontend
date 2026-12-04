@@ -38,6 +38,7 @@ import type {
   HappywallDailyTopicDto,
   HappywallPostDto,
 } from '../../api/types/happywall'
+import { getMyProfile } from '../../api/users'
 import { getPortalPath } from '../../config/routes'
 import {
   HAPPYWALL_CATEGORY_COLORS,
@@ -93,7 +94,24 @@ export default function StudentHomeView() {
   const portal = getPortal(portalKey)
   const locale = useSettingsStore((s) => s.locale)
   const username = useAuthStore((s) => s.username)
+  /** 当前登录用户的真实姓名（取不到时回退账户名） */
+  const [realName, setRealName] = useState<string | null>(null)
   const { message } = AntdApp.useApp()
+
+  // 姓名来自 /users/me（仅需登录，无需 user.read）；失败时静默回退账户名
+  useEffect(() => {
+    let cancelled = false
+    getMyProfile()
+      .then((me) => {
+        if (!cancelled) setRealName(me.name)
+      })
+      .catch(() => {
+        // 姓名仅用于问候语展示，取不到时不影响主页其他内容
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const storedQuickKeys = useStudentHomeStore((s) => s.quickModuleKeys)
   const setQuickModuleKeys = useStudentHomeStore((s) => s.setQuickModuleKeys)
@@ -246,7 +264,8 @@ export default function StudentHomeView() {
     navigate(`${basePath}/${STUDENT_FORUM_ROUTE}/${postId}`)
   }
 
-  const displayName = username?.trim() || t('common.unknown')
+  // 优先展示真实姓名，未取到时回退账户名
+  const displayName = realName?.trim() || username?.trim() || t('common.unknown')
   const todayLabel = new Date().toLocaleDateString(locale === 'zh' ? 'zh-CN' : 'en-US', {
     year: 'numeric',
     month: 'long',

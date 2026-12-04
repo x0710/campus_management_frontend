@@ -1385,6 +1385,11 @@ h3 {
   gap: 12px;
 }
 
+/* 请假详情：审批流转区与基础信息留出间距 */
+.leave-detail-flow-title {
+  margin-top: 20px;
+}
+
 /* 教师端审批视图 */
 .approval-toolbar {
   display: flex;
@@ -5808,6 +5813,64 @@ h3 {
   outline-offset: 2px;
 }
 
+/* 帖子详情：评论数 / 回应数、附件、评论入口 */
+.student-forum-post-stats {
+  margin-left: auto;
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.student-forum-attachments {
+  margin: 0 0 14px;
+  font-size: 13px;
+}
+
+.student-forum-attachments-title {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--ink-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.student-forum-attachments ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.student-forum-attachments a {
+  display: inline-block;
+  max-width: 320px;
+  overflow: hidden;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--workspace-accent-soft, rgba(47, 84, 235, 0.08));
+  color: var(--workspace-accent, #2f54eb);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.student-forum-comment-actions {
+  margin-bottom: 12px;
+}
+
+.student-composer-actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+.student-composer-actions .ant-btn {
+  white-space: nowrap;
+}
+
 /* 每日话题回答 / 帖子评论输入区 */
 .student-topic-composer,
 .student-forum-comment-composer {
@@ -5830,12 +5893,22 @@ h3 {
 }
 
 .student-topic-answered-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
   margin-bottom: 22px;
   padding: 10px 14px;
   border: 1px dashed var(--line);
   border-radius: 8px;
   color: var(--ink-secondary);
   font-size: 13px;
+}
+
+.student-topic-edit-hint {
+  color: var(--ink-secondary);
+  font-size: 12.5px;
 }
 
 .student-forum-comments-disabled {

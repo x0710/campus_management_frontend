@@ -2,9 +2,10 @@
  * 学生端「校园论坛」独立页面。
  *
  * 主页论坛区只展示最近 3 条帖子，点击「进入论坛」后进入本页浏览完整列表。
- * 数据来源：GET /api/happywall/posts（支持分类筛选与服务端分页）。
- * 有 happywall.post.create 权限时可点击「发布帖子」打开弹窗，调用 POST /api/happywall/posts 发布；
- * 发布成功后强制刷新列表并回到「全部」第一页。点击任意帖子进入帖子详情页查看正文与评论。
+ * 数据来源：GET /api/happywall/posts（支持分类筛选与服务端分页）；
+ * 评论数通过 GET /api/happywall/posts/comments/batch 批量读取，与回应数一起展示在列表项底部。
+ * 有 happywall.post.create 权限时可点击「发布帖子」进入独立发布页（forum/new）。
+ * 点击任意帖子进入帖子详情页查看正文与评论。
  */
 import {
   ArrowLeftOutlined,
@@ -13,16 +14,10 @@ import {
   ReloadOutlined,
 } from '@ant-design/icons'
 import {
-  App as AntdApp,
   Button,
   Empty,
-  Form,
-  Input,
-  Modal,
   Pagination,
-  Select,
   Skeleton,
-  Switch,
   Tabs,
   Tag,
 } from 'antd'
@@ -31,7 +26,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 
 import { extractErrorReason } from '../../api/common'
-import { createHappywallPost, queryHappywallPosts } from '../../api/happywall'
+import { batchQueryHappywallComments, queryHappywallPosts } from '../../api/happywall'
 import type {
   HappywallPostCategory,
   HappywallPostDto,
@@ -39,17 +34,13 @@ import type {
 import { getPortalPath } from '../../config/routes'
 import {
   HAPPYWALL_CATEGORY_COLORS,
-  HAPPYWALL_NICKNAME_MAX,
   HAPPYWALL_PERMISSIONS,
   HAPPYWALL_POST_CATEGORIES,
-  HAPPYWALL_POST_CONTENT_MAX,
-  HAPPYWALL_SENTENCE_CONTENT_MAX,
+  STUDENT_FORUM_CREATE_ROUTE,
   STUDENT_FORUM_PAGE_SIZE,
   STUDENT_FORUM_ROUTE,
   STUDENT_HOME_MODULE_KEY,
 } from '../../config/studentHome'
-import { useErrorFeedback } from '../../composables/useErrorFeedback'
-import { useHappywallNickname } from '../../composables/useHappywallNickname'
 import { useUserPermissions } from '../../composables/useUserPermissions'
 import { usePortalParams } from '../../hooks/usePortalParams'
 import { useT } from '../../i18n'
@@ -60,14 +51,6 @@ import HappywallNicknameButton from '../../components/HappywallNicknameButton'
 
 /** 分类筛选值：all 表示不筛选 */
 type CategoryFilter = HappywallPostCategory | 'all'
-
-/** 发布帖子表单值 */
-interface PostFormValues {
-  category: HappywallPostCategory
-  content: string
-  nickname?: string
-  anonymous: boolean
-}
 
 /** StudentForumView 组件。
  * @returns 类型：Element
@@ -87,23 +70,11 @@ export default function StudentForumView() {
   const [error, setError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
   const forceRef = useRef(false)
+  // 各帖子的评论数（批量评论接口返回的 total；读取失败时回退 0）
+  const [commentTotals, setCommentTotals] = useState<Record<number, number>>({})
 
-  const { message } = AntdApp.useApp()
-  const reportError = useErrorFeedback()
   const { can } = useUserPermissions()
-  // 未设置校园墙昵称时，后端要求提交昵称
-  const { requiresNickname } = useHappywallNickname()
   const canCreatePost = can(HAPPYWALL_PERMISSIONS.createPost)
-
-  // 发布帖子弹窗
-  const [composerOpen, setComposerOpen] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
-  const [form] = Form.useForm<PostFormValues>()
-  const formCategory = Form.useWatch('category', form) ?? 'daily'
-  const contentMax =
-    formCategory === 'sentence'
-      ? HAPPYWALL_SENTENCE_CONTENT_MAX
-      : HAPPYWALL_POST_CONTENT_MAX
 
   const load = useCallback(async () => {
     const force = forceRef.current
@@ -133,6 +104,34 @@ export default function StudentForumView() {
     void load()
   }, [load, reloadKey])
 
+  // 批量读取当前页帖子的评论总数（每帖取 1 条评论即可拿到 total），失败不影响帖子列表展示
+  useEffect(() => {
+    if (posts.length === 0) {
+      setCommentTotals({})
+      return
+    }
+    let cancelled = false
+    void batchQueryHappywallComments(
+      posts.map((post) => post.id),
+      { page: 1, page_size: 1 },
+    )
+      .then((items) => {
+        if (cancelled) return
+        const totals: Record<number, number> = {}
+        items.forEach((item, index) => {
+          const postId = item.id ?? posts[item.index]?.id ?? posts[index]?.id
+          if (postId !== undefined && item.data) totals[postId] = item.data.total
+        })
+        setCommentTotals(totals)
+      })
+      .catch(() => {
+        if (!cancelled) setCommentTotals({})
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [posts])
+
   /** 切换分类时回到第一页 */
   const changeCategory = (next: string) => {
     setCategory(next as CategoryFilter)
@@ -145,51 +144,9 @@ export default function StudentForumView() {
     setReloadKey((key) => key + 1)
   }
 
-  /** 打开发布弹窗：默认使用当前筛选分类和匿名发布（不使用业务数据填充） */
+  /** 进入独立发布页（不再使用弹窗） */
   const openComposer = () => {
-    form.setFieldsValue({
-      category: category === 'all' ? 'daily' : category,
-      content: '',
-      nickname: '',
-      anonymous: true,
-    })
-    setComposerOpen(true)
-  }
-
-  /** 发布帖子：成功后切换到「全部」第一页并强制刷新，确保能看到新帖子 */
-  const submitPost = async () => {
-    let values: PostFormValues
-    try {
-      values = await form.validateFields()
-    } catch {
-      return
-    }
-    const nickname = values.nickname?.trim() ?? ''
-    if (requiresNickname && !nickname) {
-      message.warning(t('studentHome.nicknameRequired'))
-      return
-    }
-    setSubmitting(true)
-    try {
-      await createHappywallPost({
-        category: values.category,
-        content: values.content.trim(),
-        anonymous: values.anonymous,
-        ...(nickname ? { nickname } : {}),
-      })
-      message.success(t('studentHome.postCreated'))
-      setComposerOpen(false)
-      form.resetFields()
-      // 新帖子按 ID 倒序展示，切回全部并回到第一页
-      setCategory('all')
-      setPage(1)
-      forceRef.current = true
-      setReloadKey((key) => key + 1)
-    } catch (err) {
-      reportError(err)
-    } finally {
-      setSubmitting(false)
-    }
+    navigate(`${basePath}/${STUDENT_FORUM_ROUTE}/${STUDENT_FORUM_CREATE_ROUTE}`)
   }
 
   const backHome = () => {
@@ -276,8 +233,9 @@ export default function StudentForumView() {
                       <p className="student-forum-content">{post.content}</p>
                       <div className="student-forum-foot">
                         <span>
-                          {t('studentHome.reactions', {
-                            count:
+                          {t('studentHome.forumStats', {
+                            comments: commentTotals[post.id] ?? 0,
+                            reactions:
                               post.hugs + post.understands + post.cheers + post.sames,
                           })}
                         </span>
@@ -308,79 +266,6 @@ export default function StudentForumView() {
           )}
         </div>
       </section>
-
-      {/* 发布帖子弹窗：分类、正文、匿名开关；未设置校园墙昵称时补填昵称 */}
-      <Modal
-        title={t('studentHome.postCreateTitle')}
-        open={composerOpen}
-        onCancel={() => {
-          if (!submitting) setComposerOpen(false)
-        }}
-        onOk={() => void submitPost()}
-        okText={t('studentHome.postSubmit')}
-        cancelText={t('common.cancel')}
-        confirmLoading={submitting}
-        forceRender
-        width={560}
-      >
-        <Form form={form} layout="vertical" requiredMark={false}>
-          <Form.Item
-            name="category"
-            label={t('studentHome.postCategory')}
-            rules={[{ required: true, message: t('studentHome.postCategoryRequired') }]}
-          >
-            <Select
-              options={HAPPYWALL_POST_CATEGORIES.map((value) => ({
-                value,
-                label: t(`studentHome.category_${value}`),
-              }))}
-            />
-          </Form.Item>
-          <Form.Item
-            name="content"
-            label={t('studentHome.postContent')}
-            rules={[
-              { required: true, whitespace: true, message: t('studentHome.postContentRequired') },
-              { max: contentMax, message: t('studentHome.postContentMax', { max: contentMax }) },
-            ]}
-          >
-            <Input.TextArea
-              rows={5}
-              maxLength={contentMax}
-              showCount
-              placeholder={
-                formCategory === 'sentence'
-                  ? t('studentHome.postContentPlaceholderSentence')
-                  : t('studentHome.postContentPlaceholder')
-              }
-            />
-          </Form.Item>
-          {requiresNickname && (
-            <Form.Item
-              name="nickname"
-              label={t('studentHome.nicknameLabel')}
-              extra={t('studentHome.nicknameHint')}
-              rules={[
-                { required: true, whitespace: true, message: t('studentHome.nicknameRequired') },
-                { max: HAPPYWALL_NICKNAME_MAX, message: t('studentHome.nicknameMax') },
-              ]}
-            >
-              <Input
-                maxLength={HAPPYWALL_NICKNAME_MAX}
-                placeholder={t('studentHome.nicknamePlaceholder')}
-              />
-            </Form.Item>
-          )}
-          <Form.Item
-            name="anonymous"
-            label={t('studentHome.postAnonymous')}
-            valuePropName="checked"
-            extra={t('studentHome.postAnonymousHint')}
-          >
-            <Switch />
-          </Form.Item>
-        </Form>
-      </Modal>
     </div>
   )
 }

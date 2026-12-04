@@ -13,7 +13,7 @@ export const PORTAL_PATHS: Record<PortalKey, string> = {
   branch: appPath('branch'),
   academy: appPath('academy'),
   school: appPath('school'),
-  // 管理端独立于 party 前缀：/campus/party/admin -> /campus/admin
+  // 管理端独立于项目前缀：党建与校园两个项目统一为 /campus/admin
   admin: adminBaseOf(APP_BASE),
   student: appPath('student'),
   teacher: appPath('teacher'),
@@ -56,7 +56,8 @@ export function migrateLegacyPath(path: string): string {
     ['/campus/party/branch', 'branch'], ['/campus/party/academy', 'academy'],
     ['/campus/party/school', 'school'], ['/campus/party/admin', 'admin'],
     ['/campus/admin', 'admin'],
-    ['/campus/student', 'student'], ['/campus/teacher', 'teacher'], ['/campus/leader', 'leader'],
+    ['/campus/student', 'student'], ['/campus/teacher', 'teacher'],
+    ['/campus/archive', 'archive'], ['/campus/leader', 'leader'],
   ]
   for (const [oldBase, key] of oldPortals) {
     if (pathname === oldBase || pathname.startsWith(`${oldBase}/`)) {

@@ -7,6 +7,9 @@ import type { PageQuery, CreatedDateAliasQuery } from './common'
 /** 请假类型（api.json: LeaveType） */
 export type LeaveType = 'personal' | 'sick' | 'public' | 'other'
 
+/** 请假申请整体审批状态（api.json: ApprovalInstanceStatus） */
+export type LeaveStatus = 'pending' | 'approved' | 'rejected' | 'cancelled'
+
 /** 请假记录（api.json: LeaveInfoResponse） */
 export interface LeaveInfo {
   id: number
@@ -14,6 +17,8 @@ export interface LeaveInfo {
   start_time: string
   end_time: string
   approval_id: number
+  /** 审批状态：审核中 / 已通过 / 已驳回 / 已撤回 */
+  status: LeaveStatus
   created_at: string
   updated_at: string
 }
@@ -50,6 +55,8 @@ export interface LeaveDetail {
   attachment_url: string
   parent_confirm: boolean
   approval_id: number
+  /** 审批实例状态（后端返回；缺省时由审批步骤状态兜底） */
+  status?: LeaveStatus
   created_at: string
   updated_at: string
   deleted_at: string | null

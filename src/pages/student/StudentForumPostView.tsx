@@ -1,15 +1,20 @@
 /**
  * 学生端「校园论坛」帖子详情页。
  *
- * 从论坛列表点击任意帖子进入，展示完整正文、情绪回应汇总与评论列表。
+ * 从论坛列表点击任意帖子进入，展示完整正文、附件、评论数与回应数、情绪回应与评论列表。
  * 数据来源：
  * - GET /api/happywall/posts/{id} 帖子详情；
+ * - GET /api/happywall/posts/{id}/attachments 帖子附件（五分钟短时链接）；
  * - GET /api/happywall/posts/{id}/comments 评论（分页，置顶评论优先）；
  * - PUT /api/happywall/posts/{id}/reaction 设置/取消本人情绪回应（需 happywall.reaction.set）；
- * - POST /api/happywall/posts/{id}/comments 发表评论（需 happywall.comment.create）。
+ * - POST /api/happywall/posts/{id}/comments 发表评论（需 happywall.comment.create）；
+ * - DELETE /api/happywall/posts/{id} 删除本人帖子（需 happywall.post.delete）；
+ * - DELETE /api/happywall/comments/{id} 删除本人评论（需 happywall.comment.delete）。
+ * 评论输入框默认收起，点击「发布评论」后才展开。
  */
 import {
   ArrowLeftOutlined,
+  DeleteOutlined,
   MessageOutlined,
   ReloadOutlined,
   SendOutlined,
@@ -22,6 +27,7 @@ import {
   Empty,
   Input,
   Pagination,
+  Popconfirm,
   Skeleton,
   Tag,
 } from 'antd'
@@ -32,20 +38,23 @@ import { Navigate, useNavigate } from 'react-router'
 import { extractErrorReason } from '../../api/common'
 import {
   createHappywallComment,
+  deleteHappywallComment,
+  deleteHappywallPost,
   getHappywallPost,
+  getHappywallPostAttachments,
   queryHappywallComments,
   setHappywallReaction,
 } from '../../api/happywall'
 import type {
   HappywallCommentDto,
+  HappywallContentAttachment,
   HappywallPostDto,
   HappywallReactionKind,
 } from '../../api/types/happywall'
 import { getPortalPath } from '../../config/routes'
+import { isApiUrl, resolveApiUrl } from '../../config/api'
 import {
   HAPPYWALL_CATEGORY_COLORS,
-  HAPPYWALL_COMMENT_MAX,
-  HAPPYWALL_NICKNAME_MAX,
   HAPPYWALL_PERMISSIONS,
   HAPPYWALL_REACTIONS,
   STUDENT_FORUM_COMMENT_PAGE_SIZE,
@@ -73,6 +82,17 @@ function reactionCount(post: HappywallPostDto, kind: HappywallReactionKind): num
     case 'same':
       return post.sames
   }
+}
+
+/** 情绪回应类型 → 帖子 DTO 中对应汇总字段 */
+const REACTION_COUNT_FIELD: Record<
+  HappywallReactionKind,
+  'hugs' | 'understands' | 'cheers' | 'sames'
+> = {
+  hug: 'hugs',
+  understand: 'understands',
+  cheer: 'cheers',
+  same: 'sames',
 }
 
 /** StudentForumPostView 组件。
@@ -109,14 +129,24 @@ export default function StudentForumPostView() {
   const { requiresNickname } = useHappywallNickname()
   const canComment = can(HAPPYWALL_PERMISSIONS.createComment)
   const canReact = can(HAPPYWALL_PERMISSIONS.setReaction)
+  const canDeletePost = can(HAPPYWALL_PERMISSIONS.deletePost)
+  const canModeratePost = can(HAPPYWALL_PERMISSIONS.moderatePost)
+  const canDeleteComment = can(HAPPYWALL_PERMISSIONS.deleteComment)
+  const canModerateComment = can(HAPPYWALL_PERMISSIONS.moderateComment)
 
-  // 评论表单：默认匿名（后端 anonymous 默认 true）
+  // 评论表单：默认收起，点击「发布评论」后再展示；默认匿名（后端 anonymous 默认 true）
+  const [commentComposerOpen, setCommentComposerOpen] = useState(false)
   const [commentDraft, setCommentDraft] = useState('')
   const [commentNickname, setCommentNickname] = useState('')
   const [commentAnonymous, setCommentAnonymous] = useState(true)
   const [commentSubmitting, setCommentSubmitting] = useState(false)
   // 正在提交的回应类型，避免重复点击
   const [reacting, setReacting] = useState<HappywallReactionKind | null>(null)
+  // 帖子附件（五分钟短时下载链接）
+  const [postAttachments, setPostAttachments] = useState<HappywallContentAttachment[]>([])
+  // 删除中的帖子 / 评论 ID
+  const [deletingPost, setDeletingPost] = useState(false)
+  const [deletingCommentId, setDeletingCommentId] = useState<number | null>(null)
 
   /** 加载帖子详情 */
   const loadPost = useCallback(
@@ -139,6 +169,22 @@ export default function StudentForumPostView() {
   useEffect(() => {
     void loadPost()
   }, [loadPost])
+
+  // 加载帖子附件；失败（如已删除或无附件读取权限）时按无附件展示，不影响正文
+  useEffect(() => {
+    if (!validId) return
+    let cancelled = false
+    getHappywallPostAttachments(numericId)
+      .then((list) => {
+        if (!cancelled) setPostAttachments(list ?? [])
+      })
+      .catch(() => {
+        if (!cancelled) setPostAttachments([])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [numericId, validId])
 
   // 评论分页加载
   useEffect(() => {
@@ -179,18 +225,30 @@ export default function StudentForumPostView() {
 
   /**
    * 设置/取消本人情绪回应：再次点击同一种回应即取消。
-   * 写操作后重新拉取帖子详情，展示服务端最新汇总数量。
+   * 只乐观更新回应按钮区域的数据，不重新加载整页；失败时回滚到操作前的帖子状态。
    */
   const react = async (kind: HappywallReactionKind) => {
     if (!post || reacting) return
+    const previous = post
+    const nextKind = post.my_reaction === kind ? null : kind
+    const next = { ...post }
+    // 先撤销旧回应，再计入新回应（同一种回应再次点击即取消）
+    if (previous.my_reaction) {
+      const oldField = REACTION_COUNT_FIELD[previous.my_reaction]
+      next[oldField] = Math.max(0, previous[oldField] - 1)
+    }
+    if (nextKind) {
+      const newField = REACTION_COUNT_FIELD[nextKind]
+      next[newField] = (next[newField] ?? previous[newField]) + 1
+    }
+    next.my_reaction = nextKind
+    setPost(next)
     setReacting(kind)
     try {
-      await setHappywallReaction(post.id, {
-        kind: post.my_reaction === kind ? null : kind,
-      })
-      await loadPost(true)
+      await setHappywallReaction(post.id, { kind: nextKind })
       message.success(t('studentHome.reactionUpdated'))
     } catch (err) {
+      setPost(previous)
       reportError(err)
     } finally {
       setReacting(null)
@@ -219,6 +277,7 @@ export default function StudentForumPostView() {
       })
       message.success(t('studentHome.commentSuccess'))
       setCommentDraft('')
+      setCommentComposerOpen(false)
       setPage(1)
       forceCommentsRef.current = true
       setReloadKey((key) => key + 1)
@@ -226,6 +285,45 @@ export default function StudentForumPostView() {
       reportError(err)
     } finally {
       setCommentSubmitting(false)
+    }
+  }
+
+  /** 删除本人帖子：成功后返回论坛列表（代码要求 25：写后立即刷新） */
+  const removePost = async () => {
+    if (!post || deletingPost) return
+    setDeletingPost(true)
+    try {
+      await deleteHappywallPost(post.id)
+      message.success(t('studentHome.postDeleteSuccess'))
+      backForum()
+    } catch (err) {
+      reportError(err)
+    } finally {
+      setDeletingPost(false)
+    }
+  }
+
+  /**
+   * 删除本人评论：成功后重新拉取评论列表；当前页删空且不是第一页时回退上一页。
+   *
+   * @param comment 类型：HappywallCommentDto；默认值：无；是否必填：必填（待删除评论）
+   * @returns 类型：Promise<void>；默认值：无；是否必填：无
+   */
+  const removeComment = async (comment: HappywallCommentDto) => {
+    if (deletingCommentId !== null) return
+    setDeletingCommentId(comment.id)
+    try {
+      await deleteHappywallComment(comment.id)
+      message.success(t('studentHome.commentDeleteSuccess'))
+      if (comments.length === 1 && page > 1) setPage(page - 1)
+      else {
+        forceCommentsRef.current = true
+        setReloadKey((key) => key + 1)
+      }
+    } catch (err) {
+      reportError(err)
+    } finally {
+      setDeletingCommentId(null)
     }
   }
 
@@ -250,6 +348,18 @@ export default function StudentForumPostView() {
             <Button icon={<ArrowLeftOutlined />} onClick={backForum}>
               {t('studentHome.forumBack')}
             </Button>
+            {post && (post.is_mine || canModeratePost) && canDeletePost && (
+              <Popconfirm
+                title={t('studentHome.postDeleteConfirm')}
+                okText={t('common.confirm')}
+                cancelText={t('common.cancel')}
+                onConfirm={() => void removePost()}
+              >
+                <Button danger icon={<DeleteOutlined />} loading={deletingPost}>
+                  {t('studentHome.postDelete')}
+                </Button>
+              </Popconfirm>
+            )}
             <HappywallNicknameButton />
             <Button
               icon={<ReloadOutlined />}
@@ -286,8 +396,34 @@ export default function StudentForumPostView() {
                   {post.resolved && (
                     <Tag color="green">{t('studentHome.resolved')}</Tag>
                   )}
+                  <span className="student-forum-post-stats">
+                    {t('studentHome.forumStats', {
+                      comments: commentTotal,
+                      reactions: post.hugs + post.understands + post.cheers + post.sames,
+                    })}
+                  </span>
                 </div>
                 <p className="student-forum-post-content">{post.content}</p>
+                {postAttachments.length > 0 && (
+                  <div className="student-forum-attachments">
+                    <span className="student-forum-attachments-title">
+                      {t('studentHome.postAttachmentsTitle')}
+                    </span>
+                    <ul>
+                      {postAttachments.map((attachment) => (
+                        <li key={attachment.file_id}>
+                          <a
+                            href={isApiUrl(attachment.url) ? resolveApiUrl(attachment.url) : attachment.url}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            {attachment.original_name}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 <div className="student-forum-reaction-list">
                   {HAPPYWALL_REACTIONS.map((kind) => {
                     const active = post.my_reaction === kind
@@ -322,42 +458,55 @@ export default function StudentForumPostView() {
                 </h4>
                 {post.comments_enabled ? (
                   canComment ? (
-                    <div className="student-forum-comment-composer">
-                      {requiresNickname && (
-                        <Input
-                          value={commentNickname}
-                          onChange={(event) => setCommentNickname(event.target.value)}
-                          maxLength={HAPPYWALL_NICKNAME_MAX}
-                          placeholder={t('studentHome.nicknamePlaceholder')}
-                          aria-label={t('studentHome.nicknameLabel')}
+                    commentComposerOpen ? (
+                      <div className="student-forum-comment-composer">
+                        {requiresNickname && (
+                          <Input
+                            value={commentNickname}
+                            onChange={(event) => setCommentNickname(event.target.value)}
+                            placeholder={t('studentHome.nicknamePlaceholder')}
+                            aria-label={t('studentHome.nicknameLabel')}
+                          />
+                        )}
+                        <Input.TextArea
+                          value={commentDraft}
+                          onChange={(event) => setCommentDraft(event.target.value)}
+                          rows={3}
+                          placeholder={t('studentHome.commentPlaceholder')}
                         />
-                      )}
-                      <Input.TextArea
-                        value={commentDraft}
-                        onChange={(event) => setCommentDraft(event.target.value)}
-                        maxLength={HAPPYWALL_COMMENT_MAX}
-                        showCount
-                        rows={3}
-                        placeholder={t('studentHome.commentPlaceholder')}
-                      />
-                      <div className="student-composer-foot">
-                        <Checkbox
-                          checked={commentAnonymous}
-                          onChange={(event) => setCommentAnonymous(event.target.checked)}
-                        >
-                          {t('studentHome.anonymousComment')}
-                        </Checkbox>
+                        <div className="student-composer-foot">
+                          <Checkbox
+                            checked={commentAnonymous}
+                            onChange={(event) => setCommentAnonymous(event.target.checked)}
+                          >
+                            {t('studentHome.anonymousComment')}
+                          </Checkbox>
+                          <div className="student-composer-actions">
+                            <Button onClick={() => setCommentComposerOpen(false)}>
+                              {t('common.cancel')}
+                            </Button>
+                            <Button
+                              type="primary"
+                              icon={<SendOutlined />}
+                              loading={commentSubmitting}
+                              onClick={() => void submitComment()}
+                            >
+                              {t('studentHome.commentSubmit')}
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="student-forum-comment-actions">
                         <Button
                           type="primary"
-                          icon={<SendOutlined />}
-                          loading={commentSubmitting}
-                          disabled={!commentDraft.trim()}
-                          onClick={() => void submitComment()}
+                          icon={<MessageOutlined />}
+                          onClick={() => setCommentComposerOpen(true)}
                         >
-                          {t('studentHome.commentSubmit')}
+                          {t('studentHome.commentOpen')}
                         </Button>
                       </div>
-                    </div>
+                    )
                   ) : null
                 ) : (
                   <Alert
@@ -396,6 +545,24 @@ export default function StudentForumPostView() {
                           <span className="student-forum-comment-time">
                             {formatDateTime(comment.created_at, locale)}
                           </span>
+                          {(comment.is_mine || canModerateComment) && canDeleteComment && (
+                            <Popconfirm
+                              title={t('studentHome.commentDeleteConfirm')}
+                              okText={t('common.confirm')}
+                              cancelText={t('common.cancel')}
+                              onConfirm={() => void removeComment(comment)}
+                            >
+                              <Button
+                                type="link"
+                                size="small"
+                                danger
+                                icon={<DeleteOutlined />}
+                                aria-label={t('studentHome.commentDelete')}
+                                title={t('studentHome.commentDelete')}
+                                loading={deletingCommentId === comment.id}
+                              />
+                            </Popconfirm>
+                          )}
                         </div>
                         <p className="student-forum-comment-content">{comment.content}</p>
                       </li>

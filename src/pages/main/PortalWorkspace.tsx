@@ -113,6 +113,9 @@ function PortalWorkspaceContent() {
     ) {
       return STUDENT_HOME_MODULE_KEY
     }
+    // 请假详情 / 请假审批详情为独立页面，进入后仍高亮来源菜单
+    if (child === 'leaves') return 'student_m2'
+    if (child === 'leave-approvals') return 'teacher_m2'
     // 详情类子路由（公告详情/编辑、成员详情、党建加分审批详情、成绩申报详情、审批指标详情）
     // 不在模块列表中，通过 ?from=<moduleKey> 让侧栏仍高亮来源模块
     if (

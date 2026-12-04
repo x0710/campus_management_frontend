@@ -34,6 +34,9 @@ export const STUDENT_DAILY_TOPIC_ROUTE = 'daily-topic'
 /** 校园论坛独立页面路由片段 */
 export const STUDENT_FORUM_ROUTE = 'forum'
 
+/** 校园论坛「发布帖子」独立页面片段（拼接在 forum 之后，必须先于帖子详情路由匹配） */
+export const STUDENT_FORUM_CREATE_ROUTE = 'new'
+
 /** 主页论坛区最多预览的帖子数量 */
 export const STUDENT_HOME_FORUM_PREVIEW_LIMIT = 3
 
@@ -60,21 +63,6 @@ export const HAPPYWALL_POST_CATEGORIES: HappywallPostCategory[] = [
   'sentence',
 ]
 
-/** 普通帖子正文最大字数（后端限制 1 至 2000 字） */
-export const HAPPYWALL_POST_CONTENT_MAX = 2000
-
-/** 「一句话」分类正文最大字数（后端限制最多 100 字） */
-export const HAPPYWALL_SENTENCE_CONTENT_MAX = 100
-
-/** 每日话题回答最大字数（后端限制 1 至 100 字） */
-export const HAPPYWALL_DAILY_ANSWER_MAX = 100
-
-/** 帖子评论最大字数（后端限制 1 至 500 字） */
-export const HAPPYWALL_COMMENT_MAX = 500
-
-/** 校园墙昵称最大字数（后端限制 1 至 24 字） */
-export const HAPPYWALL_NICKNAME_MAX = 24
-
 /** 情绪回应类型顺序：与帖子详情页的回应按钮顺序一致 */
 export const HAPPYWALL_REACTIONS: HappywallReactionKind[] = [
   'hug',
@@ -89,6 +77,16 @@ export const HAPPYWALL_PERMISSIONS = {
   createComment: 'happywall.comment.create',
   setReaction: 'happywall.reaction.set',
   createDailyAnswer: 'happywall.daily_answer.create',
+  /** 修改本人回答（后端无更新接口，采用删除旧回答 + 重新发布的组合操作） */
+  deleteDailyAnswer: 'happywall.daily_answer.delete',
+  /** 删除本人帖子 */
+  deletePost: 'happywall.post.delete',
+  /** 管理删除他人帖子（与 deletePost 同时具备时可删除任意帖子） */
+  moderatePost: 'happywall.post.moderate',
+  /** 删除本人评论 */
+  deleteComment: 'happywall.comment.delete',
+  /** 管理删除他人评论（与 deleteComment 同时具备时可删除任意评论） */
+  moderateComment: 'happywall.comment.moderate',
   /** 修改本人校园墙昵称 */
   updateNickname: 'happywall.profile.update',
 } as const

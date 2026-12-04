@@ -22,16 +22,16 @@ interface Props {
   value?: number[]
   /** 文件 ID 列表变化回调（由 Form.Item 注入；默认 undefined，不回调） */
   onChange?: (value: number[]) => void
-  /** 最多可选文件数（可选，默认 10） */
+  /** 最多可选文件数（可选；不传表示不限制） */
   maxCount?: number
 }
 
 /**
  * 通用附件上传：选择文件后立即上传，上传成功把文件 ID 追加进表单值
- * @param { value, onChange, maxCount = 10 } 类型：Props；默认值：无；是否必填：必填
+ * @param { value, onChange, maxCount } 类型：Props；默认值：无；是否必填：必填
  * @returns 类型：Element
  */
-export default function AttachmentUploader({ id, value, onChange, maxCount = 10 }: Props) {
+export default function AttachmentUploader({ id, value, onChange, maxCount }: Props) {
   const t = useT()
   const { message } = AntdApp.useApp()
   /** 正在上传的文件列表（上传结束后移除，仅用于展示上传中状态） */

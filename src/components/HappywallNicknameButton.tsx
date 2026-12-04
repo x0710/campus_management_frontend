@@ -14,7 +14,7 @@ import { App as AntdApp, Button, Form, Input, Modal, Skeleton } from 'antd'
 import { useState } from 'react'
 
 import { getHappywallProfile, updateHappywallNickname } from '../api/happywall'
-import { HAPPYWALL_NICKNAME_MAX, HAPPYWALL_PERMISSIONS } from '../config/studentHome'
+import { HAPPYWALL_PERMISSIONS } from '../config/studentHome'
 import { useErrorFeedback } from '../composables/useErrorFeedback'
 import { notifyHappywallNicknameUpdated } from '../composables/useHappywallNickname'
 import { useUserPermissions } from '../composables/useUserPermissions'
@@ -109,14 +109,9 @@ export default function HappywallNicknameButton({ className }: { className?: str
               extra={t('studentHome.nicknameEditHint')}
               rules={[
                 { required: true, whitespace: true, message: t('studentHome.nicknameRequired') },
-                { max: HAPPYWALL_NICKNAME_MAX, message: t('studentHome.nicknameMax') },
               ]}
             >
-              <Input
-                maxLength={HAPPYWALL_NICKNAME_MAX}
-                showCount
-                placeholder={t('studentHome.nicknamePlaceholder')}
-              />
+              <Input placeholder={t('studentHome.nicknamePlaceholder')} />
             </Form.Item>
           </Form>
         )}

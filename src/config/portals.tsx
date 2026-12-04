@@ -173,6 +173,8 @@ export const PORTALS: PortalDef[] = [
       { key: 'student_home', status: 'ready', icon: <HomeOutlined /> },
       { key: 'student_m1', status: 'ready', icon: <ScheduleOutlined /> },
       { key: 'student_m2', status: 'ready', icon: <FormOutlined /> },
+      // 审批指南：查看已启用的审批模板及审批流程（与党员端「我的-审批指南」同一面板）
+      { key: 'student_guide', status: 'ready', icon: <AuditOutlined /> },
       { key: 'student_m3', status: 'ready', icon: <TrophyOutlined /> },
       { key: 'student_m4', status: 'ready', icon: <BellOutlined /> },
       // 选课中心：教学班查询、选课/退选/换班、余位提醒

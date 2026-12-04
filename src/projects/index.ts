@@ -9,7 +9,7 @@
  *
  * 选择项目由构建 / 启动时的 VITE_PROJECT 决定，见 .env.party 与 .env.campus：
  *   yarn dev:party    → 党建项目，站点基路径 /campus/party
- *   yarn dev:campus   → 校园平台，站点基路径 /campus
+ *   yarn dev:campus   → 校园平台，站点基路径 /campus/school
  *
  * 不在当前项目 portals 内的门户，页面代码仍然保留（同一份代码复用），
  * 但不会被注册成路由，也不会出现在任何入口里。

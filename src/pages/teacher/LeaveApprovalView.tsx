@@ -26,6 +26,7 @@ import {
 import type { ColumnsType } from 'antd/es/table'
 import axios from 'axios'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router'
 import { queryApprovals, submitApproval } from '../../api/approvals'
 import type {
   ApprovalDecision,
@@ -34,8 +35,9 @@ import type {
 } from '../../api/types/approvals'
 import { getCurrentUser } from '../../api/auth'
 import { extractErrorReason } from '../../api/common'
+import { getPortalPath } from '../../config/routes'
+import { usePortalParams } from '../../hooks/usePortalParams'
 import ErrorState from '../../components/ErrorState'
-import LeaveDetailModal from '../../components/LeaveDetailModal'
 import { useErrorFeedback } from '../../composables/useErrorFeedback'
 import { useT } from '../../i18n'
 import { useSettingsStore } from '../../store/settings'
@@ -58,6 +60,9 @@ export default function LeaveApprovalView() {
   const locale = useSettingsStore((s) => s.locale)
   const { message } = AntdApp.useApp()
   const reportError = useErrorFeedback()
+  const navigate = useNavigate()
+  const { portalKey } = usePortalParams<{ portalKey: string }>()
+  const basePath = getPortalPath(portalKey)
 
   const [uid, setUid] = useState<number | null>(null)
   const [rows, setRows] = useState<ApprovalInstanceStep[]>([])
@@ -72,9 +77,6 @@ export default function LeaveApprovalView() {
     decision: ApprovalDecision
   } | null>(null)
   const [commentForm] = Form.useForm<{ comment: string }>()
-  // 请假详情弹窗：双击审批行时用该行的审批实例 ID（即请假记录 approval_id）打开，
-  // 同时保留该行（审批步骤）信息，可在详情弹窗内直接「同意 / 驳回」
-  const [detailRow, setDetailRow] = useState<ApprovalInstanceStep | null>(null)
 
   const requests = useRequestSequence()
   const load = useCallback(async () => {
@@ -270,7 +272,7 @@ export default function LeaveApprovalView() {
               onRow={(record) => ({
                 onDoubleClick: (event) => {
                   if (isEntryActionTarget(event.target)) return
-                  setDetailRow(record)
+                  navigate(`${basePath}/leave-approvals/${record.id}`)
                 },
                 title: t('approval.rowClickHint'),
                 style: { cursor: 'pointer' },
@@ -316,44 +318,10 @@ export default function LeaveApprovalView() {
             label={t('approval.commentLabel')}
             rules={[{ required: true, message: t('approval.commentRequired') }]}
           >
-            <Input.TextArea rows={3} maxLength={200} showCount />
+            <Input.TextArea rows={3} />
           </Form.Item>
         </Form>
       </Modal>
-
-      <LeaveDetailModal
-        open={detailRow !== null}
-        leaveId={detailRow?.instance_id ?? null}
-        byApproval
-        onClose={() => setDetailRow(null)}
-        // 可在详情弹窗内直接审批：同意/驳回后关闭详情弹窗，弹出填写意见的确认弹窗
-        footerExtra={
-          detailRow && isActionable(detailRow.status) ? (
-            <>
-              <Button
-                type="primary"
-                onClick={() => {
-                  const step = detailRow
-                  setDetailRow(null)
-                  setAction({ step, decision: 'agree' })
-                }}
-              >
-                {t('approval.agree')}
-              </Button>
-              <Button
-                danger
-                onClick={() => {
-                  const step = detailRow
-                  setDetailRow(null)
-                  setAction({ step, decision: 'reject' })
-                }}
-              >
-                {t('approval.reject')}
-              </Button>
-            </>
-          ) : undefined
-        }
-      />
     </div>
   )
 }

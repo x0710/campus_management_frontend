@@ -54,7 +54,7 @@ export function applyProjectBranding(locale: BrandLocale, dark: boolean): void {
     }
   }
 
-  // 登录背景图需要带上站点基路径（/campus/party 或 /campus）
+  // 登录背景图需要带上站点基路径（/campus/party 或 /campus/school）
   const base = import.meta.env.BASE_URL || '/'
   root.style.setProperty('--login-bg-image', `url("${base}${BRANDING.loginBackground}")`)
 

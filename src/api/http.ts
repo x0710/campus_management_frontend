@@ -9,7 +9,7 @@ import { useSettingsStore } from '../store/settings'
 
 /**
  * 全局 axios 实例：
- * - baseURL 统一使用 API_BASE，通过 VITE_API_BASE 配置（默认 /campus/party/api）
+ * - baseURL 统一使用 API_BASE，通过 VITE_API_BASE 配置（默认跟随站点基础路径的 /api）
  * - 请求拦截器自动附带 JWT（Bearer Token）
  * - 响应拦截器统一处理登录失效（401）：清除本地登录态，由 React Router 客户端跳转到登录页
  */

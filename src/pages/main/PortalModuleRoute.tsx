@@ -38,6 +38,7 @@ const SecondClassCreditsView = lazy(() => import('../student/SecondClassCreditsV
 const ViolationQueryView = lazy(() => import('../student/ViolationQueryView'))
 const FeedbackView = lazy(() => import('../student/FeedbackView'))
 const StudentHomeView = lazy(() => import('../student/StudentHomeView'))
+const StudentApprovalGuideView = lazy(() => import('../student/StudentApprovalGuideView'))
 const CourseSelectionView = lazy(() => import('../student/CourseSelectionView'))
 const LearningCenterView = lazy(() => import('../student/LearningCenterView'))
 const RepairRequestView = lazy(() => import('../student/RepairRequestView'))
@@ -162,6 +163,8 @@ const MODULE_VIEWS: Partial<Record<`${PortalKey}:${string}`, ComponentType>> = {
   'student:student_repair': RepairRequestView,
   'student:student_m1': ScheduleView,
   'student:student_m2': LeaveApplyView,
+  // 学生端「审批指南」：与党员端「我的-审批指南」共用同一面板
+  'student:student_guide': StudentApprovalGuideView,
   'student:student_m3': GradesView,
   'student:student_m4': AnnouncementsView,
   'student:student_m5': StudentProfileView,

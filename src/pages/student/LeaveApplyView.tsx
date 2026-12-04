@@ -2,7 +2,7 @@
  * 学生端：请假申请（表单 + 本人请假记录）。
  * - 填写完请假时间后自动调用 GET /api/leaves/check-conflict 做冲突预检并内联提示；
  * - 提交时再次预检（防时间被改动后状态过期），命中冲突直接拦截；
- * - 双击记录行打开请假详情弹窗（复用 LeaveDetailModal），在弹窗内可撤回 / 删除该申请。
+ * - 双击记录行进入请假详情独立页面（参照党建审批详情），在详情页内可撤回 / 删除该申请。
  */
 
 import CreatedDateFilter from '../../components/CreatedDateFilter'
@@ -17,22 +17,19 @@ import {
   DatePicker,
   Form,
   Input,
-  Popconfirm,
   Row,
   Select,
   Statistic,
   Table,
   Tag,
-  Tooltip,
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import type { Dayjs } from 'dayjs'
 import { useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router'
 import {
-  cancelLeave,
   checkLeaveConflict,
   createLeave,
-  deleteLeave,
   getLeaveStatistics,
   queryLeaves,
   queryLeaveTemplates,
@@ -42,14 +39,19 @@ import type {
   LeaveCreateRequest,
   LeaveInfo,
   LeaveStatistics,
+  LeaveStatus,
   LeaveTemplate,
   LeaveType,
 } from '../../api/types/leaves'
 import { extractErrorReason } from '../../api/common'
 import ErrorState from '../../components/ErrorState'
-import LeaveDetailModal from '../../components/LeaveDetailModal'
-import { useErrorFeedback } from '../../composables/useErrorFeedback'
-import { LEAVE_CONFLICT_CHECK_DEBOUNCE_MS } from '../../config/leave'
+import AttachmentUploader from '../../components/AttachmentUploader'
+import { getPortalPath } from '../../config/routes'
+import { usePortalParams } from '../../hooks/usePortalParams'
+import {
+  LEAVE_CONFLICT_CHECK_DEBOUNCE_MS,
+  LEAVE_REQUEST_STATUS_COLOR,
+} from '../../config/leave'
 import { usePaginated } from '../../hooks/usePaginated'
 import { useT } from '../../i18n'
 import { formatPaginationTotal } from '../../utils/pagination'
@@ -66,11 +68,10 @@ interface LeaveFormValues {
   range: [Dayjs, Dayjs]
   destination: string
   reason: string
+  /** 已由 AttachmentUploader 上传的文件 ID 列表 */
+  attachment_ids?: number[]
   parent_confirm: boolean
 }
-
-/** 详情弹窗内正在执行的操作（用于按钮 loading 与禁用） */
-type DetailAction = 'cancel' | 'delete' | null
 
 /**
  * 学生端：请假申请表单 + 本人请假记录（POST /api/leaves，GET /api/leaves）
@@ -80,13 +81,14 @@ export default function LeaveApplyView() {
   const t = useT()
   const locale = useSettingsStore((s) => s.locale)
   const { message } = AntdApp.useApp()
+  const navigate = useNavigate()
+  const { portalKey } = usePortalParams<{ portalKey: string }>()
+  const basePath = getPortalPath(portalKey)
   const [form] = Form.useForm<LeaveFormValues>()
   const { data, total, loading, error, page, setPage, pageSize, setPageSize, refresh, dateQuery, setDateQuery } =
     usePaginated<LeaveInfo>(queryLeaves, undefined, 'aliased')
 
-  /** 双击记录行打开详情弹窗（携带请假记录 id） */
-  const [detailId, setDetailId] = useState<number | null>(null)
-  const [acting, setActing] = useState<DetailAction>(null)
+  /** 双击记录行进入请假详情独立页面（参照党建审批详情） */
 
   /** 本人可用的请假审批模板（创建时可选，省略则由后端自动匹配） */
   const [templates, setTemplates] = useState<LeaveTemplate[]>([])
@@ -142,6 +144,20 @@ export default function LeaveApplyView() {
         ),
       },
       {
+        title: t('leave.colStatus'),
+        dataIndex: 'status',
+        key: 'status',
+        width: 110,
+        render: (status?: LeaveStatus) =>
+          status ? (
+            <Tag color={LEAVE_REQUEST_STATUS_COLOR[status]}>
+              {t(`leave.status_${status}`)}
+            </Tag>
+          ) : (
+            '—'
+          ),
+      },
+      {
         title: t('leave.colStart'),
         dataIndex: 'start_time',
         key: 'start_time',
@@ -166,7 +182,6 @@ export default function LeaveApplyView() {
   )
 
   /** 统一错误提示：网络错误走文案，其余回显带状态码的后端信息（代码要求 9） */
-  const reportError = useErrorFeedback()
 
   // 监听请假时间：填写完整且合法后，防抖调用 check-conflict 做冲突预检
   const range = Form.useWatch('range', form)
@@ -238,38 +253,6 @@ export default function LeaveApplyView() {
     )
   }
 
-  /** 撤回请假申请：成功后关闭弹窗并刷新列表（代码要求 13） */
-  const withdrawLeave = async (id: number) => {
-    setActing('cancel')
-    try {
-      await cancelLeave(id)
-      message.success(t('leaveApply.withdrawSuccess'))
-      setDetailId(null)
-      refresh()
-      void refreshStatistics(true)
-    } catch (err) {
-      reportError(err)
-    } finally {
-      setActing(null)
-    }
-  }
-
-  /** 删除请假记录：成功后关闭弹窗并刷新列表（代码要求 13） */
-  const removeLeave = async (id: number) => {
-    setActing('delete')
-    try {
-      await deleteLeave(id)
-      message.success(t('leaveApply.deleteSuccess'))
-      setDetailId(null)
-      refresh()
-      void refreshStatistics(true)
-    } catch (err) {
-      reportError(err)
-    } finally {
-      setActing(null)
-    }
-  }
-
   const onFinish = async (values: LeaveFormValues) => {
     const payload: LeaveCreateRequest = {
       leave_type: values.leave_type,
@@ -277,8 +260,8 @@ export default function LeaveApplyView() {
       start_time: values.range[0].toISOString(),
       end_time: values.range[1].toISOString(),
       destination: values.destination.trim(),
-      // 附件上传接口尚未提供，按契约要求传空数组
-      attachment_id: [],
+      // 后端 attachment_id 为字符串数组；上传组件返回数字文件 ID，提交前统一转字符串
+      attachment_id: (values.attachment_ids ?? []).map(String),
       parent_confirm: Boolean(values.parent_confirm),
       ...(values.template_id ? { template_id: values.template_id } : {}),
     }
@@ -338,7 +321,7 @@ export default function LeaveApplyView() {
             form={form}
             layout="vertical"
             requiredMark={false}
-            initialValues={{ leave_type: 'personal', parent_confirm: false }}
+            initialValues={{ leave_type: 'personal', parent_confirm: false, attachment_ids: [] }}
             onFinish={onFinish}
           >
             <div className="leave-form-grid">
@@ -377,7 +360,7 @@ export default function LeaveApplyView() {
                 label={t('leaveApply.fieldDestination')}
                 rules={[{ required: true, message: t('leaveApply.destinationRequired') }]}
               >
-                <Input maxLength={200} placeholder={t('leaveApply.destinationPlaceholder')} />
+                <Input placeholder={t('leaveApply.destinationPlaceholder')} />
               </Form.Item>
 
               <Form.Item
@@ -385,9 +368,17 @@ export default function LeaveApplyView() {
                 label={t('leaveApply.fieldReason')}
                 rules={[{ required: true, message: t('leaveApply.reasonRequired') }]}
               >
-                <TextArea rows={3} maxLength={500} showCount />
+                <TextArea rows={3} />
               </Form.Item>
             </div>
+
+            <Form.Item
+              name="attachment_ids"
+              label={t('leaveApply.fieldAttachment')}
+              extra={t('leaveApply.attachmentHint')}
+            >
+              <AttachmentUploader />
+            </Form.Item>
 
             {/* 时间填写后的冲突预检结果（代码要求 9：检查失败时展示状态码） */}
             <div className="leave-conflict-alert">{conflictAlert()}</div>
@@ -425,11 +416,11 @@ export default function LeaveApplyView() {
               loading={loading}
               columns={columns}
               dataSource={data}
-              scroll={{ x: 760 }}
+              scroll={{ x: 880 }}
               onRow={(record) => ({
                 onDoubleClick: (event) => {
                   if (isEntryActionTarget(event.target)) return
-                  setDetailId(record.id)
+                  navigate(`${basePath}/leaves/${record.id}`)
                 },
                 title: t('leaveApply.rowClickHint'),
                 style: { cursor: 'pointer' },
@@ -450,45 +441,6 @@ export default function LeaveApplyView() {
           )}
         </div>
       </section>
-
-      {/* 请假详情：双击记录行打开，底部提供「撤回 / 删除」操作 */}
-      <LeaveDetailModal
-        open={detailId !== null}
-        leaveId={detailId}
-        onClose={() => setDetailId(null)}
-        footerExtra={
-          detailId !== null ? (
-            <>
-              <Popconfirm
-                title={t('leaveApply.withdrawConfirm')}
-                okText={t('common.confirm')}
-                cancelText={t('common.cancel')}
-                okButtonProps={{ loading: acting === 'cancel' }}
-                onConfirm={() => void withdrawLeave(detailId)}
-              >
-                <Tooltip title={t('leaveApply.withdrawHint')}>
-                  <Button size="small" disabled={acting === 'delete'}>
-                    {t('leaveApply.withdraw')}
-                  </Button>
-                </Tooltip>
-              </Popconfirm>
-              <Popconfirm
-                title={t('leaveApply.deleteConfirm')}
-                okText={t('common.confirm')}
-                cancelText={t('common.cancel')}
-                okButtonProps={{ danger: true, loading: acting === 'delete' }}
-                onConfirm={() => void removeLeave(detailId)}
-              >
-                <Tooltip title={t('leaveApply.deleteHint')}>
-                  <Button size="small" danger disabled={acting === 'cancel'}>
-                    {t('leaveApply.delete')}
-                  </Button>
-                </Tooltip>
-              </Popconfirm>
-            </>
-          ) : null
-        }
-      />
     </div>
   )
 }

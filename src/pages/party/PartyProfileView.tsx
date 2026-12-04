@@ -5,14 +5,13 @@ import type { CreatedDateQuery } from '../../api/types/common'
 
 import { isVisibleUserRole } from '../../config/rbac'
 import { useRequestSequence } from '../../composables/useRequestSequence'
-import { usePositionFormatter, usePositionLabel } from '../../composables/usePositionLabel'
+import { usePositionFormatter } from '../../composables/usePositionLabel'
 import { BellOutlined, EditOutlined, UserOutlined } from '@ant-design/icons'
-import { Alert, App as AntdApp, Avatar, Button, Card, Collapse, DatePicker, Descriptions, Empty, Form, Input, InputNumber, Modal, Pagination, Popconfirm, Skeleton, Space, Spin, Steps, Tabs, Tag } from 'antd'
+import { App as AntdApp, Avatar, Button, Card, DatePicker, Descriptions, Empty, Form, Input, InputNumber, Modal, Pagination, Popconfirm, Skeleton, Space, Spin, Tabs, Tag } from 'antd'
 import axios from 'axios'
 import dayjs from 'dayjs'
 import type { Dayjs } from 'dayjs'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { getApprovalTemplateDetail, mockApprovalTemplate, queryApprovalTemplates } from '../../api/approvalmodel'
+import { useCallback, useEffect, useState } from 'react'
 import { getMyRoles } from '../../api/auth'
 import { extractErrorReason } from '../../api/common'
 import { deleteNotice, markNoticeRead, markNoticeUnread, queryNotices } from '../../api/notices'
@@ -20,31 +19,26 @@ import { getPosition } from '../../api/positions'
 import { listUserOrganizations } from '../../api/organizations'
 import { getMyProfile, updateUser } from '../../api/users'
 import { createPartyProfile, updatePartyProfile } from '../../api/partyProfiles'
-import type { ApprovalStep, ApprovalTemplate, MockApprovalApprover } from '../../api/types/approvalmodel'
 import type { Notice } from '../../api/types/notices'
 import type { UserOrganization } from '../../api/types/organizations'
 import type { UserRoleInfo } from '../../api/types/rbac'
 import type { UserDetail } from '../../api/types/users'
 import ErrorState from '../../components/ErrorState'
+import ApprovalGuidePanel from '../../components/ApprovalGuidePanel'
 import PartyScoreRecords from '../../components/PartyScoreRecords'
 import PartyScoreSummary from '../../components/PartyScoreSummary'
 import PartyPersonalDetails from '../../components/PartyPersonalDetails'
-import {
-  APPROVAL_TEMPLATE_PAGE_SIZE,
-} from '../../config/approvalTemplate'
 import { NOTICE_CATEGORY_LABEL_KEYS } from '../../config/notices'
 import { PARTY_NOTICE_PAGE_SIZE } from '../../config/partyDeclaration'
 import { PARTY_POLITICAL_STATUS_NAMES } from '../../config/partyProfile'
 import { useCurrentIdentity } from '../../composables/useCurrentIdentity'
 import { usePartyProfiles } from '../../composables/usePartyProfiles'
 import { useApprovalNoticeNavigation } from '../../composables/useApprovalNoticeNavigation'
-import { useUserNames } from '../../composables/useUserNames'
 import { useT } from '../../i18n'
 import { useAuthStore } from '../../store/auth'
 import { useSettingsStore } from '../../store/settings'
 import { formatDateOnly, formatDateTime } from '../../utils/datetime'
 import { normalizeGender } from '../../utils/gender'
-import OrganizationName from '../../components/OrganizationName'
 import MyWorkplaceField from '../../components/MyWorkplaceField'
 
 /**
@@ -439,268 +433,6 @@ export function ProfileDescriptions() {
   )
 }
 
-/**
- * 审批指南：展示已启用的审批模板及其审批流程。
- * 列表取 GET /api/approvals/templates（会话缓存），只保留启用中的模板；
- * 展开某个模板时再按需请求 GET /api/approvals/templates/{id} 取步骤，避免一次性拉取全部详情。
- * 步骤中的「审批人角色」为职位编码，展示时映射为职位名称（映射失败回退编码）。
- */
-function ApprovalGuide() {
-  const t = useT()
-  const positionLabel = usePositionLabel()
-  const [templates, setTemplates] = useState<ApprovalTemplate[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [reloadSeq, setReloadSeq] = useState(0)
-  // 已加载的步骤详情：模板 ID → 步骤列表
-  const [stepsByTemplate, setStepsByTemplate] = useState<Record<number, ApprovalStep[]>>({})
-  // 模板详情中的「加分细则」（模板 description；列表可能未返回，以详情为准）
-  const [rulesByTemplate, setRulesByTemplate] = useState<Record<number, string | null>>({})
-  // 正在请求步骤的模板 ID
-  const [stepsLoading, setStepsLoading] = useState<number[]>([])
-  // 步骤加载失败的模板 ID → 错误文案
-  const [stepsError, setStepsError] = useState<Record<number, string>>({})
-  // 已加载的模拟提交结果：模板 ID → 各步骤实际审批人（step_order 对应模板步骤 step_no）
-  const [approversByTemplate, setApproversByTemplate] = useState<
-    Record<number, MockApprovalApprover[]>
-  >({})
-  // 模拟提交失败的模板 ID → 错误文案
-  const [approversError, setApproversError] = useState<Record<number, string>>({})
-
-  useEffect(() => {
-    let cancelled = false
-    queryApprovalTemplates({ page: 1, page_size: APPROVAL_TEMPLATE_PAGE_SIZE })
-      .then((res) => {
-        if (cancelled) return
-        // 后端 enabled 为 i8（1 启用 / 0 停用），审批指南只展示启用中的模板
-        setTemplates(res.data.filter((row) => !!row.enabled))
-      })
-      .catch((err) => {
-        if (!cancelled) setError(extractErrorReason(err, t))
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [reloadSeq, t])
-
-  /** 重新拉取模板列表：先切回加载态并清空错误，再触发 effect 重查 */
-  const reloadTemplates = () => {
-    setError(null)
-    setLoading(true)
-    setReloadSeq((prev) => prev + 1)
-  }
-
-  // 汇总各模板模拟提交解析出的审批人 ID，统一批量解析姓名
-  const approverIds = useMemo(
-    () =>
-      Object.values(approversByTemplate).flatMap((list) => list.map((item) => item.approver_id)),
-    [approversByTemplate],
-  )
-  const approverNames = useUserNames(approverIds)
-
-  const loadSteps = useCallback(
-    async (templateId: number) => {
-      setStepsLoading((prev) => (prev.includes(templateId) ? prev : [...prev, templateId]))
-      setStepsError((prev) => {
-        if (!(templateId in prev)) return prev
-        const next = { ...prev }
-        delete next[templateId]
-        return next
-      })
-      setApproversError((prev) => {
-        if (!(templateId in prev)) return prev
-        const next = { ...prev }
-        delete next[templateId]
-        return next
-      })
-      const template = templates.find((row) => row.id === templateId)
-      // 模拟提交：按模板所属组织解析各步骤实际审批人；模板缺失时降级为空列表
-      const mockRequest = template
-        ? mockApprovalTemplate(templateId, template.organization_id)
-        : Promise.resolve<MockApprovalApprover[]>([])
-      const [detailResult, approversResult] = await Promise.allSettled([
-        getApprovalTemplateDetail(templateId),
-        mockRequest,
-      ])
-      if (detailResult.status === 'fulfilled') {
-        setStepsByTemplate((prev) => ({ ...prev, [templateId]: detailResult.value.steps ?? [] }))
-        // 模板详情中的 description 即「加分细则」，与审批流程一并展示
-        setRulesByTemplate((prev) => ({
-          ...prev,
-          [templateId]: detailResult.value.description?.trim() ? detailResult.value.description : null,
-        }))
-      } else {
-        setStepsError((prev) => ({ ...prev, [templateId]: extractErrorReason(detailResult.reason, t) }))
-      }
-      if (approversResult.status === 'fulfilled') {
-        setApproversByTemplate((prev) => ({ ...prev, [templateId]: approversResult.value }))
-      } else {
-        setApproversError((prev) => ({
-          ...prev,
-          [templateId]: extractErrorReason(approversResult.reason, t),
-        }))
-      }
-      setStepsLoading((prev) => prev.filter((id) => id !== templateId))
-    },
-    [t, templates],
-  )
-
-  /** 展开模板时懒加载其步骤详情（已加载 / 加载中 / 失败的不重复请求） */
-  const handleExpand = (keys: string | string[]) => {
-    const opened = Array.isArray(keys) ? keys : [keys]
-    opened.forEach((key) => {
-      const templateId = Number(key)
-      if (
-        stepsByTemplate[templateId] === undefined &&
-        !stepsError[templateId] &&
-        !stepsLoading.includes(templateId)
-      ) {
-        void loadSteps(templateId)
-      }
-    })
-  }
-
-  const renderSteps = (template: ApprovalTemplate) => {
-    if (stepsLoading.includes(template.id)) {
-      return (
-        <div className="party-guide-loading">
-          <Spin size="small" />
-          <span>{t('common.loading')}</span>
-        </div>
-      )
-    }
-    const stepError = stepsError[template.id]
-    if (stepError) {
-      return <ErrorState message={stepError} onRetry={() => void loadSteps(template.id)} />
-    }
-    const steps = [...(stepsByTemplate[template.id] ?? [])].sort((a, b) => a.step_no - b.step_no)
-    if (steps.length === 0) {
-      return (
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('partyProfile.guideStepsEmpty')} />
-      )
-    }
-    const approvers = approversByTemplate[template.id] ?? []
-    const approverError = approversError[template.id]
-    return (
-      <>
-        <Steps
-          orientation="vertical"
-          size="small"
-          items={steps.map((step) => {
-            const role = step.position
-              ? positionLabel(step.position)
-              : step.assignee_value ?? t('partyProfile.guideRoleUnset')
-            const approver = approvers.find((item) => item.step_order === step.step_no)
-            const parts = []
-            if (step.description?.trim()) parts.push(<div key="desc">{step.description}</div>)
-            if (step.position && step.assignee_value) {
-              parts.push(
-                <div key="assignee">
-                  {t('partyProfile.guideAssignee', { value: step.assignee_value })}
-                </div>,
-              )
-            }
-            if (approver) {
-              const approverName = approverNames.get(approver.approver_id)
-              parts.push(
-                <div key="approver">
-                  {t('partyProfile.guideApprover', {
-                    name: approverName === undefined ? t('common.loading') : approverName ?? '-',
-                  })}
-                </div>,
-              )
-            }
-            return {
-              // 统一所有步骤为「进行中」态（process），让每步的圆圈与文字颜色都和第一步一致，
-              // 避免 antd 默认仅把第 1 步高亮为蓝色、后续步骤置灰造成颜色不统一。
-              status: 'process' as const,
-              title: t('partyProfile.guideStepTitle', { no: step.step_no, role }),
-              content: parts.length > 0 ? <>{parts}</> : undefined,
-            }
-          })}
-        />
-        {approverError ? (
-          <Alert
-            type="warning"
-            showIcon
-            style={{ marginTop: 8 }}
-            title={t('partyProfile.guideApproverError', { reason: approverError })}
-            action={
-              <Button size="small" type="link" onClick={() => void loadSteps(template.id)}>
-                {t('common.retry')}
-              </Button>
-            }
-          />
-        ) : null}
-      </>
-    )
-  }
-
-  if (loading) {
-    return (
-      <div className="party-placeholder">
-        <Spin />
-      </div>
-    )
-  }
-
-  if (error) {
-    return <ErrorState message={error} onRetry={reloadTemplates} />
-  }
-
-  if (templates.length === 0) {
-    return (
-      <div className="party-placeholder">
-        <Empty description={t('partyProfile.guideEmpty')} />
-      </div>
-    )
-  }
-
-  return (
-    <div className="party-guide">
-      <Collapse
-        items={templates.map((template) => ({
-          key: String(template.id),
-          label: (
-            <span className="party-guide-title">
-              <span>{template.name}</span>
-              <Tag>
-                {t('approvalTemplate.fieldOrganization')}：<OrganizationName id={template.organization_id} />
-              </Tag>
-            </span>
-          ),
-          children: (
-            <div className="party-guide-body">
-              {/* 加分细则：优先使用模板详情接口返回的 description（列表可能未返回该字段） */}
-              {(() => {
-                const rules =
-                  template.id in rulesByTemplate
-                    ? rulesByTemplate[template.id]
-                    : template.description
-                return (
-                  <div className="party-guide-rules">
-                    <div className="party-guide-rules-title">
-                      {t('partyProfile.guideRulesTitle')}
-                    </div>
-                    <p className="party-guide-rules-text">
-                      {rules?.trim() ? rules : t('partyProfile.guideRulesNone')}
-                    </p>
-                  </div>
-                )
-              })()}
-              {renderSteps(template)}
-            </div>
-          ),
-        }))}
-        onChange={handleExpand}
-      />
-    </div>
-  )
-}
-
 /** 消息通知列表：分页展示站内通知，点击未读项标记已读 */
 export function NotificationsList({ compact = false }: { compact?: boolean } = {}) {
   const pageSize = compact ? 3 : PARTY_NOTICE_PAGE_SIZE
@@ -917,7 +649,7 @@ export default function PartyProfileView() {
     },
  
     { key: 'notifications', label: t('partyProfile.tabNotifications'), children: <NotificationsList /> },
-    { key: 'guide', label: t('partyProfile.tabGuide'), children: <ApprovalGuide /> },
+    { key: 'guide', label: t('partyProfile.tabGuide'), children: <ApprovalGuidePanel partyOnly /> },
   ]
 
   return (
