@@ -1,3 +1,5 @@
+/** 管理端：意见反馈收件箱（列表 / 阅读 / 分类筛选 / 新建与删除）。 */
+
 import { ArrowLeftOutlined, DeleteOutlined, EditOutlined, InboxOutlined, PlusOutlined, QrcodeOutlined, ReloadOutlined } from '@ant-design/icons'
 import { App, Button, Dropdown, Empty, Input, Pagination, Popover, Select, Spin, Tag, Typography } from 'antd'
 import { useEffect, useState } from 'react'
@@ -15,6 +17,7 @@ import { FEEDBACK_CATEGORY_COLOR, FEEDBACK_CATEGORY_ORDER, FEEDBACK_PAGE_SIZE, g
 import { useT } from '../../i18n'
 import { useSettingsStore } from '../../store/settings'
 import { formatDateTime } from '../../utils/datetime'
+import { formatPaginationTotal } from '../../utils/pagination'
 import './AdminFeedbackView.css'
 
 export default function AdminFeedbackView() {
@@ -109,7 +112,9 @@ export default function AdminFeedbackView() {
               <strong>{row.title}</strong><span className="feedback-inbox-excerpt">{row.content}</span>
             </button>)}
           </div>
-          {total > FEEDBACK_PAGE_SIZE && <Pagination simple={{ readOnly: true }} current={page} total={total} pageSize={FEEDBACK_PAGE_SIZE} showSizeChanger={false}
+          {total > FEEDBACK_PAGE_SIZE && <Pagination current={page} total={total} pageSize={FEEDBACK_PAGE_SIZE}
+            showSizeChanger={false} showQuickJumper
+            showTotal={(n: number) => formatPaginationTotal(t, n, FEEDBACK_PAGE_SIZE)}
             onChange={(value) => { setReading(false); select(null); setPage(value) }} />}
         </section>
         <article className="feedback-inbox-reader" key={selected.id}>

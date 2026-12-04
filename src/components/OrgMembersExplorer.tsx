@@ -1,8 +1,9 @@
+/** 组织成员浏览器：组织树 + 成员表，支持搜索、翻页与进入成员详情。 */
+
 import CreatedDateFilter from './CreatedDateFilter'
 import type { CreatedDateQuery } from '../api/types/common'
 import { getPortalPath } from '../config/routes'
 import { usePortalParams } from '../hooks/usePortalParams'
-/** 组织成员浏览器：组织树 + 成员表，支持搜索、翻页与进入成员详情。 */
 
 import { isEntryActionTarget } from '../utils/entryInteraction'
 import { useRequestSequence } from '../composables/useRequestSequence'

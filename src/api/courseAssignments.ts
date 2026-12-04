@@ -1,6 +1,6 @@
 /**
  * 课程作业接口：
- * - GET   /api/course-offerings/{id}/assignments                  教师分页查询本班作业及提交/批阅人数
+ * - GET   /api/course-offerings/{id}/assignments                  教师分页查询本班作业
  * - POST  /api/course-offerings/{id}/assignments                  向本教学班当前已选学生发布作业（返回作业 ID）
  * - GET   /api/course-assignments/mine                            查询发给本人的作业（可按学期、提交状态筛选）
  * - PUT   /api/course-assignments/{id}/deadline                   延长作业截止时刻
@@ -18,6 +18,7 @@ import { cachedGet, invalidate } from './cache'
 import { http } from './http'
 import type { PageQuery, PaginatedResponse } from './types/common'
 import type {
+  AssignmentInfo,
   CourseAssignmentCreateRequest,
   CourseAssignmentDeadlineRequest,
   CourseAssignmentReviewRequest,
@@ -27,20 +28,19 @@ import type {
 } from './types/courseAssignments'
 
 /**
- * GET /api/course-offerings/{id}/assignments 教师分页查询本班作业及各作业的提交、批阅人数（force=true 绕过会话缓存）
- * 导出的接口定义仅给出分页结构（data 为占位 schema），未提供作业条目的具体字段，
- * 因此这里不臆造字段，按 unknown 返回，展示前需按后端实际返回断言。
+ * GET /api/course-offerings/{id}/assignments 教师分页查询本班作业（force=true 绕过会话缓存）
+ * 按 swagger 的 AssignmentInfo 返回作业列表项；提交/批阅人数不在该结构中，需用提交名单接口获取。
  * @param offeringId 类型：number；默认值：无；是否必填：必填
  * @param params 类型：PageQuery；默认值：{}；是否必填：可选
  * @param force 类型：boolean；默认值：无；是否必填：可选
- * @returns 类型：Promise<PaginatedResponse<unknown>>
+ * @returns 类型：Promise<PaginatedResponse<AssignmentInfo>>
  */
 export function queryOfferingAssignments(
   offeringId: number,
   params: PageQuery = {},
   force?: boolean,
 ) {
-  return cachedGet<PaginatedResponse<unknown>>(
+  return cachedGet<PaginatedResponse<AssignmentInfo>>(
     `/course-offerings/${offeringId}/assignments`,
     params as Record<string, unknown>,
     { force },
@@ -68,17 +68,16 @@ export async function publishCourseAssignment(
 
 /**
  * GET /api/course-assignments/mine 查询发给本人的课程作业，可按学期和提交状态筛选（force=true 绕过会话缓存）
- * 导出的接口定义仅给出分页结构（data 为占位 schema），未提供作业条目的具体字段，
- * 因此这里不臆造字段，按 unknown 返回，展示前需按后端实际返回断言。
+ * 按 swagger 的 AssignmentInfo 返回作业列表项。
  * @param params 类型：MyCourseAssignmentQuery；默认值：{}；是否必填：可选
  * @param force 类型：boolean；默认值：无；是否必填：可选
- * @returns 类型：Promise<PaginatedResponse<unknown>>
+ * @returns 类型：Promise<PaginatedResponse<AssignmentInfo>>
  */
 export function queryMyCourseAssignments(
   params: MyCourseAssignmentQuery = {},
   force?: boolean,
 ) {
-  return cachedGet<PaginatedResponse<unknown>>(
+  return cachedGet<PaginatedResponse<AssignmentInfo>>(
     '/course-assignments/mine',
     params as Record<string, unknown>,
     { force },

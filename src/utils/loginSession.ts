@@ -1,7 +1,8 @@
+/** 登录响应校验与登录态写入：异常响应不污染已有会话。 */
+
 import type { LoginResponse } from '../api/types/auth'
 import { useAuthStore } from '../store/auth'
 
-/** 验证响应后再写入登录态，避免代理返回 HTML 或异常 JSON 时污染已有会话。 */
 export function readLoginResponse(data: unknown): LoginResponse {
   if (data && typeof data === 'object') {
     const value = data as Partial<LoginResponse>

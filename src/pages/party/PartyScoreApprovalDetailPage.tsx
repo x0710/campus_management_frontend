@@ -1,5 +1,3 @@
-import { getPortalPath, CAMPUS_PATH } from '../../config/routes'
-import { usePortalParams } from '../../hooks/usePortalParams'
 /**
  * 党建活动加分审批详情页。
  *
@@ -28,6 +26,9 @@ import { usePortalParams } from '../../hooks/usePortalParams'
  *   GET /api/users                           搜索转交对象
  *   GET /api/approvals/{id}/records          审批流转记录（操作人 / 决定 / 意见 / 时间）
  */
+
+import { getPortalPath, CAMPUS_PATH } from '../../config/routes'
+import { usePortalParams } from '../../hooks/usePortalParams'
 import { ArrowLeftOutlined, ReloadOutlined } from '@ant-design/icons'
 import {
   Alert,

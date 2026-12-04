@@ -1,6 +1,7 @@
+/** 创建日期查询参数转换：保持日历日期语义，避免时区导致日期偏移。 */
+
 import type { CreatedDateAliasQuery, CreatedDateQuery } from '../api/types/common'
 
-/** 日期选择器的日历日期直接传给后端，不转 ISO，避免时区导致日期前移。 */
 export function toCreatedDateQuery(start?: string | null, end?: string | null): CreatedDateQuery {
   return { ...(start ? { start_date: start } : {}), ...(end ? { end_date: end } : {}) }
 }

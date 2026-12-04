@@ -1,7 +1,3 @@
-import { useRequestSequence } from '../../composables/useRequestSequence'
-import CreatedDateFilter from '../../components/CreatedDateFilter'
-import type { CreatedDateQuery } from '../../api/types/common'
-import { isEntryActionTarget } from '../../utils/entryInteraction'
 /**
  * 学生端：成绩查询（仅本人成绩）。
  *
@@ -19,6 +15,11 @@ import { isEntryActionTarget } from '../../utils/entryInteraction'
  * 绩点：后端未提供绩点字段（也无换算规则接口），因此不做任何前端换算，
  * 界面统一展示「暂无法查询」，避免用约定表填充出虚假数据（代码要求 8）。
  */
+
+import { useRequestSequence } from '../../composables/useRequestSequence'
+import CreatedDateFilter from '../../components/CreatedDateFilter'
+import type { CreatedDateQuery } from '../../api/types/common'
+import { isEntryActionTarget } from '../../utils/entryInteraction'
 /* eslint-disable react/set-state-in-effect */
 import { ReloadOutlined } from '@ant-design/icons'
 import {

@@ -1,12 +1,13 @@
-import CreatedDateFilter from './CreatedDateFilter'
-import type { CreatedDateQuery } from '../api/types/common'
-import { isEntryActionTarget } from '../utils/entryInteraction'
 /**
  * 党员端：我的成绩记录表格（真实党建加分申请数据）。
  *
  * 数据来自当前用户 GET /api/party-scores（见 useMyPartyScores），
  * 展示申报编号 / 申报类型 / 申请加分 / 核定分数 / 创建时间，双击行打开详情弹窗。
  */
+
+import CreatedDateFilter from './CreatedDateFilter'
+import type { CreatedDateQuery } from '../api/types/common'
+import { isEntryActionTarget } from '../utils/entryInteraction'
 import { isPartyScoreDeduction } from '../utils/partyScore'
 import { Spin, Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'

@@ -1,4 +1,3 @@
-import type { CreatedDateQuery } from '../api/types/common'
 /**
  * 组织成员「按学号 / 姓名搜索」通用逻辑（代码要求 1：各门户的组织成员页面复用同一套实现）。
  *
@@ -35,6 +34,8 @@ import type { CreatedDateQuery } from '../api/types/common'
  *     视图层会话状态（store/uiState），点击成员进入详情再返回时继续展示上一次的模糊匹配结果；
  *   - 调用 clear() 可结束匹配状态（清空搜索词 / 高亮 / 匹配结果 / 树定位），恢复普通组织浏览。
  */
+
+import type { CreatedDateQuery } from '../api/types/common'
 import { App as AntdApp } from 'antd'
 import axios from 'axios'
 import { useCallback, useEffect, useRef, useState, type Key } from 'react'

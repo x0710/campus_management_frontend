@@ -1,4 +1,3 @@
-import { getPortalPath, LOGIN_PATH } from '../../config/routes'
 /**
  * 登录后的门户解析页：
  * 获取当前登录用户的任职列表，按任职职位分流并以 replace 方式跳转到 <门户路径>：
@@ -8,6 +7,8 @@ import { getPortalPath, LOGIN_PATH } from '../../config/routes'
  *   而是清空会话缓存与登录态并回到登录页，同时通过路由 state 携带失败原因（含状态码）在登录页提示。
  * 加载过程中显示 Spin。
  */
+
+import { getPortalPath, LOGIN_PATH } from '../../config/routes'
 
 import { SafetyCertificateOutlined } from '@ant-design/icons'
 import { Spin } from 'antd'

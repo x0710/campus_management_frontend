@@ -1,6 +1,7 @@
+/** 共享成员详情入口：处理来源、导航和编辑刷新；各业务页签位于 member-detail/。 */
+
 import { getPortalPath } from '../../config/routes'
 import { usePortalParams } from '../../hooks/usePortalParams'
-/** 共享成员详情入口：处理来源、导航和编辑刷新；各业务页签位于 member-detail/。 */
 import BasicInfoPanel from './member-detail/BasicInfoPanel'
 import ProfileDetailTab from './member-detail/ProfileDetailTab'
 import GradesTab from './member-detail/GradesTab'

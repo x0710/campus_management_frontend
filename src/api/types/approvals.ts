@@ -1,8 +1,9 @@
-import type { CreatedDateQuery, PageQuery } from './common'
 /**
  * 审批实例模块类型定义：审批步骤状态/决定枚举、审批步骤条目、提交审批结果请求体与待办查询参数。
  * 供 api/approvals.ts 的请求函数与各视图复用。
  */
+
+import type { CreatedDateQuery, PageQuery } from './common'
 
 /** 审批步骤状态（api.json: ApprovalInstanceStepStatus；DB enum waiting/pending/approved/rejected/skipped） */
 export type ApprovalStepStatus = 'waiting' | 'pending' | 'approved' | 'rejected' | 'skipped'

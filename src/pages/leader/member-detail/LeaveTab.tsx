@@ -1,6 +1,7 @@
+/** 成员详情 - 请假页签：请假审批记录查询与详情。 */
+
 import CreatedDateFilter from '../../../components/CreatedDateFilter'
 import type { CreatedDateQuery } from '../../../api/types/common'
-/** 成员详情 - 请假页签：请假审批记录查询与详情。 */
 
 import { isEntryActionTarget } from '../../../utils/entryInteraction'
 import { useRequestSequence } from '../../../composables/useRequestSequence'

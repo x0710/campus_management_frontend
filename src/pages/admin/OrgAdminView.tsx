@@ -1,8 +1,9 @@
+/** 管理员端 - 组织管理：组织树维护与成员增删改查。 */
+
 import CreatedDateFilter from '../../components/CreatedDateFilter'
 import type { CreatedDateQuery } from '../../api/types/common'
 import { getPortalPath } from '../../config/routes'
 import { usePortalParams } from '../../hooks/usePortalParams'
-/** 管理员端 - 组织管理：组织树维护与成员增删改查。 */
 
 import { isEntryActionTarget } from '../../utils/entryInteraction'
 import {
@@ -15,7 +16,6 @@ import {
   MoreOutlined,
   PlusOutlined,
   ReloadOutlined,
-  SearchOutlined,
   TeamOutlined,
   UserAddOutlined,
 } from '@ant-design/icons'
@@ -39,6 +39,7 @@ import {
 import type { ColumnsType } from 'antd/es/table'
 import type { TreeProps } from 'antd/es/tree'
 import HoverTooltip from '../../components/HoverTooltip'
+import OrgTreeSearchBox from '../../components/OrgTreeSearchBox'
 import axios from 'axios'
 import {
   useCallback,
@@ -92,7 +93,7 @@ import { useUserNames } from '../../composables/useUserNames'
 import { useUserOrganizations } from '../../composables/useUserOrganizations'
 import { useT } from '../../i18n'
 import { formatPaginationTotal } from '../../utils/pagination'
-import { ORG_SEARCH_DEBOUNCE_MS } from '../../config/organization'
+
 import { BULK_ADD_MEMBERS_ROUTE } from '../../config/bulkMembers'
 import { useAuthStore } from '../../store/auth'
 import { useUiStateStore } from '../../store/uiState'
@@ -154,49 +155,6 @@ interface OrgAdminViewProps {
    * （组织 / 身份 / 系统角色对照表 + 样表说明）。仅党委学校端开启。
    */
   showBulkAdd?: boolean
-}
-
-/**
- * 左侧组织树搜索框（代码要求 26）。
- *
- * 输入草稿保留在本组件内部，停顿 ORG_SEARCH_DEBOUNCE_MS 后才把关键词提交给宿主；
- * 打字过程只重渲染这个输入框，不重建组织树、不重渲染成员表。
- * @param value 已生效的搜索关键词（必填；外部清空 / 恢复时同步到输入框）
- * @param onChange 关键词生效回调（必填；防抖结束或回车时调用）
- * @returns 组织树搜索输入框
- */
-function OrgTreeSearchBox({
-  value,
-  onChange,
-}: {
-  value: string
-  onChange: (value: string) => void
-}) {
-  const t = useT()
-  const [draft, setDraft] = useState(value)
-
-  // 外部重置关键词（如搜索定位后清空过滤）时同步输入框；用户输入过程中不覆盖草稿
-  useEffect(() => {
-    setDraft(value)
-  }, [value])
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => onChange(draft), ORG_SEARCH_DEBOUNCE_MS)
-    return () => window.clearTimeout(timer)
-  }, [draft, onChange])
-
-  return (
-    <Input.Search
-      allowClear
-      size="small"
-      style={{ marginBottom: 8 }}
-      prefix={<SearchOutlined />}
-      placeholder={t('adminOrg.searchPlaceholder')}
-      value={draft}
-      onChange={(e: ChangeEvent<HTMLInputElement>) => setDraft(e.target.value)}
-      onSearch={(v: string) => onChange(v)}
-    />
-  )
 }
 
 /**

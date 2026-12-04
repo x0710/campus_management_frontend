@@ -1,5 +1,3 @@
-import { getPortalPath, CAMPUS_PATH } from '../../config/routes'
-import { usePortalParams } from '../../hooks/usePortalParams'
 /**
  * 党员端：成绩申报详情页（申请内容 + 审核内容）。
  *
@@ -25,6 +23,9 @@ import { usePortalParams } from '../../hooks/usePortalParams'
  *   GET /api/approvals/{id}/records            审批意见流转（用于展示与状态判定）
  *   GET /api/approvals                         本人审批步骤（识别自动通过的环节）
  */
+
+import { getPortalPath, CAMPUS_PATH } from '../../config/routes'
+import { usePortalParams } from '../../hooks/usePortalParams'
 import PartyScoreDeductionInfo from '../../components/PartyScoreDeductionInfo'
 import { isPartyScoreDeduction } from '../../utils/partyScore'
 import { ArrowLeftOutlined, ReloadOutlined } from '@ant-design/icons'

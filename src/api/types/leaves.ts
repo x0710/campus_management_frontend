@@ -27,6 +27,8 @@ export interface LeaveCreateRequest {
   destination: string
   attachment_id: string[]
   parent_confirm: boolean
+  /** 请假审批模板 ID；省略时后端自动查找本人组织链上唯一启用的模板 */
+  template_id?: number | null
 }
 
 /** 请假时间冲突检查结果（api.json: LeaveConflictResponse） */

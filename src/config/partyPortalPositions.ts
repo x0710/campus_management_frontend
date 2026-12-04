@@ -1,4 +1,4 @@
-/** 党委门户只按组织任职的职位编码精确判断，不依赖系统角色或职位名称。 */
+/** 党委门户职位编码常量与门户判定规则。 */
 type PartyPortal = 'party' | 'branch' | 'academy' | 'school'
 type Position = { code: string }
 

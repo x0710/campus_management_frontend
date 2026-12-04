@@ -1,5 +1,3 @@
-import { getPortalPath, CAMPUS_PATH } from '../../config/routes'
-import { usePortalParams } from '../../hooks/usePortalParams'
 /**
  * 门户模块路由：作为 PortalWorkspace 布局的子路由出口，
  * 根据 URL 中的 portalKey 与 moduleKey 渲染对应已开通模块的视图。
@@ -7,6 +5,9 @@ import { usePortalParams } from '../../hooks/usePortalParams'
  * - 该门户没有任何已开通模块时渲染占位页（WorkspacePlaceholder）。
  * 顶栏 + 侧栏由父布局 PortalWorkspace 提供，本组件只负责内容区。
  */
+
+import { getPortalPath, CAMPUS_PATH } from '../../config/routes'
+import { usePortalParams } from '../../hooks/usePortalParams'
 import { ApiOutlined, AppstoreAddOutlined, LockOutlined } from '@ant-design/icons'
 import { Navigate } from 'react-router'
 import { lazy, type ComponentType } from 'react'
@@ -37,6 +38,13 @@ const SecondClassCreditsView = lazy(() => import('../student/SecondClassCreditsV
 const ViolationQueryView = lazy(() => import('../student/ViolationQueryView'))
 const FeedbackView = lazy(() => import('../student/FeedbackView'))
 const StudentHomeView = lazy(() => import('../student/StudentHomeView'))
+const CourseSelectionView = lazy(() => import('../student/CourseSelectionView'))
+const LearningCenterView = lazy(() => import('../student/LearningCenterView'))
+const RepairRequestView = lazy(() => import('../student/RepairRequestView'))
+const StudentRecordsView = lazy(() => import('../archive/StudentRecordsView'))
+const RepairQueueView = lazy(() => import('../archive/RepairQueueView'))
+const TeachingOfferingView = lazy(() => import('../teacher/TeachingOfferingView'))
+const CourseAttendanceView = lazy(() => import('../teacher/CourseAttendanceView'))
 const TeacherWorkbenchView = lazy(() => import('../teacher/TeacherWorkbenchView'))
 const LeaveApprovalView = lazy(() => import('../teacher/LeaveApprovalView'))
 const StudentScoresView = lazy(() => import('../teacher/StudentScoresView'))
@@ -149,6 +157,9 @@ const MODULE_VIEWS: Partial<Record<`${PortalKey}:${string}`, ComponentType>> = {
   // 党委学校端「岗位管理」：复用管理端「岗位管理」页面（接真实职位接口）
   'school:school_m5': SchoolPositionsAdminView,
   'student:student_home': StudentHomeView,
+  'student:student_course': CourseSelectionView,
+  'student:student_learning': LearningCenterView,
+  'student:student_repair': RepairRequestView,
   'student:student_m1': ScheduleView,
   'student:student_m2': LeaveApplyView,
   'student:student_m3': GradesView,
@@ -165,6 +176,12 @@ const MODULE_VIEWS: Partial<Record<`${PortalKey}:${string}`, ComponentType>> = {
   'teacher:teacher_m2': LeaveApprovalView,
   'teacher:teacher_m3': ClassManageView,
   'teacher:teacher_m5': StudentScoresView,
+  'teacher:teacher_offering': TeachingOfferingView,
+  'teacher:teacher_attendance': CourseAttendanceView,
+  // 资料端「综合查询」：学生信息与日常记录
+  'archive:archive_m7': StudentRecordsView,
+  // 资料端「宿舍管理」：报修受理队列
+  'archive:archive_m8': RepairQueueView,
   // 资料端「奖学金及补助」：复用领导端同一页面，接口为真实的 /api/rewardings
   'archive:archive_m1': RewardingManageView,
   'leader:leader_m3': LeaderOrgView,

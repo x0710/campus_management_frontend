@@ -1,6 +1,7 @@
+/** 门户模块配置, 提供门户模块的定义和状态管理，包括图标、颜色、模块列表等 */
+
 import { resolveDefaultPartyPortalKey, getAccessiblePartyPortalKeys } from './partyPortalPositions'
 import { PROJECT } from '../projects'
-/** 门户模块配置, 提供门户模块的定义和状态管理，包括图标、颜色、模块列表等 */
 /**
  * 每个工作端（学生端、教师端、产品层门户、管理员端）对应一个门户模块。
  * 模块包含图标、主色渐变、主色、规划功能列表（i18n key 后缀 + 状态）。
@@ -35,6 +36,7 @@ import {
   SettingOutlined,
   StarOutlined,
   TeamOutlined,
+  ToolOutlined,
   TrophyOutlined,
   UserOutlined,
   WarningOutlined,
@@ -169,16 +171,22 @@ export const PORTALS: PortalDef[] = [
     modules: [
       // 主页固定在菜单第一行：常用功能、每日话题与校园论坛的聚合入口
       { key: 'student_home', status: 'ready', icon: <HomeOutlined /> },
-      { key: 'student_m5', status: 'ready', icon: <UserOutlined /> },
-      { key: 'student_m1', status: 'preview', icon: <ScheduleOutlined /> },
+      { key: 'student_m1', status: 'ready', icon: <ScheduleOutlined /> },
       { key: 'student_m2', status: 'ready', icon: <FormOutlined /> },
       { key: 'student_m3', status: 'ready', icon: <TrophyOutlined /> },
       { key: 'student_m4', status: 'ready', icon: <BellOutlined /> },
-      { key: 'student_m6', status: 'preview', icon: <HeartOutlined /> },
-      { key: 'student_m7', status: 'preview', icon: <StarOutlined /> },
+      // 选课中心：教学班查询、选课/退选/换班、余位提醒
+      { key: 'student_course', status: 'ready', icon: <ScheduleOutlined /> },
+      // 学习中心：学分进度、学习任务与课程作业
+      { key: 'student_learning', status: 'ready', icon: <BookOutlined /> },
+      // 宿舍报修：本人提交、补充说明与进度查看
+      { key: 'student_repair', status: 'ready', icon: <ToolOutlined /> },
       { key: 'student_m8', status: 'ready', icon: <CalendarOutlined /> },
       { key: 'student_m9', status: 'ready', icon: <WarningOutlined /> },
       { key: 'student_m10', status: 'ready', icon: <MessageOutlined /> },
+      { key: 'student_m5', status: 'ready', icon: <UserOutlined /> },
+      { key: 'student_m6', status: 'preview', icon: <HeartOutlined /> },
+      { key: 'student_m7', status: 'preview', icon: <StarOutlined /> },
     ],
   },
   {
@@ -193,6 +201,10 @@ export const PORTALS: PortalDef[] = [
       { key: 'teacher_m2', status: 'ready', icon: <CheckCircleOutlined /> },
       { key: 'teacher_m3', status: 'ready', icon: <TeamOutlined /> },
       { key: 'teacher_m5', status: 'ready', icon: <TrophyOutlined /> },
+      // 教学班管理：教学班、授课课表与课程作业
+      { key: 'teacher_offering', status: 'ready', icon: <ReadOutlined /> },
+      // 课堂考勤：按授课时段与教学周点名、登记出勤
+      { key: 'teacher_attendance', status: 'ready', icon: <CheckCircleOutlined /> },
     ],
   },
   {
@@ -208,8 +220,10 @@ export const PORTALS: PortalDef[] = [
       { key: 'archive_m4', status: 'planned', icon: <FormOutlined /> },
       { key: 'archive_m5', status: 'planned', icon: <BellOutlined /> },
       { key: 'archive_m6', status: 'planned', icon: <CalendarOutlined /> },
-      { key: 'archive_m7', status: 'planned', icon: <CheckCircleOutlined /> },
-      { key: 'archive_m8', status: 'planned', icon: <CalendarOutlined /> },
+      // 综合查询：学生信息与日常记录
+      { key: 'archive_m7', status: 'ready', icon: <ReadOutlined /> },
+      // 宿舍管理：报修受理队列
+      { key: 'archive_m8', status: 'ready', icon: <ToolOutlined /> },
       { key: 'archive_m9', status: 'planned', icon: <CheckCircleOutlined /> },
       { key: 'archive_m10', status: 'planned', icon: <CalendarOutlined /> },
       { key: 'archive_m11', status: 'planned', icon: <CheckCircleOutlined /> },

@@ -1,6 +1,7 @@
+/** 门户系列页面共享顶栏：品牌 / 自定义左侧 / 语言 / 夜间模式 / 用户 / 登出 */
+
 import ThemeMenu from './ThemeMenu'
 import { getPortalPath, getPortalKeyFromPathname, CAMPUS_PATH, LOGIN_PATH, migrateLegacyPath } from '../config/routes'
-/** 门户系列页面共享顶栏：品牌 / 自定义左侧 / 语言 / 夜间模式 / 用户 / 登出 */
 import {
   DownOutlined,
   KeyOutlined,

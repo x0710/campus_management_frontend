@@ -1,6 +1,7 @@
+/** 党员端 - 党员档案页。 */
+
 import CreatedDateFilter from '../../components/CreatedDateFilter'
 import type { CreatedDateQuery } from '../../api/types/common'
-/** 党员端 - 党员档案页。 */
 
 import { isVisibleUserRole } from '../../config/rbac'
 import { useRequestSequence } from '../../composables/useRequestSequence'
@@ -164,8 +165,9 @@ export function ProfileDescriptions() {
       const phone = values.phone?.trim() || null
       const email = values.email?.trim() || null
       await updateUser(user.id, { phone, email })
-      // 同步本地展示；接口缓存已在 updateUser 内失效，下次重新进入会拉取最新资料
-      setUser((prev) => (prev ? { ...prev, phone, email } : prev))
+      // 保存成功后立即重新请求最新资料与扩展信息（代码要求 13、25），
+      // 不使用本地拼装值顶替接口结果，避免展示缓存中的旧数据。
+      await load()
       message.success(t('profile.saveSuccess'))
       setBasicEditOpen(false)
     } catch (err) {
@@ -744,27 +746,23 @@ export function NotificationsList({ compact = false }: { compact?: boolean } = {
     setReloadSeq((prev) => prev + 1)
   }
 
-  /** 点击未读通知标记已读，并本地同步列表 */
+  /** 点击未读通知标记已读，随后重新请求通知列表（代码要求 25：写后刷新） */
   const handleRead = async (notice: Notice) => {
     if (notice.is_read) return
     try {
       await markNoticeRead(notice.id)
-      setNotices((prev) =>
-        prev.map((item) => (item.id === notice.id ? { ...item, is_read: true } : item)),
-      )
+      retry()
     } catch {
       // 标记失败保持现状，下次加载时与后端对齐
     }
   }
 
-  /** 设为未读：已读通知回退为未读态 */
+  /** 设为未读：已读通知回退为未读态，随后重新请求通知列表 */
   const handleMarkUnread = async (notice: Notice) => {
     if (!notice.is_read) return
     try {
       await markNoticeUnread(notice.id)
-      setNotices((prev) =>
-        prev.map((item) => (item.id === notice.id ? { ...item, is_read: false } : item)),
-      )
+      retry()
     } catch (err) {
       // 401 由 http 拦截器统一处理登录态，其余按状态码提示（代码要求 9）
       if (!(axios.isAxiosError(err) && err.response?.status === 401)) {
@@ -773,14 +771,12 @@ export function NotificationsList({ compact = false }: { compact?: boolean } = {
     }
   }
 
-  /** 删除通知：本地移除并同步总数；当前页删空时回退上一页 */
+  /** 删除通知：成功后重新请求当前页；当前页删空时先回退上一页 */
   const handleDelete = async (notice: Notice) => {
     try {
       await deleteNotice(notice.id)
-      const next = notices.filter((item) => item.id !== notice.id)
-      setNotices(next)
-      setTotal((prev) => Math.max(0, prev - 1))
-      if (next.length === 0 && page > 1) setPage(page - 1)
+      if (notices.length === 1 && page > 1) setPage(page - 1)
+      else retry()
       message.success(t('notice.deleteSuccess'))
     } catch (err) {
       // 401 由 http 拦截器统一处理登录态，其余按状态码提示（代码要求 9）

@@ -1,0 +1,154 @@
+/**
+ * 宿舍报修工单面板样式。
+ *
+ * 布局遵循代码要求 23：页面标题与筛选 / 操作区固定，仅表格数据区在卡片体内部滚动。
+ * 颜色只使用全局 CSS 变量（--ink / --line / --page-bg / --card-bg / --brand-light），
+ * 状态与动作颜色由 config/repairs.ts + antd Tag / Button 控制，自动适配夜间模式。
+ */
+
+/* 页面标题卡片：不参与剩余高度分配，保证下方工单面板占满剩余空间 */
+.data-page-view > .repair-title-card {
+  flex: 0 0 auto;
+}
+
+.repair-title-hint {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* 工单面板：表头固定，卡片体作为可滚动区 */
+.repair-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.repair-panel-header {
+  flex: none;
+  flex-wrap: wrap;
+}
+
+.repair-toolbar {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.repair-search {
+  width: min(240px, 100%);
+}
+
+.repair-status-filter {
+  width: 150px;
+}
+
+.repair-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* 受理队列统计：5 个数量卡片 */
+.repair-summary-section {
+  flex: none;
+}
+
+.repair-section-title {
+  margin: 0 0 10px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.repair-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+}
+
+.repair-summary-card {
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--page-bg);
+}
+
+/* 「我在办」卡片用主色轻量强调，颜色仍来自主题变量，夜间模式自动适配 */
+.repair-summary-card-mine {
+  border-color: color-mix(in srgb, var(--brand-light) 55%, var(--line));
+  background: color-mix(in srgb, var(--brand-light) 7%, var(--page-bg));
+}
+
+/* 表格数据区：唯一允许纵向滚动的区域 */
+.repair-table-area {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* 详情弹窗 */
+.repair-detail-section {
+  margin-top: 18px;
+}
+
+.repair-detail-description {
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.repair-muted {
+  color: var(--ink-secondary);
+  font-size: 13px;
+}
+
+.repair-history-item {
+  overflow-wrap: anywhere;
+}
+
+.repair-history-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.repair-history-kind,
+.repair-history-time,
+.repair-history-actor {
+  color: var(--ink-secondary);
+  font-size: 12px;
+}
+
+.repair-history-comment {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+  line-height: 1.7;
+}
+
+.repair-action-confirm {
+  margin: 0 0 14px;
+  color: var(--ink-secondary);
+  line-height: 1.7;
+}
+
+@media (max-width: 640px) {
+  .repair-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .repair-toolbar {
+    justify-content: flex-start;
+    width: 100%;
+  }
+
+  .repair-search,
+  .repair-status-filter {
+    flex: 1 1 150px;
+    width: auto;
+  }
+}

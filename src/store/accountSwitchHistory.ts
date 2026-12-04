@@ -1,3 +1,5 @@
+/** 按管理员账号隔离，最多保留最近 10 项；仅保存展示信息，不保存凭据。 */
+
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 
@@ -13,7 +15,6 @@ interface HistoryState {
   clear: (owner: string) => void
 }
 
-/** 按管理员账号隔离，最多保留最近 10 项；仅保存展示信息，不保存凭据。 */
 export const useAccountSwitchHistory = create<HistoryState>()(persist((set) => ({
   accounts: {},
   remember: (owner, account) => set((state) => ({

@@ -1,7 +1,3 @@
-import CreatedDateFilter from '../../components/CreatedDateFilter'
-import { getPortalPath } from '../../config/routes'
-import { usePortalParams } from '../../hooks/usePortalParams'
-import { isEntryActionTarget } from '../../utils/entryInteraction'
 /**
  * 党员端「成绩申报」：申报表单 + 我的申报记录。
  *
@@ -22,6 +18,11 @@ import { isEntryActionTarget } from '../../utils/entryInteraction'
  * 后端加分接口不提供申报时段 / 事由 / 撤回 / 删除，故页面不展示这些字段与操作。
  * 按代码要求 4，接口细节只写在注释里，不进入页面文案。
  */
+
+import CreatedDateFilter from '../../components/CreatedDateFilter'
+import { getPortalPath } from '../../config/routes'
+import { usePortalParams } from '../../hooks/usePortalParams'
+import { isEntryActionTarget } from '../../utils/entryInteraction'
 import { isPartyScoreDeduction } from '../../utils/partyScore'
 import { ReloadOutlined } from '@ant-design/icons'
 import { App as AntdApp, Button, Form, Input, InputNumber, Select, Space, Spin, Table, Tag } from 'antd'

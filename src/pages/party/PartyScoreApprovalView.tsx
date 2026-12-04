@@ -1,11 +1,3 @@
-import BatchPartyApprovalModal, { type BatchApprovalItem } from '../../components/BatchPartyApprovalModal'
-import { isPartyScoreStepActionable } from '../../config/partyScoreApproval'
-import { useRequestSequence } from '../../composables/useRequestSequence'
-import CreatedDateFilter from '../../components/CreatedDateFilter'
-import type { CreatedDateQuery } from '../../api/types/common'
-import { getPortalPath } from '../../config/routes'
-import { usePortalParams } from '../../hooks/usePortalParams'
-import { isEntryActionTarget } from '../../utils/entryInteraction'
 /**
  * 党建活动加分审核（支部端 / 党委学院端共用页面）。
  *
@@ -26,6 +18,15 @@ import { isEntryActionTarget } from '../../utils/entryInteraction'
  * 批量操作仅选择当前页可操作步骤，在确认弹窗逐条核定分数并填写统一意见。
  * 所有 GET 均走会话缓存，写操作后自动失效缓存并刷新表格。
  */
+
+import BatchPartyApprovalModal, { type BatchApprovalItem } from '../../components/BatchPartyApprovalModal'
+import { isPartyScoreStepActionable } from '../../config/partyScoreApproval'
+import { useRequestSequence } from '../../composables/useRequestSequence'
+import CreatedDateFilter from '../../components/CreatedDateFilter'
+import type { CreatedDateQuery } from '../../api/types/common'
+import { getPortalPath } from '../../config/routes'
+import { usePortalParams } from '../../hooks/usePortalParams'
+import { isEntryActionTarget } from '../../utils/entryInteraction'
 import { ReloadOutlined } from '@ant-design/icons'
 import { Button, Select, Table, Tag, Tooltip } from 'antd'
 import type { ColumnsType } from 'antd/es/table'

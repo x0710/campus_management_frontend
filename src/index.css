@@ -481,6 +481,17 @@ h3 {
   border-bottom: 1px solid var(--line);
 }
 
+.notice-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.notice-summary .ant-tag {
+  margin-inline-end: 0;
+}
+
 .notice-popover-state {
   display: flex;
   align-items: center;
@@ -4990,6 +5001,20 @@ h3 {
   background: rgba(18, 24, 38, 0.96) !important;
 }
 
+/*
+ * 侧栏标题在夜间模式下的文字色（代码要求 6）。
+ * 亮色期两套项目分别固定 #6f2026 / #1d39c4，深色侧栏背景为 rgba(35,29,29,.96) /
+ * rgba(18,24,38,.96)，原色对比度不足 2:1；这里按项目提亮，保证深色下仍可读。
+ * 必须放在 data-project 规则之后：同权重时靠声明顺序覆盖。
+ */
+:root[data-theme='dark'] .workspace-sider-title {
+  color: #e7a49c !important;
+}
+
+:root[data-theme='dark'][data-project='campus'] .workspace-sider-title {
+  color: #a9beff !important;
+}
+
 :root[data-theme='dark'][data-project='campus'] .workspace-menu.ant-menu-inline .ant-menu-item {
   color: #c8d2e8;
 }
@@ -5025,6 +5050,255 @@ h3 {
   flex-direction: column;
   gap: 16px;
 }
+
+/* ============ 选课中心 ============ */
+
+.course-center-view > .panel-card,
+.learning-center-view > .panel-card,
+.schedule-card {
+  width: 100%;
+}
+
+.course-center-view > .panel-card,
+.learning-center-view > .panel-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.course-center-toolbar,
+.learning-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.course-center-body,
+.learning-center-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.course-center-course {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.course-center-course-name {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.course-center-course-code {
+  color: var(--ink-secondary);
+  font-size: 12px;
+}
+
+.course-center-sessions {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.course-center-window {
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.course-center-switch-hint,
+.learning-goal-hint {
+  margin: 0 0 12px;
+  color: var(--ink-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* ============ 学习中心 ============ */
+
+.learning-credit-overview {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 28px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--workspace-accent-soft, rgba(47, 84, 235, 0.08));
+}
+
+.learning-credit-ring {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: var(--ink);
+}
+
+.learning-credit-ring strong {
+  font-size: 24px;
+  line-height: 1.1;
+}
+
+.learning-credit-ring span {
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+.learning-credit-stats {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 20px 32px;
+}
+
+.learning-toolbar {
+  justify-content: flex-end;
+}
+
+.learning-task-done {
+  color: var(--ink-secondary);
+  text-decoration: line-through;
+}
+
+.learning-overdue-tag {
+  margin-inline-start: 8px;
+}
+
+.learning-pagination {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.learning-assignment-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+}
+
+.learning-assignment-instructions {
+  margin: 0;
+  padding: 14px 16px;
+  border-left: 3px solid var(--workspace-accent, #2f54eb);
+  border-radius: 0 10px 10px 0;
+  background: var(--workspace-accent-soft, rgba(47, 84, 235, 0.08));
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.learning-assignment-review {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 24px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card-bg);
+}
+
+.learning-assignment-label {
+  margin-bottom: 4px;
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+}
+
+.learning-assignment-review p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.learning-assignment-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.learning-schedule-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+}
+
+/* ============ 我的课表（真实数据） ============ */
+
+.schedule-card {
+  max-width: unset;
+}
+
+.schedule-header {
+  flex-wrap: wrap;
+}
+
+.schedule-toolbar {
+  justify-content: flex-end;
+}
+
+.schedule-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--ink-secondary);
+  font-size: 13px;
+}
+
+.schedule-summary-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.schedule-summary-tags .ant-tag {
+  margin-inline-end: 0;
+}
+
+.schedule-updated-at {
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+}
+
+@media (max-width: 767px) {
+  .course-center-toolbar,
+  .schedule-toolbar,
+  .learning-toolbar {
+    justify-content: flex-start;
+  }
+
+  .course-center-toolbar > *,
+  .schedule-toolbar > * {
+    max-width: 100%;
+  }
+
+  .learning-credit-overview {
+    gap: 16px;
+    padding: 14px;
+  }
+
+  .learning-toolbar {
+    justify-content: space-between;
+  }
+
+  .learning-schedule-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 
 /* 顶部欢迎区：蓝色渐变，与校园项目主色一致 */
 .student-home-hero {
@@ -5496,13 +5770,76 @@ h3 {
   gap: 8px;
 }
 
-.student-forum-reaction-list span {
+.student-forum-reaction-list span,
+.student-forum-reaction-list button {
   padding: 4px 10px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--workspace-accent-soft, rgba(47, 84, 235, 0.08));
   color: var(--ink-secondary);
+  font: inherit;
   font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.student-forum-reaction-list button {
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+
+.student-forum-reaction-list button:hover:not(:disabled) {
+  border-color: var(--workspace-accent, #2f54eb);
+  color: var(--workspace-accent, #2f54eb);
+}
+
+.student-forum-reaction-list button.is-active {
+  border-color: var(--workspace-accent, #2f54eb);
+  background: var(--workspace-accent, #2f54eb);
+  color: #fff;
+}
+
+.student-forum-reaction-list button:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.student-forum-reaction-list button:focus-visible {
+  outline: 2px solid var(--workspace-accent, #2f54eb);
+  outline-offset: 2px;
+}
+
+/* 每日话题回答 / 帖子评论输入区 */
+.student-topic-composer,
+.student-forum-comment-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 22px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--workspace-accent-soft, rgba(47, 84, 235, 0.08));
+}
+
+.student-composer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.student-topic-answered-hint {
+  margin-bottom: 22px;
+  padding: 10px 14px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  color: var(--ink-secondary);
+  font-size: 13px;
+}
+
+.student-forum-comments-disabled {
+  margin-bottom: 12px;
 }
 
 /* 夜间模式下欢迎区改用更深的蓝色，避免大面积亮色刺眼 */

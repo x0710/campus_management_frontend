@@ -1,3 +1,5 @@
+/** 管理端「意见反馈」页样式（列表 + 阅读区，颜色统一走主题变量）。 */
+
 .feedback-inbox {
   container-type: inline-size;
   height: calc(100dvh - 104px);

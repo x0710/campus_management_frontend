@@ -1,4 +1,3 @@
-import { isApiUrl, resolveApiUrl } from '../config/api'
 /**
  * 附件在线预览弹窗（可复用）。
  *
@@ -6,6 +5,8 @@ import { isApiUrl, resolveApiUrl } from '../config/api'
  * 其他类型提示下载查看。文件通过 axios 以 Blob 读取，避免直接打开
  * /api/files/{id} 时浏览器不带 JWT 导致 401。
  */
+
+import { isApiUrl, resolveApiUrl } from '../config/api'
 import { DownloadOutlined } from '@ant-design/icons'
 import {
   Alert,

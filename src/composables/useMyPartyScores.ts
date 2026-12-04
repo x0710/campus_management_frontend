@@ -1,5 +1,3 @@
-import type { CreatedDateQuery } from '../api/types/common'
-import { useRequestSequence } from './useRequestSequence'
 /**
  * 当前登录用户党建加分申请记录 Hook（党员端首页 / 我的成绩记录共用）。
  *
@@ -10,6 +8,9 @@ import { useRequestSequence } from './useRequestSequence'
  *
  * 返回按创建时间倒序排列的完整记录数组，并统一处理加载、错误与手动刷新。
  */
+
+import type { CreatedDateQuery } from '../api/types/common'
+import { useRequestSequence } from './useRequestSequence'
 import axios from 'axios'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getCurrentUser } from '../api/auth'

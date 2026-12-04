@@ -1,6 +1,7 @@
+/** 领导端 - 审批模板详情页：模板信息与审批步骤增改删。 */
+
 import { getPortalPath, CAMPUS_PATH } from '../../config/routes'
 import { usePortalParams } from '../../hooks/usePortalParams'
-/** 领导端 - 审批模板详情页：模板信息与审批步骤增改删。 */
 
 import { usePositionLabel } from '../../composables/usePositionLabel'
 /**

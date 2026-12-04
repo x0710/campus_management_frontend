@@ -14,6 +14,7 @@ import type { ProfileDetailCreateRequest } from '../../api/types/profileDetails'
 import type { UserCreateRequest, UserUpdateRequest } from '../../api/types/users'
 import type { ParsedMember } from '../bulkMemberCheck'
 import type { MemberImportOutcome } from './types'
+import { normalizeGender } from '../gender'
 
 /**
  * 把一行解析结果转成 POST /api/users 的请求元素。
@@ -37,7 +38,7 @@ export function toCreateRequest(member: ParsedMember): UserCreateRequest {
     username: member.username,
     password: member.password,
     name: member.name || undefined,
-    gender: member.gender === '男' ? 'male' : member.gender === '女' ? 'female' : undefined,
+    gender: normalizeGender(member.gender),
     org: orgs,
     pos: positions,
     workplaces,
@@ -90,7 +91,7 @@ export function toUserUpdateRequest(
     ...(isExisting
       ? {
           name: member.name || undefined,
-          gender: member.gender === '男' ? 'male' : member.gender === '女' ? 'female' : undefined,
+          gender: normalizeGender(member.gender),
         }
       : {}),
     phone: member.phone || undefined,

@@ -11,9 +11,9 @@ import { App as AntdApp, Badge, Button, Empty, List, Popover, Spin, Tag, Tooltip
 import axios from 'axios'
 import { useCallback, useEffect, useState } from 'react'
 import { extractErrorReason } from '../api/common'
-import { getUnreadNoticeCount, markAllNoticesRead, markNoticeRead, queryNotices } from '../api/notices'
+import { getUnreadNoticeCount, getUnreadNoticeSummary, markNoticesReadThrough, markNoticeRead, queryNotices } from '../api/notices'
 import { useRequestSequence } from '../composables/useRequestSequence'
-import type { Notice } from '../api/types/notices'
+import type { Notice, UnreadNoticeSummary } from '../api/types/notices'
 import { NOTICE_CATEGORY_LABEL_KEYS } from '../config/notices'
 import { useT } from '../i18n'
 import { useSettingsStore } from '../store/settings'
@@ -35,6 +35,8 @@ export default function PortalNoticeBell() {
   const [unread, setUnread] = useState(0)
   /** 弹层内的通知列表 */
   const [notices, setNotices] = useState<Notice[]>([])
+  /** 各分类未读统计（用于弹层标题下的分类数量） */
+  const [summary, setSummary] = useState<UnreadNoticeSummary | null>(null)
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const [loadFailed, setLoadFailed] = useState(false)
@@ -66,12 +68,19 @@ export default function PortalNoticeBell() {
     setOpen(true)
     setLoading(true)
     setLoadFailed(false)
+    let unreadSummary: UnreadNoticeSummary | null = null
     try {
-      const res = await queryNotices(
-        { page: 1, page_size: NOTICE_POPOVER_PAGE_SIZE, is_read: false },
-        true,
-      )
+      const [res, summaryResult] = await Promise.all([
+        queryNotices(
+          { page: 1, page_size: NOTICE_POPOVER_PAGE_SIZE, is_read: false },
+          true,
+        ),
+        // 分类统计仅用于展示，接口不可用时静默降级，不影响通知列表
+        getUnreadNoticeSummary().catch(() => null),
+      ])
       if (!isCurrent()) return
+      unreadSummary = summaryResult
+      setSummary(summaryResult)
       setNotices(res.data)
     } catch {
       if (isCurrent()) setLoadFailed(true)
@@ -80,7 +89,11 @@ export default function PortalNoticeBell() {
       if (isCurrent()) setLoading(false)
     }
     try {
-      await markAllNoticesRead(isCurrent)
+      // 优先使用 read-through：按统计接口给出的最大未读编号一次性标记，
+      // 避免未读数量较多时逐条分页查询与批量 PUT。
+      if (unreadSummary?.through_id != null) {
+        await markNoticesReadThrough({ through_id: unreadSummary.through_id })
+      }
       if (isCurrent()) setNotices((prev) => prev.map((item) => ({ ...item, is_read: true })))
     } catch (err) {
       if (isCurrent() && !axios.isCancel(err) && !(axios.isAxiosError(err) && err.response?.status === 401)) {
@@ -117,6 +130,17 @@ export default function PortalNoticeBell() {
   const popoverContent = (
     <div className="notice-popover">
       <div className="notice-popover-title">{t('notice.title')}</div>
+      {summary && summary.total > 0 && !loading && (
+        <div className="notice-summary">
+          {(['system', 'approval', 'announcement'] as const).map((category) =>
+            summary[category] > 0 ? (
+              <Tag key={category} color="blue">
+                {t(NOTICE_CATEGORY_LABEL_KEYS[category])} {summary[category]}
+              </Tag>
+            ) : null,
+          )}
+        </div>
+      )}
       {loading ? (
         <div className="notice-popover-state">
           <Spin size="small" />

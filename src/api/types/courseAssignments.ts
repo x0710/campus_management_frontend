@@ -1,10 +1,24 @@
 /**
- * 课程作业模块类型定义：提交状态枚举、作业提交详情、发布/延期/提交/批阅请求与查询参数。
- * 注意：due_at 为「Unix 秒时间戳」（后端 int64）；submitted_at / reviewed_at 为 RFC3339 日期时间字符串。
+ * 课程作业模块类型定义：作业列表项、提交状态枚举、作业提交详情、发布/延期/提交/批阅请求与查询参数。
+ * 注意：due_at 为「Unix 秒时间戳」（后端 int64）；created_at / submitted_at / reviewed_at 为 RFC3339 日期时间字符串。
  * score 为 int64（0-100），非 Decimal，故按 number 处理。
  * 供 api/courseAssignments.ts 的请求函数与各视图复用。
  */
 import type { PageQuery } from './common'
+
+/** 作业列表项（api.json: AssignmentInfo，教师端本班作业与学生端我的作业共用） */
+export interface AssignmentInfo {
+  /** 作业 ID */
+  id: number
+  /** 作业标题 */
+  title: string
+  /** 作业说明 */
+  instructions: string
+  /** 截止时刻（Unix 秒时间戳） */
+  due_at: number
+  /** 创建时间（RFC3339 日期时间字符串） */
+  created_at: string
+}
 
 /** 作业提交状态（api.json: SubmissionStatus） */
 export type SubmissionStatus = 'pending' | 'submitted' | 'reviewed'

@@ -1,9 +1,10 @@
-import { isApiUrl, resolveApiUrl } from '../config/api'
 /** 请假详情弹窗（学生端 / 教师端共用，只读详情 + 可选操作插槽） */
+
+import { isApiUrl, resolveApiUrl } from '../config/api'
 import { Descriptions, Modal, Skeleton, Tag, Typography } from 'antd'
 import axios from 'axios'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { getLeave } from '../api/leaves'
+import { getLeave, getLeaveByApproval } from '../api/leaves'
 import type { LeaveDetail } from '../api/types/leaves'
 import { extractErrorReason } from '../api/common'
 import { LEAVE_TYPE_COLOR } from '../config/leave'
@@ -18,6 +19,12 @@ interface Props {
   open: boolean
   /** 请假记录标识（审批列表行的 instance_id，即请假记录的 approval_id） */
   leaveId: number | null
+  /**
+   * leaveId 是否为审批实例 ID。
+   * 审批列表传入 true，改用 GET /api/leaves/by-approval/{approvalId} 查询；
+   * 学生列表传入 leaveId 本身，保持 GET /api/leaves/{id}。
+   */
+  byApproval?: boolean
   onClose: () => void
   /**
    * 弹窗底部居中的操作插槽（如审批的「同意 / 驳回」、学生端的「撤回 / 删除」）。
@@ -35,6 +42,7 @@ interface Props {
 export default function LeaveDetailModal({
   open,
   leaveId,
+  byApproval = false,
   onClose,
   footerExtra,
 }: Props) {
@@ -50,7 +58,9 @@ export default function LeaveDetailModal({
       setLoading(true)
       setErrorText(null)
       try {
-        setDetail(await getLeave(id, force))
+        setDetail(
+          byApproval ? await getLeaveByApproval(id, force) : await getLeave(id, force),
+        )
       } catch (err) {
         if (axios.isAxiosError(err) && err.response?.status === 401) return
         // 错误提示包含 HTTP 状态码与中文原因（如 404 目标数据不存在或已被删除）
@@ -59,7 +69,7 @@ export default function LeaveDetailModal({
         setLoading(false)
       }
     },
-    [t],
+    [byApproval, t],
   )
 
   useEffect(() => {

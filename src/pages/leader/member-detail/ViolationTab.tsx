@@ -1,7 +1,8 @@
+/** 成员详情 - 违规页签：违规记录增删改。 */
+
 import { toCreatedDateAliases } from '../../../utils/dateQuery'
 import CreatedDateFilter from '../../../components/CreatedDateFilter'
 import type { CreatedDateQuery } from '../../../api/types/common'
-/** 成员详情 - 违规页签：违规记录增删改。 */
 
 import { isEntryActionTarget } from '../../../utils/entryInteraction'
 import { useRequestSequence } from '../../../composables/useRequestSequence'

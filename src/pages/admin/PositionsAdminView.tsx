@@ -1,6 +1,3 @@
-import CreatedDateFilter from '../../components/CreatedDateFilter'
-import type { CreatedDateQuery } from '../../api/types/common'
-import { isEntryActionTarget } from '../../utils/entryInteraction'
 /**
  * 管理端：职位管理
  * - 职位 CRUD（GET/POST /positions，PATCH/DELETE /positions/{code}）
@@ -8,6 +5,10 @@ import { isEntryActionTarget } from '../../utils/entryInteraction'
  * - 双击表格行查看职位详情（GET /positions/{code}）
  * code 为主键，创建时指定、创建后不可修改。
  */
+
+import CreatedDateFilter from '../../components/CreatedDateFilter'
+import type { CreatedDateQuery } from '../../api/types/common'
+import { isEntryActionTarget } from '../../utils/entryInteraction'
 import {
   DeleteOutlined,
   EditOutlined,

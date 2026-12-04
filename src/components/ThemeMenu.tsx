@@ -1,3 +1,5 @@
+/** 主题切换菜单：跟随系统 / 亮色 / 深色（代码要求 6）。 */
+
 import { DesktopOutlined, MoonOutlined, SunOutlined } from '@ant-design/icons'
 import { Button, Dropdown } from 'antd'
 import { useT } from '../i18n'

@@ -1,6 +1,3 @@
-import { getPortalPath } from '../../config/routes'
-import { usePortalParams } from '../../hooks/usePortalParams'
-import { isEntryActionTarget } from '../../utils/entryInteraction'
 /**
  * 领导端：审批指标（审批模板）管理（查询 + 新增 + 查看详情 + 编辑 + 删除 + 审批步骤增删改）。
  * 接口：
@@ -12,13 +9,17 @@ import { isEntryActionTarget } from '../../utils/entryInteraction'
  * 步骤相关接口在详情页内使用（见 ApprovalTemplateDetailPage 与 ApprovalTemplateStepModal）。
  *
  * 说明：后端 business_type 筛选仅支持单值，无法承载代码要求 18 的「类型多选」，
- * 因此本页一次性取回（page_size = APPROVAL_TEMPLATE_FETCH_SIZE）后在前端完成多选筛选与分页；
+ * 因此本页取回全部分页（listAllApprovalTemplates，按 100 条/页循环）后在前端完成多选筛选与分页；
  * 列表查询走会话缓存，手动刷新与增删改后使用 force 强制刷新（代码要求 5、13）。
  * 交互：工具栏保留名称搜索、导出、刷新/新增；启用状态筛选与更新时间排序放在表头，
  * 操作列提供启用/停用按钮；双击表格任意一行或「详情」按钮进入独立详情页
  * （<门户路径>/approval-templates/:id?from=<moduleKey>），不再弹窗；新增仍使用弹窗。
  * 搜索/筛选/排序/页码保存在 sessionStorage，从详情页返回后仍保持原列表视图。
  */
+
+import { getPortalPath } from '../../config/routes'
+import { usePortalParams } from '../../hooks/usePortalParams'
+import { isEntryActionTarget } from '../../utils/entryInteraction'
 import {
   CheckCircleOutlined,
   DeleteOutlined,
@@ -36,7 +37,6 @@ import { useNavigate } from 'react-router'
 import {
   deleteApprovalTemplate,
   listAllApprovalTemplates,
-  queryApprovalTemplates,
   updateApprovalTemplate,
 } from '../../api/approvalmodel'
 import type { ApprovalTemplate } from '../../api/types/approvalmodel'
@@ -46,7 +46,6 @@ import ErrorState from '../../components/ErrorState'
 import OrganizationName from '../../components/OrganizationName'
 import { useErrorFeedback } from '../../composables/useErrorFeedback'
 import {
-  APPROVAL_TEMPLATE_FETCH_SIZE,
   APPROVAL_TEMPLATE_PAGE_SIZE,
   BUSINESS_TYPE_PORTAL_KEYS,
   getBusinessTypeColor,
@@ -145,11 +144,11 @@ export default function ApprovalTemplateManageView() {
     setLoading(true)
     setError(null)
     try {
-      const res = await queryApprovalTemplates(
-        { page: 1, page_size: APPROVAL_TEMPLATE_FETCH_SIZE },
-        reload.force,
-      )
-      setAllRows(res.data)
+      // 前端做多选筛选与分页，因此必须取回全部分页（原先只取第 1 页 100 条，
+      // 超过 100 个模板时第 101 条之后会被静默丢弃）。listAllApprovalTemplates
+      // 内部按 100 条/页循环到 total，超上限时抛出 PageLimitError 而不是返回残缺数据。
+      const rows = await listAllApprovalTemplates(reload.force)
+      setAllRows(rows)
     } catch (err) {
       // 401 由 http 拦截器统一处理登录态，此处不重复提示
       if (!(axios.isAxiosError(err) && err.response?.status === 401)) {

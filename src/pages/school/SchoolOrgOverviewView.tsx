@@ -1,6 +1,3 @@
-import { getPortalPath } from '../../config/routes'
-import { usePortalParams } from '../../hooks/usePortalParams'
-import { isEntryActionTarget } from '../../utils/entryInteraction'
 /**
  * 党委学校端：组织概览区域（左侧组织树 + 右侧下级组织统计列表）。
  *
@@ -35,6 +32,10 @@ import { isEntryActionTarget } from '../../utils/entryInteraction'
  * 「下级组织 ID」缓存统计 Promise，切换组织再切回、切到别的菜单再回来、或组织/职位
  * 数据晚到导致重跑时都不会重复请求；点「刷新」会清空缓存并重新统计。
  */
+
+import { getPortalPath } from '../../config/routes'
+import { usePortalParams } from '../../hooks/usePortalParams'
+import { isEntryActionTarget } from '../../utils/entryInteraction'
 import {
   DeleteOutlined,
   EditOutlined,
@@ -42,7 +43,6 @@ import {
   MenuUnfoldOutlined,
   PlusOutlined,
   ReloadOutlined,
-  SearchOutlined,
 } from '@ant-design/icons'
 import {
   App as AntdApp,
@@ -60,6 +60,7 @@ import {
 import type { ColumnsType, TableProps } from 'antd/es/table'
 import type { TreeProps } from 'antd/es/tree'
 import HoverTooltip from '../../components/HoverTooltip'
+import OrgTreeSearchBox from '../../components/OrgTreeSearchBox'
 import axios from 'axios'
 import {
   useCallback,
@@ -67,7 +68,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type ChangeEvent,
 } from 'react'
 import { useNavigate } from 'react-router'
 import { subscribeCacheInvalidation } from '../../api/cache'
@@ -814,15 +814,8 @@ export default function SchoolOrgOverviewView({
             <ErrorState message={orgsError} onRetry={() => void loadOrgs(true)} />
           ) : (
             <>
-              <Input.Search
-                allowClear
-                size="small"
-                style={{ marginBottom: 8 }}
-                prefix={<SearchOutlined />}
-                placeholder={t('adminOrg.searchPlaceholder')}
-                value={orgSearch}
-                onChange={(e: ChangeEvent<HTMLInputElement>) => setOrgSearch(e.target.value)}
-              />
+              {/* 组织树搜索走共享的防抖组件，避免每敲一个字符就重建整棵树（代码要求 26） */}
+              <OrgTreeSearchBox value={orgSearch} onChange={setOrgSearch} />
               <Spin spinning={orgsLoading}>
                 {/* 数据到达后强制重挂载，保证受控 expandedKeys 生效（与组织成员管理页一致） */}
                 <Tree

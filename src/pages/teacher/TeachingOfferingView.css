@@ -1,0 +1,172 @@
+/** 教学班管理页样式：仅补充页面级布局，颜色走全局主题变量。 */
+
+/* 每个 Tab 内容区：固定工具条 + 可滚动表格区 */
+.teaching-offering-tabpane {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+}
+
+/* 工具条：窄屏自动换行，避免固定布局下横向溢出 */
+.teaching-offering-toolbar {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+
+.teaching-offering-toolbar-divider {
+  width: 1px;
+  height: 24px;
+  background: var(--line);
+  flex: none;
+}
+
+.teaching-offering-semester-input {
+  width: 190px;
+  max-width: 100%;
+}
+
+.teaching-offering-availability-select {
+  width: 170px;
+}
+
+.teaching-offering-week-select {
+  width: 160px;
+}
+
+.teaching-offering-offering-select {
+  min-width: 320px;
+  max-width: 560px;
+}
+
+/* 选课时间窗口：两行小字，保留完整时间 */
+.teaching-offering-window {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--ink-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* 行内操作按钮组：允许换行，避免挤压其他列 */
+.teaching-offering-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 2px;
+}
+
+.teaching-offering-actions .ant-btn-link {
+  padding-inline: 4px;
+}
+
+/* 空态 / 加载占位在可滚动区域内居中 */
+.teaching-offering-empty {
+  display: grid;
+  place-items: center;
+  min-height: 240px;
+  padding: 24px;
+  color: var(--ink-secondary);
+}
+
+/* 作业 Tab 未选教学班时，空态占满工具条下方剩余高度 */
+.teaching-offering-tabpane > .teaching-offering-empty {
+  flex: 1 1 auto;
+}
+
+/* 冲突 / 名单的通用 JSON 行 */
+.teaching-offering-json {
+  margin: 0;
+  max-height: 220px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+/* 文本列两行截断 */
+.teaching-offering-clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* 课表底部 term_start 提示 */
+.teaching-offering-term-hint {
+  flex: none;
+  padding-top: 8px;
+  color: var(--ink-secondary);
+  font-size: 12px;
+}
+
+/* 表单：基本字段两列布局 */
+.teaching-offering-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+}
+
+/* 上课时段行：星期 / 起止周 / 起止分钟 / 地点 / 删除 */
+.teaching-offering-session-row {
+  display: grid;
+  grid-template-columns: 100px 92px 92px 104px 104px minmax(150px, 1fr) 40px;
+  gap: 8px;
+  align-items: start;
+  padding: 10px 12px 0;
+  margin-bottom: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--page-bg);
+}
+
+.teaching-offering-session-row .ant-form-item {
+  margin-bottom: 10px;
+}
+
+/* 删除按钮与同行输入框底部对齐（Form.Item 有标签高度） */
+.teaching-offering-session-row > .ant-btn {
+  margin-top: 30px;
+}
+
+/* 容量调整弹窗字段 */
+.teaching-offering-capacity-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.teaching-offering-detail-subtitle {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .teaching-offering-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .teaching-offering-session-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .teaching-offering-session-row > .ant-btn {
+    margin-top: 0;
+    justify-self: start;
+  }
+
+  .teaching-offering-offering-select {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .teaching-offering-semester-input,
+  .teaching-offering-availability-select,
+  .teaching-offering-week-select {
+    width: 100%;
+  }
+}

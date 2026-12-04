@@ -1,3 +1,5 @@
+/** 首页只对确有本人待办的党员展示审批入口。 */
+
 import { getPortalPath } from '../config/routes'
 import { Alert, Button } from 'antd'
 import { useEffect, useState } from 'react'
@@ -6,7 +8,6 @@ import { getCurrentUser } from '../api/auth'
 import { queryPartyScoreApprovals } from '../api/partyScores'
 import { useT } from '../i18n'
 
-/** 首页只对确有本人待办的党员展示审批入口。 */
 export default function PartyApprovalEntry() {
   const t = useT()
   const navigate = useNavigate()

@@ -1,4 +1,3 @@
-import { isEntryActionTarget } from '../../utils/entryInteraction'
 /**
  * 教师端：学生成绩展示。
  *
@@ -15,6 +14,8 @@ import { isEntryActionTarget } from '../../utils/entryInteraction'
  *   - 双击学生行打开「学生成绩明细」弹窗（代码要求 14）；
  *   - 弹窗内双击某条成绩，通过 GET /api/examinations/{id} 加载该条成绩的完整详情。
  */
+
+import { isEntryActionTarget } from '../../utils/entryInteraction'
 import { ReloadOutlined } from '@ant-design/icons'
 import { Button, Descriptions, Modal, Select, Table, Tag, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'

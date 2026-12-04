@@ -1,5 +1,3 @@
-import { getPortalPath, CAMPUS_PATH } from '../../config/routes'
-import { usePortalParams } from '../../hooks/usePortalParams'
 /**
  * 门户布局（界面壳）：作为各工作端（学生/老师/领导/管理员）的持久框架页。
  * 顶栏（PortalHeader）+ 左侧菜单（Layout.Sider，可收起）+ 内容区（Outlet），
@@ -14,6 +12,9 @@ import { usePortalParams } from '../../hooks/usePortalParams'
  *
  * 侧栏收起状态持久化到 settings store（localStorage），跨门户与刷新保持。
  */
+
+import { getPortalPath, CAMPUS_PATH } from '../../config/routes'
+import { usePortalParams } from '../../hooks/usePortalParams'
 import {
   DoubleLeftOutlined,
   DoubleRightOutlined,
@@ -246,7 +247,9 @@ function PortalWorkspaceContent() {
           theme="light"
           trigger={null}
         >
-          <div className="workspace-sider-title" style={{ color: portal.accent }}>
+          {/* 标题颜色由 index.css 的 .workspace-sider-title 按项目/明暗主题统一控制，
+              原先写在 style 里的 portal.accent 会被该规则的 !important 覆盖，属于无效内联样式 */}
+          <div className="workspace-sider-title">
             <span className="workspace-sider-icon" style={{ background: portal.gradient }}>
               {portal.icon}
             </span>

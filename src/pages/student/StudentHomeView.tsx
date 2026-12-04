@@ -173,8 +173,8 @@ export default function StudentHomeView() {
           { page: 1, page_size: STUDENT_HOME_FORUM_PREVIEW_LIMIT },
           force,
         )
-        setPosts(result.data)
-        setPostTotal(result.total)
+        setPosts(result.data ?? [])
+        setPostTotal(result.total ?? 0)
       } catch (err) {
         if (axios.isAxiosError(err) && err.response?.status === 401) return
         if (isContentUnavailable(err)) {

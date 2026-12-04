@@ -1,3 +1,5 @@
+/** 悬停提示组件，以及「当前设备是否支持悬停」的判断 hook。 */
+
 import { Tooltip } from 'antd'
 import type { TooltipProps } from 'antd'
 import { useSyncExternalStore } from 'react'
@@ -14,7 +16,6 @@ function getSnapshot() {
   return window.matchMedia(HOVER_QUERY).matches
 }
 
-/** 当前设备是否支持真正的悬停（桌面鼠标） */
 export function useCanHover() {
   return useSyncExternalStore(subscribe, getSnapshot, () => true)
 }

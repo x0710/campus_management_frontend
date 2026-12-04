@@ -1,3 +1,5 @@
+/** 公开回调页：CAS 返回 ticket 后，由前端请求验票并接收登录 JSON。 */
+
 import { Button, Space, Spin } from 'antd'
 import axios from 'axios'
 import { useEffect, useRef, useState } from 'react'
@@ -11,7 +13,6 @@ import { LOGIN_PATH } from '../config/routes'
 import { useT } from '../i18n'
 import { useAuthStore } from '../store/auth'
 
-/** 公开回调页：CAS 返回 ticket 后，由前端请求验票并接收登录 JSON。 */
 export default function CasCallbackPage() {
   const t = useT()
   const navigate = useNavigate()

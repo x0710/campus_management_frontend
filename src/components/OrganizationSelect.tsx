@@ -1,3 +1,5 @@
+/** 组织选择组件：基于可访问组织构建树形下拉。 */
+
 import { TreeSelect } from 'antd'
 import { useEffect, useMemo, useState } from 'react'
 import { listAllOrganizations } from '../api/organizations'
@@ -15,7 +17,6 @@ interface Props {
   placeholder?: string
 }
 
-/** 使用可访问的组织构建选择树；缺少上级节点时仍将该组织展示为根节点。 */
 export default function OrganizationSelect({ rootOrgId, ...props }: Props) {
   const t = useT()
   const [organizations, setOrganizations] = useState<OrganizationInfo[]>([])

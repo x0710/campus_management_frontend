@@ -1,3 +1,9 @@
+/**
+ * 党员「我的」页 / 成员详情中的个人资料卡片（民族、籍贯、户口所在地、户口性质）。
+ * @param userId 目标用户 ID（必填）
+ * @param readOnly 只读展示（成员详情中支部 / 学院 / 学校等上级组织可编辑，默认 false）
+ */
+
 import { EditOutlined } from '@ant-design/icons'
 import { Alert, App, Button, Card, Descriptions, Form, Input, Modal, Skeleton } from 'antd'
 import axios from 'axios'
@@ -18,11 +24,6 @@ const fields = [
 ] as const
 type Values = Record<(typeof fields)[number][0], string>
 
-/**
- * 党员「我的」页 / 成员详情中的个人资料卡片（民族、籍贯、户口所在地、户口性质）。
- * @param userId 目标用户 ID（必填）
- * @param readOnly 只读展示（成员详情中支部 / 学院 / 学校等上级组织可编辑，默认 false）
- */
 export default function PartyPersonalDetails({
   userId,
   readOnly = false,

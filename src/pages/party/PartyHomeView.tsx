@@ -1,5 +1,3 @@
-import { getPortalPath } from '../../config/routes'
-import { usePortalParams } from '../../hooks/usePortalParams'
 /**
  * 党员端：首页（先锋指数概览 + 近期成绩申报记录）。
  * 顶部「姓名 | 组织链路」：经 useCurrentIdentity 取当前登录用户的真实姓名与任职组织，
@@ -16,6 +14,9 @@ import { usePortalParams } from '../../hooks/usePortalParams'
  *
  * 先锋指数由 computePartyScoreSummary 计算：基础分 70 + 加分项（封顶 30），总分封顶 100，减分固定 0。
  */
+
+import { getPortalPath } from '../../config/routes'
+import { usePortalParams } from '../../hooks/usePortalParams'
 import { isPartyScoreDeduction } from '../../utils/partyScore'
 import { Button, Collapse, Grid, Skeleton, Spin, Tag } from 'antd'
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'

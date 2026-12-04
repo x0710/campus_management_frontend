@@ -1,9 +1,11 @@
+/** 页面统一读取层：真实数据在缓存中，模拟数据仅在返回页面前合并。 */
+
 import { isCreatedDateInRange } from '../utils/dateQuery'
 import type { CreatedDateQuery } from './types/common'
-/** 页面统一读取层：真实数据在缓存中，模拟数据仅在返回页面前合并。 */
 import { CanceledError } from 'axios'
 import { activeImportPreview } from '../store/importPreview'
 import type { ImportPreview } from '../store/importPreview'
+import { normalizeGender } from '../utils/gender'
 
 type Row = Record<string, unknown>
 type Params = Record<string, unknown>
@@ -25,7 +27,7 @@ async function allPages(load: Load, url: string, params: Params): Promise<Row[]>
 }
 function userFields(member: ImportPreview['members'][number]) {
   return Object.fromEntries(Object.entries({
-    name: member.name || undefined, gender: member.gender === '男' ? 'male' : member.gender === '女' ? 'female' : undefined,
+    name: member.name || undefined, gender: normalizeGender(member.gender),
     phone: member.phone || undefined, email: member.email || undefined, birthday: member.birthday || undefined,
   }).filter(([, value]) => value !== undefined))
 }

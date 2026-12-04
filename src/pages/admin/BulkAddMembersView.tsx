@@ -1,5 +1,3 @@
-import { getPortalPath } from '../../config/routes'
-import { usePortalParams } from '../../hooks/usePortalParams'
 /**
  * 人员管理：批量添加新成员（填报辅助、表格校验及导入），支部与二级党委按本级组织限定范围。
  *
@@ -22,6 +20,9 @@ import { usePortalParams } from '../../hooks/usePortalParams'
  * 数据来源（均走 api 层的会话内缓存，重复进入页面不重复请求，代码要求 5）：
  *   GET /api/organizations、GET /api/positions、GET /api/rbac/roles（分页循环取全量）
  */
+
+import { getPortalPath } from '../../config/routes'
+import { usePortalParams } from '../../hooks/usePortalParams'
 import {
   ArrowLeftOutlined,
   DownloadOutlined,

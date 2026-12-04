@@ -1,41 +1,48 @@
-import CreatedDateFilter from '../../components/CreatedDateFilter'
-import { isEntryActionTarget } from '../../utils/entryInteraction'
 /**
  * 学生端：请假申请（表单 + 本人请假记录）。
  * - 填写完请假时间后自动调用 GET /api/leaves/check-conflict 做冲突预检并内联提示；
  * - 提交时再次预检（防时间被改动后状态过期），命中冲突直接拦截；
  * - 双击记录行打开请假详情弹窗（复用 LeaveDetailModal），在弹窗内可撤回 / 删除该申请。
  */
+
+import CreatedDateFilter from '../../components/CreatedDateFilter'
+import { isEntryActionTarget } from '../../utils/entryInteraction'
 import { ReloadOutlined } from '@ant-design/icons'
 import {
   Alert,
   App as AntdApp,
   Button,
   Checkbox,
+  Col,
   DatePicker,
   Form,
   Input,
   Popconfirm,
+  Row,
   Select,
+  Statistic,
   Table,
   Tag,
   Tooltip,
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import type { Dayjs } from 'dayjs'
-import axios from 'axios'
 import { useEffect, useMemo, useState } from 'react'
 import {
   cancelLeave,
   checkLeaveConflict,
   createLeave,
   deleteLeave,
+  getLeaveStatistics,
   queryLeaves,
+  queryLeaveTemplates,
 } from '../../api/leaves'
 import type {
   LeaveConflict,
   LeaveCreateRequest,
   LeaveInfo,
+  LeaveStatistics,
+  LeaveTemplate,
   LeaveType,
 } from '../../api/types/leaves'
 import { extractErrorReason } from '../../api/common'
@@ -48,19 +55,14 @@ import { useT } from '../../i18n'
 import { formatPaginationTotal } from '../../utils/pagination'
 import { useSettingsStore } from '../../store/settings'
 import { formatDateTime } from '../../utils/datetime'
+import { LEAVE_TYPE_COLOR } from '../../config/leave'
 
 const { RangePicker } = DatePicker
 const { TextArea } = Input
 
-const LEAVE_COLOR: Record<LeaveType, string> = {
-  personal: 'blue',
-  sick: 'orange',
-  public: 'green',
-  other: 'default',
-}
-
 interface LeaveFormValues {
   leave_type: LeaveType
+  template_id?: number
   range: [Dayjs, Dayjs]
   destination: string
   reason: string
@@ -85,6 +87,28 @@ export default function LeaveApplyView() {
   /** 双击记录行打开详情弹窗（携带请假记录 id） */
   const [detailId, setDetailId] = useState<number | null>(null)
   const [acting, setActing] = useState<DetailAction>(null)
+
+  /** 本人可用的请假审批模板（创建时可选，省略则由后端自动匹配） */
+  const [templates, setTemplates] = useState<LeaveTemplate[]>([])
+  /** 本人请假统计（状态/类型数量） */
+  const [statistics, setStatistics] = useState<LeaveStatistics | null>(null)
+
+  const refreshStatistics = async (force = false) => {
+    try {
+      setStatistics(await getLeaveStatistics(force))
+    } catch {
+      // 统计仅用于概览，失败不阻塞请假申请主流程
+    }
+  }
+
+  useEffect(() => {
+    queryLeaveTemplates()
+      .then(setTemplates)
+      .catch(() => {
+        // 模板接口不可用时保持空列表，创建请假时由后端自动匹配
+      })
+    void refreshStatistics()
+  }, [])
 
   /** 时间填写后的冲突预检结果：null 表示尚未检查或时间不完整 */
   const [conflict, setConflict] = useState<LeaveConflict | null>(null)
@@ -114,7 +138,7 @@ export default function LeaveApplyView() {
         key: 'leave_type',
         width: 120,
         render: (type: LeaveType) => (
-          <Tag color={LEAVE_COLOR[type]}>{t(`leave.type_${type}`)}</Tag>
+          <Tag color={LEAVE_TYPE_COLOR[type]}>{t(`leave.type_${type}`)}</Tag>
         ),
       },
       {
@@ -222,6 +246,7 @@ export default function LeaveApplyView() {
       message.success(t('leaveApply.withdrawSuccess'))
       setDetailId(null)
       refresh()
+      void refreshStatistics(true)
     } catch (err) {
       reportError(err)
     } finally {
@@ -237,6 +262,7 @@ export default function LeaveApplyView() {
       message.success(t('leaveApply.deleteSuccess'))
       setDetailId(null)
       refresh()
+      void refreshStatistics(true)
     } catch (err) {
       reportError(err)
     } finally {
@@ -254,6 +280,7 @@ export default function LeaveApplyView() {
       // 附件上传接口尚未提供，按契约要求传空数组
       attachment_id: [],
       parent_confirm: Boolean(values.parent_confirm),
+      ...(values.template_id ? { template_id: values.template_id } : {}),
     }
 
     // 提交前做时间冲突预检，命中冲突直接拦截（后端创建时也会再校验一次）
@@ -276,21 +303,32 @@ export default function LeaveApplyView() {
       form.resetFields()
       setPage(1)
       refresh()
+      void refreshStatistics(true)
     } catch (err) {
-      // 400 为后端校验/冲突提示（纯文本），优先原样展示；
-      // 其余错误统一按「状态码 + 中文原因 + 后端原文」展示（含网络不可达说明）
-      const data = axios.isAxiosError(err) ? err.response?.data : null
-      const detail = typeof data === 'string' && data.trim() ? data.trim() : null
-      if (axios.isAxiosError(err) && err.response?.status === 400) {
-        message.error(detail || t('leaveApply.errConflictOrInvalid'))
-      } else {
-        message.error(extractErrorReason(err, t))
-      }
+      // 统一按「状态码 + 中文原因 + 后端原文」展示（代码要求 9）：
+      // 400 等后端纯文本提示会被 extractErrorReason 拼成「400 请求参数错误：原文」，不再丢状态码。
+      message.error(extractErrorReason(err, t))
     }
   }
 
   return (
     <div className="student-view">
+      {statistics && (
+        <section className="panel-card">
+          <header className="panel-card-header">
+            <h3 className="panel-card-title">{t('leaveApply.statisticsTitle')}</h3>
+          </header>
+          <div className="panel-card-body">
+            <Row gutter={[16, 12]}>
+              <Col xs={12} sm={8} md={4}><Statistic title={t('leaveApply.statTotal')} value={statistics.total_count} /></Col>
+              <Col xs={12} sm={8} md={5}><Statistic title={t('leaveApply.statPending')} value={statistics.pending_count} /></Col>
+              <Col xs={12} sm={8} md={5}><Statistic title={t('leaveApply.statApproved')} value={statistics.approved_count} /></Col>
+              <Col xs={12} sm={8} md={5}><Statistic title={t('leaveApply.statRejected')} value={statistics.rejected_count} /></Col>
+              <Col xs={12} sm={8} md={5}><Statistic title={t('leaveApply.statCancelled')} value={statistics.cancelled_count} /></Col>
+            </Row>
+          </div>
+        </section>
+      )}
       <section className="panel-card student-form-card">
         <header className="panel-card-header">
           <h3 className="panel-card-title">{t('leaveApply.formTitle')}</h3>
@@ -310,6 +348,20 @@ export default function LeaveApplyView() {
                 rules={[{ required: true, message: t('leaveApply.typeRequired') }]}
               >
                 <Select options={typeOptions} />
+              </Form.Item>
+
+              <Form.Item
+                name="template_id"
+                label={t('leaveApply.fieldTemplate')}
+              >
+                <Select
+                  allowClear
+                  placeholder={t('leaveApply.templatePlaceholder')}
+                  options={templates.map((template) => ({
+                    value: template.id,
+                    label: template.name,
+                  }))}
+                />
               </Form.Item>
 
               <Form.Item

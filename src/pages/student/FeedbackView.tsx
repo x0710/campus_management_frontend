@@ -1,6 +1,3 @@
-import { useRequestSequence } from '../../composables/useRequestSequence'
-import CreatedDateFilter from '../../components/CreatedDateFilter'
-import type { CreatedDateQuery } from '../../api/types/common'
 /**
  * 学生端：意见反馈（提交、查看、编辑、删除本人反馈）。
  *
@@ -13,6 +10,10 @@ import type { CreatedDateQuery } from '../../api/types/common'
  * 交互：按关键词/分类筛选、服务器分页、手动刷新（force 绕过缓存）、
  * 新增/查看/编辑使用同一表单弹窗，删除前二次确认。
  */
+
+import { useRequestSequence } from '../../composables/useRequestSequence'
+import CreatedDateFilter from '../../components/CreatedDateFilter'
+import type { CreatedDateQuery } from '../../api/types/common'
 import {
   PlusOutlined,
   ReloadOutlined,
@@ -44,7 +45,7 @@ import {
   getFeedbackCategoryLabel,
 } from '../../config/feedback'
 import { useT } from '../../i18n'
-import { formatPaginationTotal } from '../../utils/pagination'
+import { formatPaginationTotal, fetchAllPages } from '../../utils/pagination'
 import { useSettingsStore } from '../../store/settings'
 import { formatDateTime } from '../../utils/datetime'
 
@@ -94,14 +95,14 @@ export default function FeedbackView() {
   const reportError = useErrorFeedback()
   const showContactCard = moduleKey === undefined
 
-  const [rows, setRows] = useState<FeedbackDto[]>([])
-  const [total, setTotal] = useState(0)
+  const [allRows, setAllRows] = useState<FeedbackDto[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [page, setPage] = useState(1)
   const [createdDates, setCreatedDates] = useState<CreatedDateQuery>({})
   const [appliedKeyword, setAppliedKeyword] = useState('')
-  const [category, setCategory] = useState<FeedbackCategory | undefined>()
+  // 类别支持多选（代码要求 18）：后端 category 仅接受单值，故一次取回后在本地筛选
+  const [categories, setCategories] = useState<FeedbackCategory[]>([])
   const [modalState, setModalState] = useState<FeedbackModalState>({
     open: false,
     mode: 'create',
@@ -121,20 +122,23 @@ export default function FeedbackView() {
     try {
       // 只用登录态 uid 查询，学生无法指定他人
       const me = await getCurrentUser()
-      const res = await queryFeedbacks(
-        {
-          user_id: me.uid,
-          ...createdDates,
-          page,
-          page_size: FEEDBACK_PAGE_SIZE,
-          keyword: appliedKeyword.trim() || undefined,
-          category,
-        },
-        reload.force,
+      // 后端 category 为单值，多选筛选改在取回全部本人反馈后于本地完成
+      const all = await fetchAllPages<FeedbackDto>(
+        (nextPage) =>
+          queryFeedbacks(
+            {
+              user_id: me.uid,
+              ...createdDates,
+              page: nextPage,
+              page_size: FEEDBACK_PAGE_SIZE,
+              keyword: appliedKeyword.trim() || undefined,
+            },
+            reload.force,
+          ),
+        FEEDBACK_PAGE_SIZE,
       )
       if (!isCurrent()) return
-      setRows(res.data)
-      setTotal(res.total)
+      setAllRows(all)
     } catch (err) {
       if (!isCurrent()) return
       // 401 由 http 拦截器统一处理登录态，此处不重复提示
@@ -144,7 +148,19 @@ export default function FeedbackView() {
     } finally {
       if (isCurrent()) setLoading(false)
     }
-  }, [page, appliedKeyword, category, reload.seq, reload.force, t, createdDates, requests])
+  }, [appliedKeyword, reload.seq, reload.force, t, createdDates, requests])
+
+  /** 多选类别筛选后的全部结果 */
+  const filteredRows = useMemo(
+    () => (categories.length === 0 ? allRows : allRows.filter((row) => categories.includes(row.category))),
+    [allRows, categories],
+  )
+  /** 当前页数据与总数（本地分页，代码要求 12） */
+  const rows = useMemo(
+    () => filteredRows.slice((page - 1) * FEEDBACK_PAGE_SIZE, page * FEEDBACK_PAGE_SIZE),
+    [filteredRows, page],
+  )
+  const total = filteredRows.length
 
   useEffect(() => {
     void load()
@@ -275,14 +291,16 @@ export default function FeedbackView() {
             <Tooltip title={t('feedback.filterCategoryHint')}>
               <Select
                 allowClear
+                mode="multiple"
+                maxTagCount="responsive"
                 size="middle"
-                style={{ width: 180 }}
-                value={category}
+                style={{ minWidth: 180 }}
+                value={categories}
                 placeholder={t('feedback.filterCategoryPlaceholder')}
                 options={categoryOptions}
-                onChange={(value: FeedbackCategory | undefined) => {
+                onChange={(value: FeedbackCategory[]) => {
                   setPage(1)
-                  setCategory(value)
+                  setCategories(value)
                 }}
               />
             </Tooltip>

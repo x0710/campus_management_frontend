@@ -1,8 +1,9 @@
+/** 管理员端 - 用户管理：搜索、分页、增删改与详情查看。 */
+
 import CreatedDateFilter from '../../components/CreatedDateFilter'
 import type { CreatedDateQuery } from '../../api/types/common'
 import { getPortalPath } from '../../config/routes'
 import { usePortalParams } from '../../hooks/usePortalParams'
-/** 管理员端 - 用户管理：搜索、分页、增删改与详情查看。 */
 
 import { useAccountSwitch } from '../../composables/useAccountSwitch'
 import { isEntryActionTarget } from '../../utils/entryInteraction'

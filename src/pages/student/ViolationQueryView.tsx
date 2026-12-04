@@ -1,7 +1,3 @@
-import { toCreatedDateAliases } from '../../utils/dateQuery'
-import CreatedDateFilter from '../../components/CreatedDateFilter'
-import type { CreatedDateQuery } from '../../api/types/common'
-import { isEntryActionTarget } from '../../utils/entryInteraction'
 /**
  * 学生端：违规记录查询（仅本人违规记录）。
  *
@@ -16,6 +12,11 @@ import { isEntryActionTarget } from '../../utils/entryInteraction'
  * 交互：关键词搜索、严重程度多选、类别多选、手动刷新（force 绕过缓存）、
  * 表格每页 20 行（支持上下页 + 输入页码跳转 + 显示总页数），双击任意一行查看该条违规详情（代码要求 14）。
  */
+
+import { toCreatedDateAliases } from '../../utils/dateQuery'
+import CreatedDateFilter from '../../components/CreatedDateFilter'
+import type { CreatedDateQuery } from '../../api/types/common'
+import { isEntryActionTarget } from '../../utils/entryInteraction'
 import { ReloadOutlined } from '@ant-design/icons'
 import { Button, Descriptions, Input, Modal, Select, Spin, Table, Tag, Tooltip } from 'antd'
 import type { ColumnsType } from 'antd/es/table'

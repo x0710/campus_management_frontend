@@ -1,3 +1,5 @@
+/** 最近切换过的账号快捷入口（按管理员隔离，仅会话内保留）。 */
+
 import { Button } from 'antd'
 import { useAccountSwitchHistory } from '../store/accountSwitchHistory'
 import { useAuthStore } from '../store/auth'

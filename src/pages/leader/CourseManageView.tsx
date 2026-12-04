@@ -1,7 +1,3 @@
-import { useRequestSequence } from '../../composables/useRequestSequence'
-import CreatedDateFilter from '../../components/CreatedDateFilter'
-import type { CreatedDateQuery } from '../../api/types/common'
-import { isEntryActionTarget } from '../../utils/entryInteraction'
 /**
  * 领导端：课程管理（分页查询 + 新增 + 查看详情 + 编辑 + 删除）。
  * 接口：
@@ -15,6 +11,11 @@ import { isEntryActionTarget } from '../../utils/entryInteraction'
  * 详情弹窗内可切换到编辑模式，编辑保存后弹窗回到详情态并刷新列表（代码要求 13）。
  * 表单弹窗为可复用组件 CourseFormModal（新增/编辑/详情三模式共用）。
  */
+
+import { useRequestSequence } from '../../composables/useRequestSequence'
+import CreatedDateFilter from '../../components/CreatedDateFilter'
+import type { CreatedDateQuery } from '../../api/types/common'
+import { isEntryActionTarget } from '../../utils/entryInteraction'
 import { DeleteOutlined, EyeOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
 import { App as AntdApp, Button, Input, Popconfirm, Select, Table, Tag, Tooltip } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
@@ -28,10 +29,7 @@ import ErrorState from '../../components/ErrorState'
 import { useErrorFeedback } from '../../composables/useErrorFeedback'
 import { COURSE_PAGE_SIZE, COURSE_TYPE_COLOR, COURSE_TYPE_OPTIONS } from '../../config/course'
 import { useT } from '../../i18n'
-import { formatPaginationTotal } from '../../utils/pagination'
-
-/** 课程类型筛选值：'all' 表示不限类型 */
-type TypeFilter = CourseType | 'all'
+import { fetchAllPages, formatPaginationTotal } from '../../utils/pagination'
 
 /** 弹窗状态：关闭 / 新增 / 编辑 / 查看详情（后两者携带课程 ID） */
 interface ModalState {
@@ -46,14 +44,14 @@ export default function CourseManageView() {
   const t = useT()
   const { message } = AntdApp.useApp()
 
-  const [rows, setRows] = useState<CourseInfo[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [page, setPage] = useState(1)
   const [createdDates, setCreatedDates] = useState<CreatedDateQuery>({})
-  const [total, setTotal] = useState(0)
+  const [allRows, setAllRows] = useState<CourseInfo[]>([])
   const [keyword, setKeyword] = useState('')
-  const [typeFilter, setTypeFilter] = useState<TypeFilter>('all')
+  // 课程类型支持多选（代码要求 18）：后端 course_type 仅接受单值，取回全部后在本地筛选
+  const [typeFilters, setTypeFilters] = useState<CourseType[]>([])
   // 列表重载令牌：seq 变化触发重新加载，force=true 时绕过会话缓存（手动刷新）
   const [reload, setReload] = useState<{ seq: number; force: boolean }>({
     seq: 0,
@@ -72,19 +70,22 @@ export default function CourseManageView() {
     setLoading(true)
     setError(null)
     try {
-      const res = await queryCourses(
-        {
-          page,
-          ...createdDates,
-          page_size: COURSE_PAGE_SIZE,
-          ...(keyword.trim() ? { keyword: keyword.trim() } : {}),
-          ...(typeFilter === 'all' ? {} : { course_type: typeFilter }),
-        },
-        reload.force,
+      // 类型多选无法用后端单值参数表达：先按关键词/日期取回全部，再在本地按类型筛选
+      const all = await fetchAllPages<CourseInfo>(
+        (nextPage) =>
+          queryCourses(
+            {
+              page: nextPage,
+              ...createdDates,
+              page_size: COURSE_PAGE_SIZE,
+              ...(keyword.trim() ? { keyword: keyword.trim() } : {}),
+            },
+            reload.force,
+          ),
+        COURSE_PAGE_SIZE,
       )
       if (!isCurrent()) return
-      setRows(res.data)
-      setTotal(res.total)
+      setAllRows(all)
     } catch (err) {
       if (!isCurrent()) return
       // 401 由 http 拦截器统一处理登录态，此处不重复提示
@@ -94,7 +95,19 @@ export default function CourseManageView() {
     } finally {
       if (isCurrent()) setLoading(false)
     }
-  }, [page, keyword, typeFilter, reload.seq, reload.force, t, createdDates, requests])
+  }, [keyword, reload.seq, reload.force, t, createdDates, requests])
+
+  /** 多选类型筛选后的全部结果 */
+  const filteredRows = useMemo(
+    () => (typeFilters.length === 0 ? allRows : allRows.filter((row) => typeFilters.includes(row.course_type))),
+    [allRows, typeFilters],
+  )
+  /** 当前页数据与总数（本地分页，代码要求 12） */
+  const rows = useMemo(
+    () => filteredRows.slice((page - 1) * COURSE_PAGE_SIZE, page * COURSE_PAGE_SIZE),
+    [filteredRows, page],
+  )
+  const total = filteredRows.length
 
   useEffect(() => {
     void load()
@@ -207,18 +220,18 @@ export default function CourseManageView() {
               }}
             />
             <Select
-              value={typeFilter}
-              style={{ width: 140 }}
-              options={[
-                { value: 'all', label: t('course.filterAll') },
-                ...COURSE_TYPE_OPTIONS.map((type) => ({
-                  value: type,
-                  label: t(`course.type_${type}`),
-                })),
-              ]}
-              onChange={(v: TypeFilter) => {
+              mode="multiple"
+              maxTagCount="responsive"
+              value={typeFilters}
+              style={{ minWidth: 160 }}
+              placeholder={t('course.filterAll')}
+              options={COURSE_TYPE_OPTIONS.map((type) => ({
+                value: type,
+                label: t(`course.type_${type}`),
+              }))}
+              onChange={(values: CourseType[]) => {
                 setPage(1)
-                setTypeFilter(v)
+                setTypeFilters(values)
               }}
             />
             <Button

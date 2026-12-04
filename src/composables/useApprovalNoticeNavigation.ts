@@ -1,3 +1,5 @@
+/** 审批类通知的点击导航：解析目标审批并跳转到对应详情页。 */
+
 import { usePortalParams } from '../hooks/usePortalParams'
 import { useNavigate } from 'react-router'
 import { resolveApprovalNoticePath } from '../api/noticeApprovals'

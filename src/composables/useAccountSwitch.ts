@@ -1,3 +1,5 @@
+/** 列表和顶部快捷入口共用切换逻辑，成功后记录历史并保留管理员的返回位置。 */
+
 import { CAMPUS_PATH } from '../config/routes'
 import { useCallback, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
@@ -8,7 +10,6 @@ import { useAuthStore } from '../store/auth'
 import { useAccountSwitchHistory } from '../store/accountSwitchHistory'
 import { useErrorFeedback } from './useErrorFeedback'
 
-/** 列表和顶部快捷入口共用切换逻辑，成功后记录历史并保留管理员的返回位置。 */
 export function useAccountSwitch() {
   const [switchingUid, setSwitchingUid] = useState<number | null>(null)
   const location = useLocation()

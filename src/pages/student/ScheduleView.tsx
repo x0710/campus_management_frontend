@@ -1,205 +1,333 @@
-/** 学生端 - 我的课表页（当前为模拟数据预览）。 */
+/**
+ * 学生端「我的课表」。
+ *
+ * 数据来源：
+ * - GET /api/course-enrollments/mine/timetable       按学期/教学周查询本人已选课程
+ * - GET /api/course-enrollments/mine/timetable.ics   导出本人已选课程的 iCalendar 文件
+ * - GET /api/course-enrollments/mine                 已选课程摘要
+ *
+ * 课表网格的行由后端返回的上课开始分钟数动态生成，不写死具体节次时间，
+ * 以避免学校的作息调整导致课表错位；同一门课按课程 ID 稳定取色。
+ */
+import { DownloadOutlined, ReloadOutlined } from '@ant-design/icons'
+import {
+  App as AntdApp,
+  Button,
+  DatePicker,
+  Empty,
+  Input,
+  Select,
+  Skeleton,
+  Space,
+  Tag,
+  Tooltip,
+} from 'antd'
+import axios from 'axios'
+import type { Dayjs } from 'dayjs'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import { Alert, Select, Space } from 'antd'
-import { useMemo, useState } from 'react'
+import { extractErrorReason } from '../../api/common'
+import {
+  exportMyTimetableIcs,
+  queryMyEnrollments,
+  queryMyTimetable,
+} from '../../api/courseEnrollments'
+import type { TimetableEntry } from '../../api/types/courseOfferings'
+import ErrorState from '../../components/ErrorState'
+import {
+  TIMETABLE_COLORS,
+  TIMETABLE_WEEK_MAX,
+} from '../../config/courseCenter'
 import { useT } from '../../i18n'
-
-/**
- * 学生端：我的课表（周课表网格，11 节次 × 7 天）。
- * 注意：当前为【模拟数据预览页】，后端尚无课表接口。
- * 接口就绪后：把 MOCK_EVENTS 替换为 src/api/ 中的请求（useEffect 拉取），
- * 网格渲染逻辑无需改动。
- */
-
-/** 课程颜色调色板（与 i18n course key 对应）；同一门课一周多次出现颜色一致 */
-const COURSE_COLORS: Record<string, string> = {
-  course_math: '#2f54eb',
-  course_english: '#0fa968',
-  course_physics: '#722ed1',
-  course_pe: '#fa8c16',
-  course_data: '#13c2c2',
-  course_politics: '#d4380d',
-  course_program: '#eb2f96',
-  course_lab: '#faad14',
-  course_situation: '#7cb305',
-  course_listening: '#08979c',
-  course_training: '#f5222d',
-  course_classmeeting: '#8c8c8c',
-  course_music: '#9254de',
-  course_elective: '#c41d7f',
-}
-
-interface MockCourseEvent {
-  /** 星期：0=周一 … 6=周日 */
-  day: number
-  /** 起始节次：0=第 1 节 … 10=第 11 节 */
-  startSlot: number
-  /** 连续占用节数：少部分课 1 节，多数 2 节，部分连上 3 节 */
-  duration: 1 | 2 | 3
-  /** 对应 i18n 文案 schedule.${nameKey}，同时用于取色 */
-  nameKey: string
-  /** 教师姓名（模拟数据使用拼音，无需翻译） */
-  teacher: string
-  room: string
-}
-
-/**
- * 一周课程事件（模拟数据）。
- * 同一门课在不同天是多条事件，颜色按 nameKey 保持一致；
- * 连续多节的课只有一条事件，渲染时纵向合并为一个色块。
- */
-const MOCK_EVENTS: MockCourseEvent[] = [
-  // 周一：高数 1-2、数据结构 3-4、物理实验 6-8（三连）
-  { day: 0, startSlot: 0, duration: 2, nameKey: 'course_math', teacher: 'Wang Fang', room: 'A301' },
-  { day: 0, startSlot: 2, duration: 2, nameKey: 'course_data', teacher: 'Chen Jing', room: 'Lab Bldg 401' },
-  { day: 0, startSlot: 5, duration: 3, nameKey: 'course_lab', teacher: 'Zhao Qiang', room: 'Physics Lab 201' },
-  // 周二：英语 1-2、物理 3-4、形势与政策 5（单节）、程序设计实践 6-7
-  { day: 1, startSlot: 0, duration: 2, nameKey: 'course_english', teacher: 'Li Lei', room: 'B202' },
-  { day: 1, startSlot: 2, duration: 2, nameKey: 'course_physics', teacher: 'Zhao Qiang', room: 'A205' },
-  { day: 1, startSlot: 4, duration: 1, nameKey: 'course_situation', teacher: 'Zhang Min', room: 'C105' },
-  { day: 1, startSlot: 5, duration: 2, nameKey: 'course_program', teacher: 'Liu Yang', room: 'Computer Rm 3' },
-  // 周三：思政 1-2、数据结构 3-4、英语听说 5（单节）、创新创业实训 6-8（三连）
-  { day: 2, startSlot: 0, duration: 2, nameKey: 'course_politics', teacher: 'Zhang Min', room: 'C105' },
-  { day: 2, startSlot: 2, duration: 2, nameKey: 'course_data', teacher: 'Chen Jing', room: 'Lab Bldg 401' },
-  { day: 2, startSlot: 4, duration: 1, nameKey: 'course_listening', teacher: 'Li Lei', room: 'Language Lab 1' },
-  { day: 2, startSlot: 5, duration: 3, nameKey: 'course_training', teacher: 'Liu Yang', room: 'Innovation Base' },
-  // 周四：高数 1-2、物理 3-4、体育 6-7、班会 8（单节）
-  { day: 3, startSlot: 0, duration: 2, nameKey: 'course_math', teacher: 'Wang Fang', room: 'A301' },
-  { day: 3, startSlot: 2, duration: 2, nameKey: 'course_physics', teacher: 'Zhao Qiang', room: 'A205' },
-  { day: 3, startSlot: 5, duration: 2, nameKey: 'course_pe', teacher: 'Guo Tao', room: 'Playground' },
-  { day: 3, startSlot: 7, duration: 1, nameKey: 'course_classmeeting', teacher: 'Class 2301', room: 'A301' },
-  // 周五：英语 1-2、程序设计实践 3-4、音乐鉴赏 6（单节）
-  { day: 4, startSlot: 0, duration: 2, nameKey: 'course_english', teacher: 'Li Lei', room: 'B202' },
-  { day: 4, startSlot: 2, duration: 2, nameKey: 'course_program', teacher: 'Liu Yang', room: 'Computer Rm 3' },
-  { day: 4, startSlot: 5, duration: 1, nameKey: 'course_music', teacher: 'He Xiao', room: 'Arts Bldg 208' },
-  // 周六：通识选修 1-3（三连），其余无课
-  { day: 5, startSlot: 0, duration: 3, nameKey: 'course_elective', teacher: 'Yang Bo', room: 'Auditorium' },
-  // 周日：无课（整列留空）
-]
+import { useSettingsStore } from '../../store/settings'
+import { downloadTextFile } from '../../utils/download'
+import { getCurrentSemester } from '../../utils/semester'
 
 const DAY_COUNT = 7
-const SLOT_COUNT = 11
+const ROW_HEIGHT = 62
+const HEADER_HEIGHT = 40
+
+/** 把从 00:00 起算的分钟数格式化为 HH:mm */
+function formatMinutes(minutes: number): string {
+  const hour = Math.floor(minutes / 60)
+  const minute = minutes % 60
+  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
+}
+
+/** 按课程 ID 取稳定配色 */
+function colorOf(courseId: number): string {
+  return TIMETABLE_COLORS[Math.abs(courseId) % TIMETABLE_COLORS.length]!
+}
 
 /** ScheduleView 组件。
  * @returns 类型：Element
  */
 export default function ScheduleView() {
   const t = useT()
-  const [term, setTerm] = useState('term_1')
-  const [week, setWeek] = useState(3)
+  const locale = useSettingsStore((s) => s.locale)
+  const { message } = AntdApp.useApp()
 
-  // 周一至周日表头
+  const [semesterDraft, setSemesterDraft] = useState(getCurrentSemester())
+  const [semester, setSemester] = useState(getCurrentSemester())
+  // 0 表示整个学期（不按教学周过滤）
+  const [week, setWeek] = useState(1)
+  const [entries, setEntries] = useState<TimetableEntry[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
+  const forceRef = useRef(false)
+  const [courseNames, setCourseNames] = useState<string[]>([])
+  const [termStart, setTermStart] = useState<Dayjs | null>(null)
+  const [exporting, setExporting] = useState(false)
+
+  /** 加载课表 */
+  const load = useCallback(
+    async (bypass = false) => {
+      setLoading(true)
+      setError(null)
+      try {
+        const [timetable, enrollments] = await Promise.all([
+          queryMyTimetable(
+            { semester, ...(week === 0 ? {} : { week }) },
+            bypass,
+          ),
+          queryMyEnrollments(bypass).catch(() => []),
+        ])
+        setEntries(timetable)
+        setCourseNames(
+          enrollments
+            .filter((item) => !item.dropped_at && item.semester === semester)
+            .map((item) => item.course_name),
+        )
+      } catch (err) {
+        if (axios.isAxiosError(err) && err.response?.status === 401) return
+        setEntries([])
+        setError(extractErrorReason(err, t))
+      } finally {
+        setLoading(false)
+      }
+    },
+    [semester, week, t],
+  )
+
+  useEffect(() => {
+    const bypass = forceRef.current
+    forceRef.current = false
+    void load(bypass)
+  }, [load, reloadKey])
+
+  /** 手动刷新：绕过会话缓存 */
+  const refresh = () => {
+    forceRef.current = true
+    setReloadKey((key) => key + 1)
+  }
+
+  /** 切换学期/周次：恢复加载态并由 effect 重新请求 */
+  const applySemester = () => {
+    const next = semesterDraft.trim() || getCurrentSemester()
+    setSemester(next)
+    setWeek(1)
+  }
+
+  /** 导出 iCalendar 文件 */
+  const exportIcs = async () => {
+    if (!termStart) {
+      message.warning(t('schedule.termStartRequired'))
+      return
+    }
+    setExporting(true)
+    try {
+      const content = await exportMyTimetableIcs({
+        semester,
+        term_start: termStart.format('YYYY-MM-DD'),
+      })
+      if (!content.trim()) {
+        message.info(t('schedule.exportEmpty'))
+        return
+      }
+      downloadTextFile(`${semester}.ics`, content, 'text/calendar;charset=utf-8')
+      message.success(t('schedule.exportSuccess'))
+    } catch (err) {
+      if (axios.isAxiosError(err) && err.response?.status === 401) return
+      message.error(extractErrorReason(err, t))
+    } finally {
+      setExporting(false)
+    }
+  }
+
   const days = useMemo(
-    () => Array.from({ length: DAY_COUNT }, (_, i) => t(`schedule.day_${i + 1}`)),
+    () => Array.from({ length: DAY_COUNT }, (_, index) => t(`schedule.day_${index + 1}`)),
     [t],
   )
+
   const weekOptions = useMemo(
-    () =>
-      Array.from({ length: 20 }, (_, i) => ({
-        value: i + 1,
-        label: t('schedule.weekValue', { n: i + 1 }),
+    () => [
+      { value: 0, label: t('schedule.allWeeks') },
+      ...Array.from({ length: TIMETABLE_WEEK_MAX }, (_, index) => ({
+        value: index + 1,
+        label: t('schedule.weekValue', { n: index + 1 }),
       })),
+    ],
     [t],
   )
-  // 背景空格：11 节 × 7 天，负责网格线；课程块作为覆盖层浮在其上
-  const backgroundCells = useMemo(
-    () =>
-      Array.from({ length: SLOT_COUNT * DAY_COUNT }, (_, idx) => ({
-        key: `cell-${idx}`,
-        // grid 行/列从 2 起算（第 1 行/列是表头与节次）
-        row: Math.floor(idx / DAY_COUNT) + 2,
-        column: (idx % DAY_COUNT) + 2,
-      })),
-    [],
+
+  /** 动态行：所有课程开始分钟数去重排序 */
+  const slotMinutes = useMemo(
+    () => [...new Set(entries.map((entry) => entry.start_minute))].sort((a, b) => a - b),
+    [entries],
   )
+
+  /**
+   * 课程块跨行数：从本课开始分钟起，覆盖到结束分钟前的所有时间点。
+   * 最小为 1，避免没有中间时间点时块高度为 0。
+   */
+  const spanOf = (entry: TimetableEntry): number => {
+    const count = slotMinutes.filter(
+      (minute) => minute >= entry.start_minute && minute < entry.end_minute,
+    ).length
+    return Math.max(1, count)
+  }
+
+  const hasEntries = entries.length > 0
 
   return (
-    <section className="panel-card" style={{ width: '100%', maxWidth: 'unset' }}>
-      <header className="panel-card-header">
+    <section className="panel-card schedule-card">
+      <header className="panel-card-header schedule-header">
         <h3 className="panel-card-title">{t('schedule.title')}</h3>
-        <Space wrap>
-          <Select
-            size="small"
-            value={term}
-            onChange={setTerm}
-            style={{ width: 200 }}
-            options={[
-              { value: 'term_1', label: t('grades.term_1') },
-              { value: 'term_2', label: t('grades.term_2') },
-            ]}
+        <Space wrap className="schedule-toolbar">
+          <Input
+            value={semesterDraft}
+            onChange={(event) => setSemesterDraft(event.target.value)}
+            onPressEnter={applySemester}
+            placeholder={t('schedule.semesterPlaceholder')}
+            style={{ width: 170 }}
+            allowClear
           />
+          <Button type="primary" onClick={applySemester}>
+            {t('schedule.applySemester')}
+          </Button>
           <Select
-            size="small"
             value={week}
             onChange={setWeek}
-            style={{ width: 110 }}
+            style={{ width: 120 }}
             options={weekOptions}
           />
+          <DatePicker
+            value={termStart}
+            onChange={setTermStart}
+            placeholder={t('schedule.termStart')}
+            style={{ width: 160 }}
+          />
+          <Tooltip title={t('schedule.exportHint')}>
+            <Button icon={<DownloadOutlined />} loading={exporting} onClick={() => void exportIcs()}>
+              {t('schedule.exportIcs')}
+            </Button>
+          </Tooltip>
+          <Button icon={<ReloadOutlined />} onClick={refresh} loading={loading}>
+            {t('common.refresh')}
+          </Button>
         </Space>
       </header>
       <div className="panel-card-body">
-        <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-          <Alert type="warning" showIcon title={t('common.mockHint')} />
-
-          <div className="schedule-grid-wrap">
-            <div className="schedule-grid">
-              {/* ===== 背景层：角格、星期表头、节次、空格 ===== */}
-              <div className="schedule-grid-corner" style={{ gridColumn: 1, gridRow: 1 }}>
-                {t('schedule.week')}
+        {error ? (
+          <ErrorState
+            message={error}
+            onRetry={() => {
+              forceRef.current = true
+              setReloadKey((key) => key + 1)
+            }}
+          />
+        ) : loading ? (
+          <Skeleton active paragraph={{ rows: 8 }} />
+        ) : !hasEntries ? (
+          <Empty
+            image={Empty.PRESENTED_IMAGE_SIMPLE}
+            description={t('schedule.empty')}
+          />
+        ) : (
+          <Space orientation="vertical" size={14} style={{ width: '100%' }}>
+            <div className="schedule-summary">
+              <span>{t('schedule.selectedCourses', { count: courseNames.length })}</span>
+              <div className="schedule-summary-tags">
+                {courseNames.slice(0, 12).map((name) => (
+                  <Tag key={name}>{name}</Tag>
+                ))}
               </div>
-              {days.map((day, dayIdx) => (
-                <div
-                  key={day}
-                  className="schedule-grid-head"
-                  style={{ gridColumn: dayIdx + 2, gridRow: 1 }}
-                >
-                  {day}
-                </div>
-              ))}
-              {Array.from({ length: SLOT_COUNT }, (_, slotIdx) => (
-                <div
-                  key={`slot-${slotIdx}`}
-                  className="schedule-grid-slot"
-                  style={{ gridColumn: 1, gridRow: slotIdx + 2 }}
-                >
-                  {t('schedule.slotValue', { n: slotIdx + 1 })}
-                </div>
-              ))}
-              {backgroundCells.map((cell) => (
-                <div
-                  key={cell.key}
-                  className="schedule-cell"
-                  style={{ gridColumn: cell.column, gridRow: cell.row }}
-                />
-              ))}
-
-              {/* ===== 课程层：连续多节的事件用一个块纵向贯通，信息只显示一次 ===== */}
-              {MOCK_EVENTS.map((ev) => {
-                const color = COURSE_COLORS[ev.nameKey]
-                return (
-                  <div
-                    key={`${ev.day}-${ev.startSlot}-${ev.nameKey}`}
-                    className="schedule-course"
-                    style={{
-                      gridColumn: ev.day + 2,
-                      gridRow: `${ev.startSlot + 2} / span ${ev.duration}`,
-                      borderColor: color,
-                      background: `${color}1A`,
-                      color,
-                    }}
-                  >
-                    <div className="schedule-course-name">{t(`schedule.${ev.nameKey}`)}</div>
-                    {/* 单节块空间有限，只显示教室；两节及以上显示教师+教室 */}
-                    {ev.duration > 1 && (
-                      <div className="schedule-course-meta">{ev.teacher}</div>
-                    )}
-                    <div className="schedule-course-meta">{ev.room}</div>
-                  </div>
-                )
-              })}
             </div>
-          </div>
-        </Space>
+            <div className="schedule-grid-wrap">
+              <div
+                className="schedule-grid"
+                style={{
+                  gridTemplateRows: `${HEADER_HEIGHT}px repeat(${slotMinutes.length}, ${ROW_HEIGHT}px)`,
+                }}
+              >
+                <div className="schedule-grid-corner" style={{ gridColumn: 1, gridRow: 1 }}>
+                  {t('schedule.week')}
+                </div>
+                {days.map((day, dayIndex) => (
+                  <div
+                    key={day}
+                    className="schedule-grid-head"
+                    style={{ gridColumn: dayIndex + 2, gridRow: 1 }}
+                  >
+                    {day}
+                  </div>
+                ))}
+                {slotMinutes.map((minute, slotIndex) => (
+                  <div
+                    key={`slot-${minute}`}
+                    className="schedule-grid-slot"
+                    style={{ gridColumn: 1, gridRow: slotIndex + 2 }}
+                  >
+                    {formatMinutes(minute)}
+                  </div>
+                ))}
+                {slotMinutes.map((minute, slotIndex) =>
+                  Array.from({ length: DAY_COUNT }, (_, dayIndex) => (
+                    <div
+                      key={`cell-${minute}-${dayIndex}`}
+                      className="schedule-cell"
+                      style={{ gridColumn: dayIndex + 2, gridRow: slotIndex + 2 }}
+                    />
+                  )),
+                )}
+                {entries.map((entry) => {
+                  const row = slotMinutes.indexOf(entry.start_minute) + 2
+                  const color = colorOf(entry.course_id)
+                  return (
+                    <div
+                      key={`${entry.session_id}-${entry.weekday}-${entry.start_minute}`}
+                      className="schedule-course"
+                      style={{
+                        gridColumn: entry.weekday + 1,
+                        gridRow: `${row} / span ${spanOf(entry)}`,
+                        borderColor: color,
+                        background: `${color}1A`,
+                        color,
+                      }}
+                      title={`${entry.course_name} ${formatMinutes(entry.start_minute)}-${formatMinutes(entry.end_minute)} ${entry.location}`}
+                    >
+                      <div className="schedule-course-name">{entry.course_name}</div>
+                      <div className="schedule-course-meta">
+                        {formatMinutes(entry.start_minute)}-{formatMinutes(entry.end_minute)}
+                      </div>
+                      {entry.teacher_name && (
+                        <div className="schedule-course-meta">{entry.teacher_name}</div>
+                      )}
+                      <div className="schedule-course-meta">{entry.location}</div>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+            <span className="schedule-updated-at">
+              {t('schedule.semesterLabel', { semester })}
+              {week > 0 ? ` · ${t('schedule.weekValue', { n: week })}` : ''}
+              {' · '}
+              {t('schedule.localeLabel', { locale: locale === 'zh' ? '中文' : 'EN' })}
+            </span>
+          </Space>
+        )}
       </div>
     </section>
   )

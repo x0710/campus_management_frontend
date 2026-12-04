@@ -1,0 +1,74 @@
+/**
+ * 资料端「学生信息 / 日常记录」页样式。
+ *
+ * 职责：仅补充本页特有的工具条、行内操作与弹窗布局；
+ * 页面骨架沿用全局 .data-page-view / .panel-card / .fill-tabs / .data-scroll，
+ * 颜色全部取 :root 主题变量，夜间模式（:root[data-theme='dark']）自动适配。
+ */
+
+/* 工具条：筛选控件较多，允许换行并保持间距一致 */
+.student-records-toolbar {
+  flex-wrap: wrap;
+}
+
+.student-records-toolbar .admin-search {
+  width: 280px;
+}
+
+.student-records-status-select {
+  width: 150px;
+}
+
+.student-records-nature-select {
+  width: 150px;
+}
+
+/* 记录表格行内操作：按钮横向排列，不换行 */
+.student-records-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+/* 记录详情正文标题：与上方 Descriptions 留出呼吸空间 */
+.student-records-detail-label {
+  margin: 16px 0 8px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* 记录详情的正文块：保留换行，长文本内部滚动 */
+.student-records-content {
+  margin: 0;
+  padding: 12px 14px;
+  max-height: 320px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--page-bg);
+  color: var(--ink);
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* 详情/编辑弹窗底部按钮组：右对齐 */
+.student-records-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* 夜间模式：正文块改用写作区深色底，避免与卡片底色对比过强 */
+:root[data-theme='dark'] .student-records-content {
+  background: var(--editor-bg);
+  border-color: var(--editor-line);
+}
+
+/* 窄屏：搜索框占满一行，筛选控件保持可点 */
+@media (max-width: 768px) {
+  .student-records-toolbar .admin-search {
+    width: 100%;
+  }
+}

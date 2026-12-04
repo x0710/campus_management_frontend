@@ -1,0 +1,132 @@
+/**
+ * 老师端「课堂考勤」样式。
+ * 只作用于 attendance-* 类名：筛选工具条、点名册统计条、批量操作条与表格。
+ * 颜色统一使用 index.css 中的主题变量（--ink / --line / --page-bg / --card-bg），
+ * 夜间模式通过变量自动适配，无需重复声明暗色规则。
+ */
+
+/* 页头筛选工具条：学期 / 教学周 / 授课时段 / 发起点名 / 刷新 */
+.attendance-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-width: 0;
+}
+
+.attendance-session-select {
+  min-width: 240px;
+}
+
+/* 点名册统计条：左侧发起时间与总人数，右侧五种状态人数 */
+.attendance-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--page-bg);
+}
+
+.attendance-summary-meta,
+.attendance-counts,
+.attendance-count {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.attendance-summary-meta {
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.attendance-summary-meta strong {
+  font-size: 14px;
+}
+
+.attendance-counts {
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+.attendance-counts-label {
+  color: var(--ink-secondary);
+  font-size: 12px;
+}
+
+.attendance-count-value {
+  min-width: 1.5em;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* 批量操作条：左侧未保存计数，右侧批量标记 / 撤销 / 保存 */
+.attendance-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.attendance-actions-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.attendance-dirty-hint {
+  color: var(--ink-secondary);
+  font-size: 12px;
+}
+
+/* 已修改但未保存的行：淡品牌色底，夜间同样基于主题变量自动适配 */
+.attendance-row-dirty > td {
+  background: color-mix(in srgb, var(--brand-light) 10%, var(--card-bg));
+}
+
+:root[data-theme='dark'] .attendance-row-dirty > td {
+  background: color-mix(in srgb, var(--brand-light) 16%, var(--card-bg));
+}
+
+.attendance-loading {
+  display: grid;
+  place-items: center;
+  min-height: 220px;
+}
+
+.attendance-empty {
+  display: grid;
+  place-items: center;
+  min-height: 220px;
+}
+
+@media (max-width: 900px) {
+  .attendance-toolbar {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .attendance-toolbar .ant-input-affix-wrapper,
+  .attendance-toolbar .ant-select,
+  .attendance-toolbar .ant-btn {
+    flex: 1 1 140px;
+  }
+
+  .attendance-session-select {
+    min-width: 100%;
+  }
+
+  .attendance-summary,
+  .attendance-actions {
+    align-items: flex-start;
+  }
+}

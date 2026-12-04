@@ -1,5 +1,3 @@
-import { getPortalPath } from '../../config/routes'
-import { usePortalParams } from '../../hooks/usePortalParams'
 /**
  * 党委学院端：工作台（学院先锋指数总览 / 组织概览 / 待办事项）。
  *
@@ -24,6 +22,9 @@ import { usePortalParams } from '../../hooks/usePortalParams'
  * 组织概览中双击行 / 「查看详细」→ 跳转「学院支部管理」（academy_m5）查看该支部成员。
  *
  */
+
+import { getPortalPath } from '../../config/routes'
+import { usePortalParams } from '../../hooks/usePortalParams'
 import axios from 'axios'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'

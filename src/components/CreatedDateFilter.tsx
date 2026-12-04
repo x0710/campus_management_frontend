@@ -1,10 +1,11 @@
+/** 创建日期（UTC）筛选组件：支持只填起日或止日，清空时移除查询参数。 */
+
 import { DatePicker, Space, Typography } from 'antd'
 import dayjs from 'dayjs'
 import type { CreatedDateQuery } from '../api/types/common'
 import { useT } from '../i18n'
 import { toCreatedDateQuery } from '../utils/dateQuery'
 
-/** 服务端创建日期筛选，明确 UTC 语义；清空时移除参数，允许只填起日或止日。 */
 export default function CreatedDateFilter({ value, onChange, label }: {
   value: CreatedDateQuery
   onChange: (value: CreatedDateQuery) => void

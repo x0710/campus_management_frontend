@@ -1,9 +1,12 @@
+/** 统一导入载荷：把解析后的成员行转换为后端批量导入的逐项请求体。 */
+
 import type { ImportRoleMode, PartyProfileImportItem } from '../../api/partyProfileImports'
 import type { ParsedMember } from '../bulkMemberCheck'
 import { toProfileExtrasRequest, toUserUpdateRequest } from './payloads'
+import { normalizeGender } from '../gender'
 
 export function toImportItem(member: ParsedMember, roleMode: ImportRoleMode = 'merge'): PartyProfileImportItem {
-  const gender = member.gender === '男' ? 'male' : member.gender === '女' ? 'female' : undefined
+  const gender = normalizeGender(member.gender)
   return {
     user_id: member.uid,
     user: { uid: member.uid, username: member.username, name: member.name || undefined, gender },

@@ -1,3 +1,5 @@
+/** CAS 前端回调接口：用 ticket / state 换取登录态，票据与 token 不入会话缓存。 */
+
 import { http } from './http'
 import type { LoginResponse } from './types/auth'
 import { readLoginResponse } from '../utils/loginSession'
@@ -6,7 +8,6 @@ export class InvalidCasCallbackError extends Error {
   constructor() { super('Invalid CAS callback parameters') }
 }
 
-/** 只合并在途请求；一次性票据和返回的 token 不进入会话接口缓存。 */
 const pending = new Map<string, Promise<LoginResponse>>()
 
 export function exchangeCasTicket(search: string): Promise<LoginResponse> {

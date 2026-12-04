@@ -6,7 +6,10 @@
  * 本文件集中维护主页相关的模块 key、路由片段、分页与分类展示常量，
  * 供页面、路由与状态存储复用，避免散落魔法字符串。
  */
-import type { HappywallPostCategory } from '../api/types/happywall'
+import type {
+  HappywallPostCategory,
+  HappywallReactionKind,
+} from '../api/types/happywall'
 
 /** 学生端主页模块 key（与 i18n 的 portal.student_home 对应，固定为菜单第一项） */
 export const STUDENT_HOME_MODULE_KEY = 'student_home'
@@ -56,6 +59,39 @@ export const HAPPYWALL_POST_CATEGORIES: HappywallPostCategory[] = [
   'lost_found',
   'sentence',
 ]
+
+/** 普通帖子正文最大字数（后端限制 1 至 2000 字） */
+export const HAPPYWALL_POST_CONTENT_MAX = 2000
+
+/** 「一句话」分类正文最大字数（后端限制最多 100 字） */
+export const HAPPYWALL_SENTENCE_CONTENT_MAX = 100
+
+/** 每日话题回答最大字数（后端限制 1 至 100 字） */
+export const HAPPYWALL_DAILY_ANSWER_MAX = 100
+
+/** 帖子评论最大字数（后端限制 1 至 500 字） */
+export const HAPPYWALL_COMMENT_MAX = 500
+
+/** 校园墙昵称最大字数（后端限制 1 至 24 字） */
+export const HAPPYWALL_NICKNAME_MAX = 24
+
+/** 情绪回应类型顺序：与帖子详情页的回应按钮顺序一致 */
+export const HAPPYWALL_REACTIONS: HappywallReactionKind[] = [
+  'hug',
+  'understand',
+  'cheer',
+  'same',
+]
+
+/** 学生端校园墙写操作所需权限码（代码要求 34：按权限决定按钮是否展示） */
+export const HAPPYWALL_PERMISSIONS = {
+  createPost: 'happywall.post.create',
+  createComment: 'happywall.comment.create',
+  setReaction: 'happywall.reaction.set',
+  createDailyAnswer: 'happywall.daily_answer.create',
+  /** 修改本人校园墙昵称 */
+  updateNickname: 'happywall.profile.update',
+} as const
 
 /** 各帖子分类的 antd Tag 颜色 */
 export const HAPPYWALL_CATEGORY_COLORS: Record<HappywallPostCategory, string> = {

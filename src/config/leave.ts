@@ -11,7 +11,7 @@ import type { ApprovalStepStatus } from '../api/types/approvals'
 /** 请假类型 → Tag 配色（夜间模式下 antd Tag 自动适配） */
 export const LEAVE_TYPE_COLOR: Record<LeaveType, string> = {
   personal: 'blue',
-  sick: 'red',
+  sick: 'orange',
   public: 'green',
   other: 'default',
 }
@@ -25,7 +25,7 @@ export const LEAVE_STATUS_COLOR: Record<ApprovalStepStatus, string> = {
   pending: 'processing',
   approved: 'green',
   rejected: 'red',
-  skipped: 'default',
+  skipped: 'orange',
 }
 
 /** i18n key 后缀：t(`leaveDetail.type_${type}`) */

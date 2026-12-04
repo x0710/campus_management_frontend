@@ -1,3 +1,5 @@
+/** 通知跳转：把审批类站内通知解析为对应的审批详情路由（代码要求 1）。 */
+
 import { getPortalPath } from '../config/routes'
 import { queryPartyScores } from './partyScores'
 import type { Notice } from './types/notices'

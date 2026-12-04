@@ -1,3 +1,5 @@
+/** 站点路由常量：门户路径、基础路径派生与旧地址迁移规则。 */
+
 import type { PortalKey } from './portals'
 import { appPath, APP_BASE } from './appBase'
 import { adminBaseOf } from './deployment'
@@ -6,7 +8,6 @@ import { PROJECT } from '../projects'
 export const CAMPUS_PATH = appPath()
 export const LOGIN_PATH = appPath('login')
 
-/** 门户内部标识不随 URL 层级改变，权限、模块和视图状态继续使用同一标识。 */
 export const PORTAL_PATHS: Record<PortalKey, string> = {
   party: appPath('member'),
   branch: appPath('branch'),

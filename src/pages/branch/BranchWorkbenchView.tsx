@@ -1,5 +1,3 @@
-import { getPortalPath } from '../../config/routes'
-import { usePortalParams } from '../../hooks/usePortalParams'
 /**
  * 支部端：工作台（本支部概况 / 等级分布 / 待办事项）。
  *
@@ -21,6 +19,9 @@ import { usePortalParams } from '../../hooks/usePortalParams'
  *
  * 卡片跳转：待审核申报 → 审核管理（branch_m3）；支部总人数只做展示，不可点击。
  */
+
+import { getPortalPath } from '../../config/routes'
+import { usePortalParams } from '../../hooks/usePortalParams'
 import axios from 'axios'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'

@@ -1,3 +1,5 @@
+/** 模拟导入预览横幅：提示当前处于只读预览，并提供退出预览入口。 */
+
 import { getPortalPath } from '../config/routes'
 import { usePortalParams } from '../hooks/usePortalParams'
 import { Alert, Button, Modal, Space, Table } from 'antd'

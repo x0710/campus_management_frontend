@@ -1,7 +1,3 @@
-import { useRequestSequence } from '../../composables/useRequestSequence'
-import CreatedDateFilter from '../../components/CreatedDateFilter'
-import type { CreatedDateQuery } from '../../api/types/common'
-import { isEntryActionTarget } from '../../utils/entryInteraction'
 /**
  * 请假审批待办（GET /api/approvals + PUT /api/approvals）。
  * 教师端「请假审批」与支部端 / 学院端 / 学校端的「审批管理」共用本组件。
@@ -11,6 +7,11 @@ import { isEntryActionTarget } from '../../utils/entryInteraction'
  *   2. 双击行打开请假详情弹窗后，弹窗底部同样提供同意 / 驳回（仅等待中/待审批的步骤可用）。
  * 提交意见后通过 invalidate('GET /leaves') 失效缓存并刷新列表。
  */
+
+import { useRequestSequence } from '../../composables/useRequestSequence'
+import CreatedDateFilter from '../../components/CreatedDateFilter'
+import type { CreatedDateQuery } from '../../api/types/common'
+import { isEntryActionTarget } from '../../utils/entryInteraction'
 import { ReloadOutlined } from '@ant-design/icons'
 import {
   App as AntdApp,
@@ -41,14 +42,7 @@ import { useSettingsStore } from '../../store/settings'
 import { formatDateTime } from '../../utils/datetime'
 import { DEFAULT_TABLE_PAGE_SIZE } from '../../config/table'
 import { formatPaginationTotal } from '../../utils/pagination'
-
-const STATUS_COLOR: Record<ApprovalStepStatus, string> = {
-  waiting: 'default',
-  pending: 'processing',
-  approved: 'green',
-  rejected: 'red',
-  skipped: 'orange',
-}
+import { LEAVE_STATUS_COLOR } from '../../config/leave'
 
 /** 审批步骤是否可操作（等待中/待审批才允许同意或驳回） */
 function isActionable(status: ApprovalStepStatus): boolean {
@@ -179,7 +173,7 @@ export default function LeaveApprovalView() {
         key: 'status',
         width: 92,
         render: (s: ApprovalStepStatus) => (
-          <Tag color={STATUS_COLOR[s]}>{t(`approval.status_${s}`)}</Tag>
+          <Tag color={LEAVE_STATUS_COLOR[s]}>{t(`approval.status_${s}`)}</Tag>
         ),
       },
       {
@@ -330,6 +324,7 @@ export default function LeaveApprovalView() {
       <LeaveDetailModal
         open={detailRow !== null}
         leaveId={detailRow?.instance_id ?? null}
+        byApproval
         onClose={() => setDetailRow(null)}
         // 可在详情弹窗内直接审批：同意/驳回后关闭详情弹窗，弹出填写意见的确认弹窗
         footerExtra={

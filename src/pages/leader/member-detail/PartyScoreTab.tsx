@@ -1,7 +1,8 @@
+/** 成员详情 - 党员积分页签：积分明细、汇总与扣分。 */
+
 import { isApiUrl, resolveApiUrl } from '../../../config/api'
 import CreatedDateFilter from '../../../components/CreatedDateFilter'
 import type { CreatedDateQuery } from '../../../api/types/common'
-/** 成员详情 - 党员积分页签：积分明细、汇总与扣分。 */
 
 import { isEntryActionTarget } from '../../../utils/entryInteraction'
 import { useRequestSequence } from '../../../composables/useRequestSequence'

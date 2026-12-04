@@ -4,18 +4,34 @@
  * 主页只展示当天话题摘要，点击「查看话题」后进入本页查看完整话题与全部回答。
  * 数据来源：
  * - GET /api/happywall/daily-topics/today 今日话题；
- * - GET /api/happywall/daily-topics/{id}/answers 话题回答（分页）。
+ * - GET /api/happywall/daily-topics/{id}/answers 话题回答（分页）；
+ * - POST /api/happywall/daily-topics/{id}/answers 发表回答（需 happywall.daily_answer.create，每人每题仅一条）。
  *
  * 页面标题与刷新按钮固定，回答列表在卡片体内滚动；接口失败时展示含状态码的错误提示并可重试。
  */
-import { ArrowLeftOutlined, MessageOutlined, ReloadOutlined } from '@ant-design/icons'
-import { Button, Empty, Pagination, Skeleton, Tag } from 'antd'
+import {
+  ArrowLeftOutlined,
+  MessageOutlined,
+  ReloadOutlined,
+  SendOutlined,
+} from '@ant-design/icons'
+import {
+  App as AntdApp,
+  Button,
+  Checkbox,
+  Empty,
+  Input,
+  Pagination,
+  Skeleton,
+  Tag,
+} from 'antd'
 import axios from 'axios'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 
 import { extractErrorReason } from '../../api/common'
 import {
+  createHappywallDailyAnswer,
   getHappywallTodayDailyTopic,
   queryHappywallDailyAnswers,
 } from '../../api/happywall'
@@ -25,14 +41,21 @@ import type {
 } from '../../api/types/happywall'
 import { getPortalPath } from '../../config/routes'
 import {
+  HAPPYWALL_DAILY_ANSWER_MAX,
+  HAPPYWALL_NICKNAME_MAX,
+  HAPPYWALL_PERMISSIONS,
   STUDENT_DAILY_ANSWER_PAGE_SIZE,
   STUDENT_HOME_MODULE_KEY,
 } from '../../config/studentHome'
+import { useErrorFeedback } from '../../composables/useErrorFeedback'
+import { useHappywallNickname } from '../../composables/useHappywallNickname'
+import { useUserPermissions } from '../../composables/useUserPermissions'
 import { usePortalParams } from '../../hooks/usePortalParams'
 import { useT } from '../../i18n'
 import { formatDateTime } from '../../utils/datetime'
 import { useSettingsStore } from '../../store/settings'
 import ErrorState from '../../components/ErrorState'
+import HappywallNicknameButton from '../../components/HappywallNicknameButton'
 
 /** StudentDailyTopicView 组件。
  * @returns 类型：Element
@@ -56,6 +79,19 @@ export default function StudentDailyTopicView() {
   // 手动刷新时绕过会话缓存，确保看到最新回答
   const [reloadKey, setReloadKey] = useState(0)
   const forceAnswersRef = useRef(false)
+
+  const { message } = AntdApp.useApp()
+  const reportError = useErrorFeedback()
+  const { can } = useUserPermissions()
+  // 未设置校园墙昵称时，后端要求提交昵称
+  const { requiresNickname } = useHappywallNickname()
+  const canAnswer = can(HAPPYWALL_PERMISSIONS.createDailyAnswer)
+
+  // 回答表单：默认匿名（后端 anonymous 默认 true）
+  const [answerDraft, setAnswerDraft] = useState('')
+  const [answerNickname, setAnswerNickname] = useState('')
+  const [answerAnonymous, setAnswerAnonymous] = useState(true)
+  const [answerSubmitting, setAnswerSubmitting] = useState(false)
 
   /** 加载今日话题；force=true 时绕过会话缓存 */
   const loadTopic = useCallback(
@@ -93,8 +129,8 @@ export default function StudentDailyTopicView() {
     )
       .then((result) => {
         if (cancelled) return
-        setAnswers(result.data)
-        setAnswerTotal(result.total)
+        setAnswers(result.data ?? [])
+        setAnswerTotal(result.total ?? 0)
       })
       .catch((err: unknown) => {
         if (cancelled || (axios.isAxiosError(err) && err.response?.status === 401)) return
@@ -116,6 +152,42 @@ export default function StudentDailyTopicView() {
     void loadTopic(true)
   }
 
+  /**
+   * 提交今日话题回答：成功后重新拉取话题（刷新 has_answered）与回答列表。
+   * 每人每题仅可回答一次，因此已有回答时不展示输入框。
+   */
+  const submitAnswer = async () => {
+    if (!topic || answerSubmitting) return
+    const content = answerDraft.trim()
+    const nickname = answerNickname.trim()
+    if (!content) {
+      message.warning(t('studentHome.dailyAnswerRequired'))
+      return
+    }
+    if (requiresNickname && !nickname) {
+      message.warning(t('studentHome.nicknameRequired'))
+      return
+    }
+    setAnswerSubmitting(true)
+    try {
+      await createHappywallDailyAnswer(topic.id, {
+        content,
+        anonymous: answerAnonymous,
+        ...(nickname ? { nickname } : {}),
+      })
+      message.success(t('studentHome.dailyAnswerSuccess'))
+      setAnswerDraft('')
+      // 强制刷新回答列表，并重新拉取话题以更新 has_answered / 回答数
+      forceAnswersRef.current = true
+      setPage(1)
+      await loadTopic(true)
+    } catch (err) {
+      reportError(err)
+    } finally {
+      setAnswerSubmitting(false)
+    }
+  }
+
   /** 返回学生端主页 */
   const backHome = () => {
     navigate(`${basePath}/${STUDENT_HOME_MODULE_KEY}`)
@@ -133,6 +205,7 @@ export default function StudentDailyTopicView() {
             <Button icon={<ArrowLeftOutlined />} onClick={backHome}>
               {t('studentHome.backHome')}
             </Button>
+            <HappywallNicknameButton />
             <Button
               icon={<ReloadOutlined />}
               onClick={refresh}
@@ -173,6 +246,50 @@ export default function StudentDailyTopicView() {
                 </div>
                 <p className="student-topic-content">{topic.content}</p>
               </div>
+
+              {/* 回答输入：每人每题仅可回答一次，已参与时展示提示 */}
+              {topic.has_answered ? (
+                <div className="student-topic-answered-hint">
+                  {t('studentHome.dailyAnsweredHint')}
+                </div>
+              ) : canAnswer ? (
+                <div className="student-topic-composer">
+                  {requiresNickname && (
+                    <Input
+                      value={answerNickname}
+                      onChange={(event) => setAnswerNickname(event.target.value)}
+                      maxLength={HAPPYWALL_NICKNAME_MAX}
+                      placeholder={t('studentHome.nicknamePlaceholder')}
+                      aria-label={t('studentHome.nicknameLabel')}
+                    />
+                  )}
+                  <Input.TextArea
+                    value={answerDraft}
+                    onChange={(event) => setAnswerDraft(event.target.value)}
+                    maxLength={HAPPYWALL_DAILY_ANSWER_MAX}
+                    showCount
+                    rows={3}
+                    placeholder={t('studentHome.dailyAnswerPlaceholder')}
+                  />
+                  <div className="student-composer-foot">
+                    <Checkbox
+                      checked={answerAnonymous}
+                      onChange={(event) => setAnswerAnonymous(event.target.checked)}
+                    >
+                      {t('studentHome.anonymousAnswer')}
+                    </Checkbox>
+                    <Button
+                      type="primary"
+                      icon={<SendOutlined />}
+                      loading={answerSubmitting}
+                      disabled={!answerDraft.trim()}
+                      onClick={() => void submitAnswer()}
+                    >
+                      {t('studentHome.dailyAnswerSubmit')}
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
 
               <div className="student-topic-answers">
                 <h4 className="student-topic-answers-title">

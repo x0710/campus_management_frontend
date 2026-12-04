@@ -1,3 +1,5 @@
+/** 党员档案 / 成员批量导入接口：统一载荷一次写入账号、档案与组织任职。 */
+
 import { http } from './http'
 import { invalidate } from './cache'
 import { BATCH_REQUEST_TIMEOUT_MS } from '../config/http'

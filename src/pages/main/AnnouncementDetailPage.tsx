@@ -1,5 +1,3 @@
-import { getPortalPath, CAMPUS_PATH } from '../../config/routes'
-import { usePortalParams } from '../../hooks/usePortalParams'
 /** 公告详情页：从列表双击整行跳转过来，单独请求全文并按 Markdown 渲染。
  *  本页作为 PortalWorkspace 布局的子路由渲染，沿用父布局提供的顶栏 + 左侧菜单，
  *  故此处只输出内容区，不再单独渲染 PortalHeader / workspace-body 等壳元素。
@@ -10,6 +8,9 @@ import { usePortalParams } from '../../hooks/usePortalParams'
  *  - 公告状态后端可能返回非枚举值，安全降级到 status_unknown；
  *  - 发布人与发布时间之间保留视觉间距。
  */
+
+import { getPortalPath, CAMPUS_PATH } from '../../config/routes'
+import { usePortalParams } from '../../hooks/usePortalParams'
 import { ArrowLeftOutlined } from '@ant-design/icons'
 import { Button, Skeleton, Space, Tag, Typography } from 'antd'
 import axios from 'axios'

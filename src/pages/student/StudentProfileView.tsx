@@ -68,6 +68,8 @@ export default function StudentProfileView() {
   // 错误文案：extractErrorReason 生成的「状态码 + 中文原因」完整提示
   const [error, setError] = useState<string | null>(null)
   const [editOpen, setEditOpen] = useState(false)
+  // 当前 Tab：仅「个人信息」展示编辑资料入口（其它 Tab 不展示）
+  const [activeTab, setActiveTab] = useState('basic')
   // 登录账户名：来自 /credentials/me，随用户详情一起刷新
   const [accountName, setAccountName] = useState('')
 
@@ -147,14 +149,6 @@ export default function StudentProfileView() {
     <section className="panel-card" style={{width:'100%',maxWidth:'unset'}}>
       <header className="panel-card-header">
         <h3 className="panel-card-title">{t('portal.student_m5')}</h3>
-        <Button
-          type="primary"
-          icon={<EditOutlined />}
-          disabled={!user}
-          onClick={() => setEditOpen(true)}
-        >
-          {t('profile.edit')}
-        </Button>
       </header>
       <div className="panel-card-body">
         {loading ? (
@@ -163,6 +157,21 @@ export default function StudentProfileView() {
           <ErrorState message={error} />
         ) : user ? (
           <Tabs
+            activeKey={activeTab}
+            onChange={setActiveTab}
+            // 编辑资料仅属于「个人信息」，入口放在该 Tab 栏右侧，切换 Tab 后隐藏
+            tabBarExtraContent={
+              activeTab === 'basic' ? (
+                <Button
+                  type="primary"
+                  icon={<EditOutlined />}
+                  disabled={!user}
+                  onClick={() => setEditOpen(true)}
+                >
+                  {t('profile.edit')}
+                </Button>
+              ) : null
+            }
             items={[
               {
                 key: 'basic',

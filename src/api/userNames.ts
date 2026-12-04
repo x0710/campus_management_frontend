@@ -1,8 +1,9 @@
+/** 用户姓名批量查询接口：按 UID 分批查询，缺名时保留空值。 */
+
 import axios, { CanceledError } from 'axios'
 import { queryUsers } from './users'
 import { USER_NAME_BATCH_SIZE } from '../config/userNames'
 
-/** 批量查询姓名；列表漏项或姓名为空时保留空值。仅查询传入的用户 ID。 */
 export async function resolveUserNames(
   ids: readonly number[],
   isCurrent: () => boolean = () => true,

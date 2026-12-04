@@ -1,5 +1,3 @@
-import { getPortalPath } from '../../config/routes'
-import { usePortalParams } from '../../hooks/usePortalParams'
 /**
  * 老师端：工作台（当前班级概况 + 班级切换 + 待办审批）。
  *
@@ -14,6 +12,9 @@ import { usePortalParams } from '../../hooks/usePortalParams'
  *   - 下方待办事项列出等待中 / 待审批的审批步骤（默认只展示最近若干条），
  *     点击「去处理」跳到老师端「请假审批」模块处理。
  */
+
+import { getPortalPath } from '../../config/routes'
+import { usePortalParams } from '../../hooks/usePortalParams'
 import { ReloadOutlined } from '@ant-design/icons'
 import { Alert, Button, Col, Row, Select, Statistic, Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
@@ -33,6 +34,7 @@ import { useErrorFeedback } from '../../composables/useErrorFeedback'
 import { useT } from '../../i18n'
 import { useSettingsStore } from '../../store/settings'
 import { formatDateTime } from '../../utils/datetime'
+import { LEAVE_STATUS_COLOR } from '../../config/leave'
 
 /** 待办审批一次拉取的条数（后端单页上限 100，用于统计待办总数） */
 const WORKBENCH_TODO_FETCH_SIZE = 100
@@ -44,15 +46,6 @@ const WORKBENCH_TODO_DISPLAY_LIMIT = 5
 interface TeacherClass {
   id: number
   name: string
-}
-
-/** 审批步骤状态 → Tag 配色（与请假审批页保持一致） */
-const STATUS_COLOR: Record<ApprovalStepStatus, string> = {
-  waiting: 'default',
-  pending: 'processing',
-  approved: 'green',
-  rejected: 'red',
-  skipped: 'orange',
 }
 
 /** 审批步骤是否仍待处理（等待中 / 待审批） */
@@ -202,7 +195,7 @@ export default function TeacherWorkbenchView() {
         key: 'status',
         width: 100,
         render: (status: ApprovalStepStatus) => (
-          <Tag color={STATUS_COLOR[status]}>{t(`approval.status_${status}`)}</Tag>
+          <Tag color={LEAVE_STATUS_COLOR[status]}>{t(`approval.status_${status}`)}</Tag>
         ),
       },
       {

@@ -1,10 +1,11 @@
+/** 审批人选择组件：按工号 / 姓名搜索，返回接口要求的 uid 字符串。 */
+
 import { Alert, Button, Select, Space, Spin } from 'antd'
 import { useEffect, useRef, useState } from 'react'
 import { extractErrorReason } from '../api/common'
 import { queryUsers } from '../api/users'
 import { useT } from '../i18n'
 
-/** 指定审批人使用用户工号（uid），提交接口要求的字符串。 */
 export default function ApproverSelect({ id, value, onChange }: {
   /** Form.Item 注入的字段 id，需透传给 Select，否则 label 的 for 会指向不存在的元素 */
   id?: string

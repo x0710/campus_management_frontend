@@ -1,6 +1,3 @@
-import ThemeMenu from '../components/ThemeMenu'
-import { CAMPUS_PATH } from '../config/routes'
-import { BRANDING, appNameOf } from '../config/branding'
 /**
  * 登录页：
  * 提供用户名密码登录、记住用户名、语言切换和主题切换。
@@ -10,6 +7,10 @@ import { BRANDING, appNameOf } from '../config/branding'
  * 由其他页面（如角色解析页在后端未启动时）跳转而来时，读取路由 state 中的 loginError
  * 并展示失败原因（含状态码），便于定位问题。
  */
+
+import ThemeMenu from '../components/ThemeMenu'
+import { CAMPUS_PATH } from '../config/routes'
+import { BRANDING, appNameOf } from '../config/branding'
 import {
   LockOutlined,
   SafetyCertificateOutlined,
@@ -96,9 +97,10 @@ export default function LoginPage() {
         if (status === 401) {
           // 已保存的旧密码可能在别处被修改，清除后由用户重新输入。
           clearRememberedPassword()
-          setErrorMsg(t('login.errBadCredentials'))
+          // 保留状态码，便于区分「密码错误 401 / 账号被禁用 403 / 后端异常」（代码要求 9）
+          setErrorMsg(`${t('login.errBadCredentials')}（HTTP 401）`)
         } else if (status === 403) {
-          setErrorMsg(t('login.errDisabled'))
+          setErrorMsg(`${t('login.errDisabled')}（HTTP 403）`)
         } else if (!err.response) {
           // 网络不可达：展示含后端不可达说明的完整提示
           setErrorMsg(extractErrorReason(err, t))

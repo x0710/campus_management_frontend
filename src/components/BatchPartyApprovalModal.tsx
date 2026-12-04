@@ -1,3 +1,5 @@
+/** 批量审批弹窗：一次处理多条审批记录，逐条返回结果。 */
+
 import { Alert, Button, Form, Input, InputNumber, Modal, Space, Table, Tag } from 'antd'
 import { useRef, useState } from 'react'
 import { approvePartyScore, rejectPartyScore } from '../api/partyScores'
@@ -9,7 +11,6 @@ import { runBatchApproval } from '../utils/batchApproval'
 
 export interface BatchApprovalItem { id: number; applicationId: number; applicant: string; score: string }
 
-/** 每次打开挂载新实例，冻结本批次对象；成功项不再提交。 */
 export default function BatchPartyApprovalModal({ items, action, onClose, onUpdated }: {
   items: BatchApprovalItem[]
   action: 'approve' | 'reject'

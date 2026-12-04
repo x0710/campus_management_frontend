@@ -1,5 +1,3 @@
-import OrganizationName from './OrganizationName'
-import { isEntryActionTarget } from '../utils/entryInteraction'
 /**
  * 「单独查看匹配人员」表格（可复用组件，代码要求 1）。
  *
@@ -14,6 +12,9 @@ import { isEntryActionTarget } from '../utils/entryInteraction'
  *   - 分页在前端完成（每页最多 100 行，代码要求 12）；
  *   - 命中行按 hitUid 高亮，并自动翻到所在页、滚动到可视区中部。
  */
+
+import OrganizationName from './OrganizationName'
+import { isEntryActionTarget } from '../utils/entryInteraction'
 import { Button, Space, Table, Tag, Tooltip } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import {

@@ -1,6 +1,7 @@
+/** 成员详情 - 成绩页签：成绩查询、录入与编辑。 */
+
 import CreatedDateFilter from '../../../components/CreatedDateFilter'
 import type { CreatedDateQuery } from '../../../api/types/common'
-/** 成员详情 - 成绩页签：成绩查询、录入与编辑。 */
 
 import { isEntryActionTarget } from '../../../utils/entryInteraction'
 import { useRequestSequence } from '../../../composables/useRequestSequence'

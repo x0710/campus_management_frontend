@@ -1,5 +1,3 @@
-import { getPortalPath } from '../../config/routes'
-import { usePortalParams } from '../../hooks/usePortalParams'
 /** 领导端：公告编辑页（新建 / 编辑共用）。
  * - 新建：POST /api/announcements?no=leader_m4 —— 发布后直接进入 published 状态，保存后回列表
  * - 编辑：GET  /api/announcements/{id} 预填当前值 → PATCH /api/announcements/{id} 更新 → 回列表
@@ -10,6 +8,9 @@ import { usePortalParams } from '../../hooks/usePortalParams'
  * - 可见组织（org_id）不可通过 PATCH 修改，编辑态隐藏该字段；
  * - 本页渲染在 PortalWorkspace 布局壳内，只输出内容区，不重复渲染顶栏/侧栏。
  */
+
+import { getPortalPath } from '../../config/routes'
+import { usePortalParams } from '../../hooks/usePortalParams'
 import { ArrowLeftOutlined } from '@ant-design/icons'
 import {
   Alert,

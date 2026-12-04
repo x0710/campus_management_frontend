@@ -1,9 +1,10 @@
-import type { CreatedDateQuery } from '../api/types/common'
 /**
  * 视图层会话状态（非持久化）：用于在路由切换时保留某些页面的 UI 状态，
  * 例如「组织架构」页面选中的组织 ID。仅存在于内存，刷新后重置。
  * 与 settings/auth 不同，这些状态不需要跨刷新保留，只需跨路由切换保留。
  */
+
+import type { CreatedDateQuery } from '../api/types/common'
 import { create } from 'zustand'
 import { useAuthStore } from './auth'
 import type { MemberSearchHit } from '../types/memberSearch'
