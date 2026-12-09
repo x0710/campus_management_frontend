@@ -10,8 +10,8 @@ const notice = (content, category = 'approval') => ({ id: 1, user_id: 7, content
 test('已读和未读审批待办都按步骤编号进入对应门户详情', async () => {
   const item = notice('审批“加分”（审批编号：12，步骤编号：34）已轮到您处理，请及时审批。')
   assert.deepEqual(parseApprovalNotice(item), { instanceId: 12, stepId: 34 })
-  assert.equal(await resolveApprovalNoticePath(item, 'party'), '/campus/party/member/party-score-approvals/34?from=party_m5')
-  assert.equal(await resolveApprovalNoticePath({ ...item, is_read: false }, 'academy'), '/campus/party/academy/party-score-approvals/34?from=academy_m3')
+  assert.equal(await resolveApprovalNoticePath(item, 'party'), '/campus/party/member/party-score-approvals/34?from=party_m5&instance=12')
+  assert.equal(await resolveApprovalNoticePath({ ...item, is_read: false }, 'academy'), '/campus/party/academy/party-score-approvals/34?from=academy_m3&instance=12')
 })
 
 test('普通通知不跳转，缺失或异常编号的审批通知回退审批列表', async () => {
@@ -41,4 +41,9 @@ test('审批结果用实例编号查找申报详情，无匹配或请求失败�
     http.defaults.adapter = previous
     invalidate()
   }
+})
+
+test('学校端审批通知通过实例 ID 只读查看意见，不依赖本人的审批步骤', async () => {
+  const item = notice('审批编号：12，步骤编号：34')
+  assert.equal(await resolveApprovalNoticePath(item, 'school'), '/campus/party/school/approval-instances/12?from=school_m6')
 })

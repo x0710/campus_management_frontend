@@ -172,7 +172,7 @@ const messages = {
       archive_m16: '学生获奖评优',
       leader_name: '领导端',
       leader_desc: '审批决策、数据统计与全校运行概览',
-      leader_m1: '审批中心',
+      leader_m1: '审批实例',
       leader_m2: '数据统计',
       leader_m3: '组织概览',
       leader_m4: '公告发布',
@@ -213,6 +213,7 @@ const messages = {
       school_m3: '系统权限管理',
       school_m4: '我的',
       school_m5: '岗位管理',
+      school_m6: '审批实例',
     },
     menu: {
       announcements: '公告通知',
@@ -640,6 +641,8 @@ const messages = {
       deleteSuccess: '请假记录已删除',
     },
     approval: {
+      instances: '审批实例',
+      noInstancesOnPage: '本页的业务记录没有关联审批实例',
       title: '请假审批',
       filterAll: '全部状态',
       status_waiting: '待激活',
@@ -2351,7 +2354,7 @@ const messages = {
       archive_m16: 'Student Awards and Honors',
       leader_name: 'Leader',
       leader_desc: 'Approvals, analytics and a campus-wide overview',
-      leader_m1: 'Approval Center',
+      leader_m1: 'Approval Instances',
       leader_m2: 'Analytics',
       leader_m3: 'Organization Overview',
       leader_m4: 'Publish Notice',
@@ -2392,6 +2395,7 @@ const messages = {
       school_m3: 'System Permissions',
       school_m4: 'Profile',
       school_m5: 'Positions Management',
+      school_m6: 'Approval Instances',
     },
     menu: {
       announcements: 'Announcements',
@@ -2820,6 +2824,8 @@ const messages = {
       deleteSuccess: 'Leave record deleted',
     },
     approval: {
+      instances: 'Approval instances',
+      noInstancesOnPage: 'The records on this page have no approval instances',
       title: 'Leave Approval',
       filterAll: 'All statuses',
       status_waiting: 'Waiting',

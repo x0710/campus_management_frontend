@@ -8,10 +8,17 @@ import { parseApprovalNotice } from '../utils/noticeApproval'
 export async function resolveApprovalNoticePath(notice: Notice, portalKey?: string): Promise<string | null> {
   const target = parseApprovalNotice(notice)
   if (!target) return null
+  if ((portalKey === 'school' || portalKey === 'leader') && target.instanceId) {
+    const module = portalKey === 'school' ? 'school_m6' : 'leader_m1'
+    return `${getPortalPath(portalKey)}/approval-instances/${target.instanceId}?from=${module}`
+  }
   const portal = portalKey === 'branch' || portalKey === 'academy' ? portalKey : 'party'
   const module = portal === 'party' ? 'party_m5' : `${portal}_m3`
   const base = getPortalPath(portal)
-  if (target.stepId) return `${base}/party-score-approvals/${target.stepId}?from=${module}`
+  if (target.stepId) {
+    const instance = target.instanceId ? `&instance=${target.instanceId}` : ''
+    return `${base}/party-score-approvals/${target.stepId}?from=${module}${instance}`
+  }
   if (target.instanceId) {
     try {
       const result = await queryPartyScores({ approval_instance_id: target.instanceId, page: 1, page_size: 1 }, true)

@@ -237,16 +237,17 @@ export default function PartyScoreApprovalView() {
 
   /**
    * 审批详情页地址。
-   * @param stepId 审批步骤 ID（必填）
+   * @param step 审批步骤，含办理用的步骤 ID 和只读流转用的实例 ID
    * @returns 带来源模块参数的详情页地址；缺少门户信息时返回 null
    */
   const buildDetailPath = useCallback(
-    (stepId: number): string | null => {
+    (step: ApprovalInstanceStep): string | null => {
       if (!portalKey) return null
       const params = new URLSearchParams()
       if (moduleKey) params.set('from', moduleKey)
+      params.set('instance', String(step.instance_id))
       const query = params.toString()
-      return `${getPortalPath(portalKey)}/party-score-approvals/${stepId}${query ? `?${query}` : ''}`
+      return `${getPortalPath(portalKey)}/party-score-approvals/${step.id}${query ? `?${query}` : ''}`
     },
     [portalKey, moduleKey],
   )
@@ -254,7 +255,7 @@ export default function PartyScoreApprovalView() {
   /** 打开审批详情页（整行点击） */
   const openDetail = useCallback(
     (row: ApprovalRow) => {
-      const path = buildDetailPath(row.step.id)
+      const path = buildDetailPath(row.step)
       if (path) navigate(path)
     },
     [buildDetailPath, navigate],

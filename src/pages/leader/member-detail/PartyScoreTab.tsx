@@ -22,7 +22,7 @@ import {
   queryPartyScores,
 } from '../../../api/partyScores'
 import type { PartyScore, PartyScoreDetail } from '../../../api/types/partyScores'
-import PartyScoreApprovalRecords from '../../../components/PartyScoreApprovalRecords'
+import ApprovalInstanceRecords from '../../../components/ApprovalInstanceRecords'
 import { useErrorFeedback } from '../../../composables/useErrorFeedback'
 import { usePartyTemplateNames } from '../../../composables/usePartyTemplateNames'
 import { MEMBER_DETAIL_PAGE_SIZE } from '../../../config/leaderOrg'
@@ -365,7 +365,7 @@ export default function PartyScoreTab({
                 <h4 className="party-approval-section-title">
                   {t('memberDetail.partyScoreApprovalFlow')}
                 </h4>
-                <PartyScoreApprovalRecords instanceId={detail.approval_instance_id} force />
+                <ApprovalInstanceRecords instanceId={detail.approval_instance_id} force />
               </section>}
             </>
           )}

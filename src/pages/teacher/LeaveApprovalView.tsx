@@ -272,7 +272,7 @@ export default function LeaveApprovalView() {
               onRow={(record) => ({
                 onDoubleClick: (event) => {
                   if (isEntryActionTarget(event.target)) return
-                  navigate(`${basePath}/leave-approvals/${record.id}`)
+                  navigate(`${basePath}/leave-approvals/${record.id}?instance=${record.instance_id}`)
                 },
                 title: t('approval.rowClickHint'),
                 style: { cursor: 'pointer' },

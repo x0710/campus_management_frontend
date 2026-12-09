@@ -50,11 +50,12 @@ yarn build
 
 | 项目 | 启动 / 构建 | 站点基路径 | 对外门户 |
 | --- | --- | --- | --- |
-| 党建（默认） | `yarn dev:party` / `yarn build:party` | `/campus/party` | 党员端、支部端、党委学院端、党委学校端、管理端 |
+| 党建 | `yarn dev:party` / `yarn build:party` | `/campus/party` | 党员端、支部端、党委学院端、党委学校端、管理端 |
 | 校园平台 | `yarn dev:campus` / `yarn build:campus` | `/campus/school` | 学生端、教师端、资料端、领导端、管理端 |
 
-`yarn dev` / `yarn build` 等价于党建项目，与历史行为一致。
-两个项目的构建产物分别输出到 `dist/` 与 `dist/campus/`，互不覆盖。
+`yarn dev` 或 `yarn run dev` 同时启动两个项目，按一次 `Ctrl+C` 可同时停止。
+`yarn build` 构建两个项目，产物分别输出到 `dist/party/` 和 `dist/campus/`。
+联合部署时，将门户页 `dist/index.html` 放在站点根目录，将两个项目分别挂载到 `/campus/party/` 和 `/campus/school/`，各自使用自己的 index.html 作为页面回退。
 
 门户清单只在一处维护：`src/projects/index.ts`。新增或调整门户请改那里，
 不要再增加「停用门户」这类反向开关——不在项目清单里的门户，连路由都不会注册。
@@ -178,7 +179,7 @@ location = /campus/party/auth/cas/callback {
 
 ### 服务端口说明
 
-- 前端服务器默认监听 `5173` 端口
+同时启动时，党建端默认使用 `5173`，校园端默认使用 `5174`。打开根地址即可选择系统。需要更换端口时可运行 `yarn dev --port 5200`，两个实例将使用 5200 和 5201。
 
 ---
 
@@ -186,7 +187,9 @@ location = /campus/party/auth/cas/callback {
 
 | 功能 | 地址 |
 | :--- | :--- |
-| 前端入口 | `http://localhost:5173` |
+| 校园服务门户 | `http://localhost:5173/` 或 `http://localhost:5173/campus/` |
+| 党建端 | `http://localhost:5173/campus/party/` |
+| 校园端 | `http://localhost:5174/campus/school/` |
 
 
 ---

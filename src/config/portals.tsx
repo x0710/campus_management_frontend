@@ -158,6 +158,7 @@ export const PORTALS: PortalDef[] = [
       { key: 'school_m1', status: 'ready', icon: <LineChartOutlined /> },
       { key: 'school_m2', status: 'ready', icon: <ApartmentOutlined /> },
       { key: 'school_m5', status: 'ready', icon: <IdcardOutlined /> },
+      { key: 'school_m6', status: 'ready', icon: <AuditOutlined /> },
       { key: 'school_m3', status: 'ready', icon: <SafetyCertificateOutlined /> },
       // 我的：不占用侧栏入口，改由顶栏头像菜单进入
       { key: 'school_m4', status: 'preview', icon: <UserOutlined />, hiddenFromMenu: true },
@@ -242,7 +243,6 @@ export const PORTALS: PortalDef[] = [
     gradient: 'linear-gradient(135deg, #722ed1 0%, #b37feb 100%)',
     accent: '#722ed1',
     modules: [
-      { key: 'leader_m1', status: 'planned', icon: <AuditOutlined /> },
       { key: 'leader_m2', status: 'planned', icon: <LineChartOutlined /> },
       { key: 'leader_m3', status: 'ready', icon: <ApartmentOutlined /> },
       { key: 'leader_m4', status: 'ready', icon: <BellOutlined /> },
@@ -250,6 +250,7 @@ export const PORTALS: PortalDef[] = [
       { key: 'leader_m6', status: 'ready', icon: <ReadOutlined /> },
       { key: 'leader_m7', status: 'ready', icon: <NotificationOutlined /> },
       { key: 'leader_m8', status: 'ready', icon: <FileDoneOutlined /> },
+      { key: 'leader_m1', status: 'ready', icon: <AuditOutlined /> },
       { key: 'leader_m9', status: 'ready', icon: <DollarOutlined /> },
     ],
   },

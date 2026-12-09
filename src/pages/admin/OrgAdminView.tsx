@@ -33,13 +33,12 @@ import {
   Spin,
   Table,
   Tag,
-  Tree,
-  TreeSelect,
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import type { TreeProps } from 'antd/es/tree'
 import HoverTooltip from '../../components/HoverTooltip'
-import OrgTreeSearchBox from '../../components/OrgTreeSearchBox'
+import OrganizationEditorModal, { type OrganizationEditTarget } from '../../components/OrganizationEditorModal'
+import OrganizationTreePanel from '../../components/OrganizationTreePanel'
 import axios from 'axios'
 import {
   useCallback,
@@ -52,12 +51,10 @@ import {
 import { useNavigate } from 'react-router'
 import {
   addOrgMember,
-  createOrganization,
   deleteOrganization,
   listAllOrganizations,
   queryOrgMembers,
   removeOrgMember,
-  updateOrganization,
 } from '../../api/organizations'
 import type {
   OrganizationInfo,
@@ -76,7 +73,6 @@ import {
 } from '../../utils/memberInfoExport'
 import ExportScopeModal from '../../components/ExportScopeModal'
 import { listOrgDescendantIds } from '../../utils/orgTree'
-import ErrorState from '../../components/ErrorState'
 import MatchedMembersTable from '../../components/MatchedMembersTable'
 import OrganizationName from '../../components/OrganizationName'
 import MemberSearchModeToggle from '../../components/MemberSearchModeToggle'
@@ -123,12 +119,6 @@ const MEMBER_SEARCH_PAGE_SIZE = 20
 
 /** 搜索下拉高度：约展示 5 条（每条 32px），超出后下拉内部滚动 */
 const MEMBER_SEARCH_LIST_HEIGHT = 5 * 32
-
-interface OrgFormValues {
-  code: string
-  name: string
-  parent_id: number | null
-}
 
 interface OrgAdminViewProps {
   /**
@@ -288,11 +278,7 @@ export default function OrgAdminView({
   const [orgAverageScore, setOrgAverageScore] = useState<string | null>(null)
   const [orgAverageLoading, setOrgAverageLoading] = useState(false)
 
-  const [orgModal, setOrgModal] = useState<
-    { mode: 'create' | 'edit'; org?: OrganizationInfo } | null
-  >(null)
-  const [orgSaving, setOrgSaving] = useState(false)
-  const [orgForm] = Form.useForm<OrgFormValues>()
+  const [orgModal, setOrgModal] = useState<OrganizationEditTarget | null>(null)
 
   const [newMember, setNewMember] = useState<{
     user_id: number | null
@@ -611,15 +597,6 @@ export default function OrgAdminView({
     return () => window.clearTimeout(timer)
   }, [treeCollapsed, search.hitUid, search.locateTick, highlightedOrgId, treeData])
 
-  const parentOptions = useMemo(
-    () =>
-      orgsInTree.map((o) => ({
-        value: o.id,
-        title: `${o.name}（${o.code}）`,
-      })),
-    [orgsInTree],
-  )
-
 
   const selectedOrg = useMemo(
     () => orgsInTree.find((o) => o.id === selectedId) ?? null,
@@ -723,49 +700,9 @@ export default function OrgAdminView({
     [navigate, portalKey, uiKey],
   )
 
-  const openCreate = (parent?: OrganizationInfo) => {
-    setOrgModal({ mode: 'create' })
-    orgForm.setFieldsValue({
-      code: '',
-      name: '',
-      parent_id: parent ? parent.id : selectedId,
-    })
-  }
-
-  const openEdit = (org: OrganizationInfo) => {
-    setOrgModal({ mode: 'edit', org })
-    orgForm.setFieldsValue({ code: org.code, name: org.name, parent_id: org.parent_id })
-  }
-
-  const submitOrg = async () => {
-    const values = await orgForm.validateFields()
-    if (!orgModal) return
-    setOrgSaving(true)
-    try {
-      if (orgModal.mode === 'create') {
-        await createOrganization({
-          code: values.code.trim(),
-          name: values.name.trim(),
-          parent_id: values.parent_id ?? null,
-        })
-        message.success(t('adminOrg.createSuccess'))
-      } else {
-        await updateOrganization(orgModal.org!.id, {
-          code: values.code.trim(),
-          name: values.name.trim(),
-          parent_id: values.parent_id ?? null,
-        })
-        message.success(t('adminOrg.updateSuccess'))
-      }
-      setOrgModal(null)
-      await loadOrgs()
-    } catch (err) {
-      if (err && typeof err === 'object' && 'errorFields' in err) return
-      reportError(err)
-    } finally {
-      setOrgSaving(false)
-    }
-  }
+  const openCreate = (parent?: OrganizationInfo) =>
+    setOrgModal({ mode: 'create', parentId: parent?.id ?? selectedId })
+  const openEdit = (org: OrganizationInfo) => setOrgModal({ mode: 'edit', org })
 
   const removeOrg = async (org: OrganizationInfo) => {
     setActingKey(`org-${org.id}`)
@@ -1173,9 +1110,9 @@ export default function OrgAdminView({
 
   return (
     <div className={`admin-org-view${treeCollapsed ? ' is-tree-collapsed' : ''}`}>
-      <section className="panel-card org-tree-card">
-        <header className="panel-card-header">
-          <h3 className="panel-card-title">{t('adminOrg.treeTitle')}</h3>
+      <OrganizationTreePanel
+        title={t('adminOrg.treeTitle')}
+        actions={
           <div className="approval-toolbar org-tree-toolbar">
             <Button
               size="small"
@@ -1202,36 +1139,20 @@ export default function OrgAdminView({
               <Button size="small" icon={<ReloadOutlined />} onClick={() => void loadOrgs(true)} />
             </HoverTooltip>
           </div>
-        </header>
-        <div className="panel-card-body">
-          {orgsError ? (
-            <ErrorState message={orgsError} />
-          ) : (
-            <>
-              {/* 搜索草稿留在组件内部并防抖，避免每输入一个字符就重建组织树（代码要求 26） */}
-              <OrgTreeSearchBox value={orgSearch} onChange={setOrgSearch} />
-              <Spin spinning={orgsLoading}>
-                {/* 以「数据是否就绪」作为 key：组织数据到达后强制重挂载 Tree。
-                    rc-tree 在 treeData 为空（数据未加载）时挂载会忽略随后传入的受控
-                    expandedKeys，导致切走再返回组织树时展开态丢失；重挂载后可正常生效。 */}
-                <Tree
-                  key={(treeData?.length ?? 0) > 0 ? 'tree-loaded' : 'tree-empty'}
-                  treeData={treeData}
-                  expandedKeys={expandedKeys}
-                  onExpand={(keys: React.Key[]) => {
-                    search.setFocusKeys(keys)
-                    setOrgTreeExpanded(uiKey, keys.map((k) => Number(k)))
-                  }}
-                  selectedKeys={highlightedOrgId !== null ? [highlightedOrgId] : []}
-                  onSelect={onSelectTree}
-                  showLine
-                  blockNode
-                />
-              </Spin>
-            </>
-          )}
-        </div>
-      </section>
+        }
+        loading={orgsLoading}
+        error={orgsError}
+        search={orgSearch}
+        onSearch={setOrgSearch}
+        treeData={treeData}
+        expandedKeys={expandedKeys}
+        selectedId={highlightedOrgId}
+        onExpand={(keys: React.Key[]) => {
+          search.setFocusKeys(keys)
+          setOrgTreeExpanded(uiKey, keys.map((k) => Number(k)))
+        }}
+        onSelect={onSelectTree}
+      />
 
       <section className="panel-card org-members-card">
         {/* 表头固定：标题 + 操作按钮在第一行，搜索框在第二行；
@@ -1463,47 +1384,14 @@ export default function OrgAdminView({
         </div>
       </section>
 
-      <Modal
-        open={orgModal !== null}
-        title={orgModal?.mode === 'create' ? t('adminOrg.newOrg') : t('adminOrg.editOrg')}
-        okText={t('adminOrg.save')}
-        cancelText={t('approval.cancel')}
-        confirmLoading={orgSaving}
-        onCancel={() => setOrgModal(null)}
-        onOk={() => void submitOrg()}
-        forceRender
-        destroyOnHidden
-      >
-        <Form form={orgForm} layout="vertical" style={{ marginTop: 12 }}>
-          <Form.Item
-            name="name"
-            label={t('adminOrg.fieldName')}
-            rules={[{ required: true, message: t('adminOrg.nameRequired') }]}
-          >
-            <Input maxLength={64} />
-          </Form.Item>
-          <Form.Item
-            name="code"
-            label={t('adminOrg.fieldCode')}
-            rules={[{ required: true, message: t('adminOrg.codeRequired') }]}
-          >
-            <Input maxLength={32} />
-          </Form.Item>
-          <Form.Item name="parent_id" label={t('adminOrg.fieldParent')}>
-            <TreeSelect
-              treeData={parentOptions}
-              treeDefaultExpandAll
-              allowClear
-              showSearch
-              treeNodeFilterProp="title"
-              placeholder={t('adminOrg.parentPlaceholder')}
-              onChange={(v: number | undefined) =>
-                orgForm.setFieldValue('parent_id', v ?? null)
-              }
-            />
-          </Form.Item>
-        </Form>
-      </Modal>
+      {orgModal && (
+        <OrganizationEditorModal
+          target={orgModal}
+          organizations={orgsInTree}
+          onClose={() => setOrgModal(null)}
+          onSaved={() => loadOrgs()}
+        />
+      )}
 
       {/* 添加成员弹窗：UID + 职位 + 工作地点，成功提交后关闭并刷新成员列表 */}
       <Modal

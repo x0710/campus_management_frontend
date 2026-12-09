@@ -33,7 +33,7 @@ import {
   ReloadOutlined,
   TeamOutlined,
 } from '@ant-design/icons'
-import { Alert, App as AntdApp, Button, Modal, Progress, Segmented, Space, Tag, Tooltip } from 'antd'
+import { Alert, App as AntdApp, Button, Modal, Segmented, Space, Tag, Tooltip } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import axios from 'axios'
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
@@ -70,13 +70,13 @@ import type { UserInfo } from '../../api/types/users'
 import {
   type MemberCheckIssue,
   type MemberCheckResult,
-  type ParsedMember,
 } from '../../utils/bulkMemberCheck'
 import {
   type MemberImportOutcome,
-  type MemberImportRequestLog,
 } from '../../utils/bulkMemberImport'
 import { buildMemberTemplateSheets } from '../../utils/bulkMemberTemplate'
+import { useMemberImportRun } from '../../composables/useMemberImportRun'
+import MemberImportProgress from '../../components/MemberImportProgress'
 import { downloadTextFile } from '../../utils/download'
 import { downloadXlsx } from '../../utils/xlsx'
 import { readXlsx } from '../../utils/xlsxReader'
@@ -163,24 +163,14 @@ export default function BulkAddMembersView() {
   const [analysis, setAnalysis] = useState<AnalysisState | null>(null)
   const [issueOpen, setIssueOpen] = useState(false)
   const [roleMode, setRoleMode] = useState<ImportRoleMode>('merge')
-  const retryRoleMode = useRef<ImportRoleMode>('merge')
   const [importOpen, setImportOpen] = useState(false)
   // ---- 真实导入（写库）----
-  const [importing, setImporting] = useState(false)
-  const [importProgress, setImportProgress] = useState({ done: 0, total: 0 })
-  const [importOutcomes, setImportOutcomes] = useState<MemberImportOutcome[] | null>(null)
+  const {
+    importing, retrying, cancelling, progress: importProgress, logs: importLogsRef,
+    outcomes: importOutcomes, retryCount, clearRetry, start, retry, cancel,
+  } = useMemberImportRun(importProfile.importRows)
   const [resultOpen, setResultOpen] = useState(false)
-  /** 未完全成功的行数据：结果弹窗里可只重新上传这些行，导入结束后清空分析也不影响 */
-  const [retryMembers, setRetryMembers] = useState<ParsedMember[]>([])
-  const [retrying, setRetrying] = useState(false)
-  /** 本次导入的文件名：导入结束后分析结果会被清空，导出上传日志时仍需要它 */
   const [importFileName, setImportFileName] = useState('')
-  /** 取消句柄：导入 / 重新导入过程中点击「取消」会中断在途请求并停止后续请求 */
-  const importAbortRef = useRef<AbortController | null>(null)
-  /** 本次（含重新导入）已发出的请求日志，导出时按顺序列出「做了哪些请求」 */
-  const importLogsRef = useRef<MemberImportRequestLog[]>([])
-  /** 是否正在取消（取消请求后等待在途请求结束） */
-  const [cancelling, setCancelling] = useState(false)
 
   /**
    * 加载组织对照表。
@@ -191,7 +181,7 @@ export default function BulkAddMembersView() {
       setOrgsLoading(true)
       setOrgsError(null)
       setAnalysis(null)
-      setRetryMembers([])
+      clearRetry()
       try {
         const all = await listAllOrganizations(force)
         const depths = portalKey === 'branch' ? BRANCH_ANCESTOR_DEPTHS
@@ -219,7 +209,7 @@ export default function BulkAddMembersView() {
         setOrgsLoading(false)
       }
     },
-    [t, portalKey, importProfile],
+    [t, portalKey, importProfile, clearRetry],
   )
 
   /**
@@ -550,7 +540,7 @@ export default function BulkAddMembersView() {
     if (!file) return
 
     // 分析新文件时，上一次导入留下的失败行数据不再适用
-    setRetryMembers([])
+    clearRetry()
 
     if (!file.name.toLowerCase().endsWith(BULK_IMPORT_EXTENSION)) {
       message.error(t('bulkMembers.analyzeOnlyXlsx'))
@@ -706,91 +696,16 @@ export default function BulkAddMembersView() {
    */
   const runImport = async () => {
     if (!analysis || analysis.result.issues.length > 0) return
-    const members = analysis.result.members
-    if (members.length === 0) return
-
-    const controller = new AbortController()
-    importAbortRef.current = controller
-    importLogsRef.current = []
-    setCancelling(false)
-    setImporting(true)
-    // 进度按「请求数」推进：0 / 0 先占位，导入实现启动时会立刻给出预估总数
-    setImportProgress({ done: 0, total: 0 })
-    try {
-      retryRoleMode.current = roleMode
-      const outcomes = await importProfile.importRows({
-        members, roleMode,
-        t,
-        signal: controller.signal,
-        onProgress: (done, total) => setImportProgress({ done, total }),
-        onLog: (entry) => importLogsRef.current.push(entry),
-      })
-      setImportFileName(analysis.fileName)
-      setImportOutcomes(outcomes)
-      // 保留未完全成功的行（含被取消的行），导入结束后分析结果虽被清空，仍可重新上传这些行
-      const failedRows = new Set(
-        outcomes.filter((item) => item.status !== 'success').map((item) => item.row),
-      )
-      setRetryMembers(members.filter((member) => failedRows.has(member.row)))
-      setImportOpen(false)
-      setResultOpen(true)
-      // 导入后清空分析结果，避免同一批数据被重复提交（账号名重复会被后端拒绝，但仍应避免误操作）
-      setAnalysis(null)
-    } catch (err) {
-      // 整批异常（理论上不会，单行失败已在导入实现内部捕获）
-      message.error(extractErrorReason(err, t))
-    } finally {
-      importAbortRef.current = null
-      setCancelling(false)
-      setImporting(false)
-    }
+    const remaining = await start(analysis.result.members, roleMode)
+    if (remaining === undefined) return
+    setImportFileName(analysis.fileName)
+    setImportOpen(false)
+    setResultOpen(true)
+    setAnalysis(null)
   }
 
-  /** 取消导入：中断在途请求并停止发送后续请求，已完成的写入不会回滚 */
-  const cancelImport = () => {
-    if (!importAbortRef.current) return
-    setCancelling(true)
-    importAbortRef.current.abort()
-  }
-
-  /**
-   * 只重新上传本次导入中失败 / 部分成功 / 被取消的行。
-   * 复用的是导入后保留在内存里的行数据，因此即使分析结果已被清空也不需要重新选文件。
-   */
   const retryFailed = async () => {
-    if (retrying || retryMembers.length === 0) return
-    const rows = retryMembers
-    const controller = new AbortController()
-    importAbortRef.current = controller
-    setCancelling(false)
-    setRetrying(true)
-    setImportProgress({ done: 0, total: 0 })
-    try {
-      const retried = await importProfile.importRows({
-        members: rows, roleMode: retryRoleMode.current,
-        t,
-        signal: controller.signal,
-        onProgress: (done, total) => setImportProgress({ done, total }),
-        onLog: (entry) => importLogsRef.current.push(entry),
-      })
-      // 用本次重试的结果覆盖相同行号的旧结果，汇总数字自动更新
-      setImportOutcomes((prev) => {
-        const byRow = new Map((prev ?? []).map((item) => [item.row, item]))
-        for (const item of retried) byRow.set(item.row, item)
-        return Array.from(byRow.values()).sort((a, b) => a.row - b.row)
-      })
-      const still = rows.filter((member) =>
-        retried.some((item) => item.row === member.row && item.status !== 'success'),
-      )
-      setRetryMembers(still)
-      if (still.length === 0) message.success(t('bulkMembers.retryDone'))
-    } catch (err) {
-      message.error(extractErrorReason(err, t))
-    } finally {
-      importAbortRef.current = null
-      setCancelling(false)
-      setRetrying(false)
-    }
+    if (await retry() === 0) message.success(t('bulkMembers.retryDone'))
   }
 
   /** 表头切换控件：选择查看哪一张表（含样表说明） */
@@ -1073,30 +988,11 @@ export default function BulkAddMembersView() {
         }
       >
         {importing ? (
-          <div className="bulk-import-progress">
-            <Progress
-              percent={
-                importProgress.total === 0
-                  ? 0
-                  : Math.round((importProgress.done / importProgress.total) * 100)
-              }
-              status="active"
-            />
-            <p className="bulk-import-note">
-              {t('bulkMembers.importRunning', {
-                done: importProgress.done,
-                total: importProgress.total,
-              })}
-            </p>
-            <Space style={{ marginTop: 16 }}>
-              <Button danger onClick={cancelImport} loading={cancelling} disabled={cancelling}>
-                {cancelling ? t('bulkMembers.cancelling') : t('bulkMembers.cancelImport')}
-              </Button>
-              <Button icon={<DownloadOutlined />} onClick={exportImportLog}>
-                {t('bulkMembers.exportRequestLog')}
-              </Button>
-            </Space>
-          </div>
+          <MemberImportProgress progress={importProgress} cancelling={cancelling} onCancel={cancel}>
+            <Button icon={<DownloadOutlined />} onClick={exportImportLog}>
+              {t('bulkMembers.exportRequestLog')}
+            </Button>
+          </MemberImportProgress>
         ) : (
           <>
             <Alert
@@ -1140,7 +1036,7 @@ export default function BulkAddMembersView() {
               }])
             }}>{t('bulkMembers.downloadPasswords')}</Button>
           ),
-          retryMembers.length > 0 && (
+          retryCount > 0 && (
             <Button
               key="retry"
               icon={<ReloadOutlined />}
@@ -1148,7 +1044,7 @@ export default function BulkAddMembersView() {
               disabled={retrying}
               onClick={() => void retryFailed()}
             >
-              {t('bulkMembers.retryFailed', { n: retryMembers.length })}
+              {t('bulkMembers.retryFailed', { n: retryCount })}
             </Button>
           ),
           <Button
@@ -1170,33 +1066,7 @@ export default function BulkAddMembersView() {
               <Alert type="info" showIcon title={t('bulkMembers.passwordNotice')} style={{ marginBottom: 12 }} />
             )}
             {retrying && (
-              <div className="bulk-import-progress">
-                <Progress
-                  size="small"
-                  percent={
-                    importProgress.total
-                      ? Math.round((importProgress.done / importProgress.total) * 100)
-                      : 0
-                  }
-                  format={() =>
-                    t('bulkMembers.importRunning', {
-                      done: importProgress.done,
-                      total: importProgress.total,
-                    })
-                  }
-                />
-                <Space style={{ marginTop: 8 }}>
-                  <Button
-                    danger
-                    size="small"
-                    onClick={cancelImport}
-                    loading={cancelling}
-                    disabled={cancelling}
-                  >
-                    {cancelling ? t('bulkMembers.cancelling') : t('bulkMembers.cancelImport')}
-                  </Button>
-                </Space>
-              </div>
+              <MemberImportProgress compact progress={importProgress} cancelling={cancelling} onCancel={cancel} />
             )}
             <Alert
               type={

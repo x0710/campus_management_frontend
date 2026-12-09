@@ -14,7 +14,7 @@
  *   审批记录含驳回决定 → 被驳回；模板每个环节都有「同意」记录或属于
  *   「审批人是申请人本人」的自动通过环节 → 申请成功；其余 → 审核中。
  *   （自动通过环节由后端直接置为已通过且不产生审批记录，需读取本人审批步骤识别。）
- *   审批记录由 PartyScoreApprovalRecords 加载后通过 onRecordsLoaded 回传，
+ *   审批记录由 ApprovalInstanceRecords 加载后通过 onRecordsLoaded 回传，
  *   避免页面与流转组件重复请求同一接口。
  *
  * 数据源：
@@ -42,7 +42,7 @@ import type { ApprovalStep } from '../../api/types/approvalmodel'
 import type { PartyScoreDetail } from '../../api/types/partyScores'
 import AttachmentLinks from '../../components/AttachmentLinks'
 import ErrorState from '../../components/ErrorState'
-import PartyScoreApprovalRecords from '../../components/PartyScoreApprovalRecords'
+import ApprovalInstanceRecords from '../../components/ApprovalInstanceRecords'
 import { usePartyTemplateNames } from '../../composables/usePartyTemplateNames'
 import {
   PARTY_SCORE_APPLICATION_STATUS_COLOR,
@@ -411,7 +411,7 @@ export default function PartyScoreDetailPage() {
                 <h4 className="party-approval-section-title">
                   {t('partyDeclaration.flowSectionTitle')}
                 </h4>
-                <PartyScoreApprovalRecords
+                <ApprovalInstanceRecords
                   key={refreshSeq}
                   instanceId={detail.approval_instance_id}
                   force

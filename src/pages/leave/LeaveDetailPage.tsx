@@ -29,16 +29,17 @@ import {
   Typography,
 } from 'antd'
 import axios from 'axios'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useCallback, useEffect, useState } from 'react'
+import { Navigate, useLocation, useNavigate } from 'react-router'
 
-import { findApprovalStepById, getApprovalRecords, submitApproval } from '../../api/approvals'
+import { findApprovalStepById, submitApproval } from '../../api/approvals'
 import { getCurrentUser } from '../../api/auth'
 import { extractErrorReason } from '../../api/common'
 import { downloadFile } from '../../api/file'
 import { cancelLeave, deleteLeave, getLeave, getLeaveByApproval } from '../../api/leaves'
-import type { ApprovalInstanceStep, ApprovalRecordItem } from '../../api/types/approvals'
+import type { ApprovalInstanceStep } from '../../api/types/approvals'
 import type { LeaveDetail } from '../../api/types/leaves'
+import ApprovalInstanceRecords from '../../components/ApprovalInstanceRecords'
 import ErrorState from '../../components/ErrorState'
 import { getPortalPath } from '../../config/routes'
 import { isApiUrl, resolveApiUrl } from '../../config/api'
@@ -69,6 +70,7 @@ export default function LeaveDetailPage() {
   const t = useT()
   const locale = useSettingsStore((s) => s.locale)
   const navigate = useNavigate()
+  const location = useLocation()
   const { message } = AntdApp.useApp()
   const reportError = useErrorFeedback()
   const { portalKey, leaveId, stepId } = usePortalParams<{
@@ -85,8 +87,10 @@ export default function LeaveDetailPage() {
   const backModuleKey = mode === 'teacher' ? 'teacher_m2' : 'student_m2'
 
   const [leave, setLeave] = useState<LeaveDetail | null>(null)
+  const [stepMissing, setStepMissing] = useState(false)
+  const [recordsVersion, setRecordsVersion] = useState(0)
+  const linkedInstanceId = Number(new URLSearchParams(location.search).get('instance'))
   const [step, setStep] = useState<ApprovalInstanceStep | null>(null)
-  const [records, setRecords] = useState<ApprovalRecordItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [myUid, setMyUid] = useState<number | null>(null)
@@ -107,6 +111,7 @@ export default function LeaveDetailPage() {
         setLoading(false)
         return
       }
+      setStepMissing(false)
       setLoading(true)
       setError(null)
       try {
@@ -117,26 +122,18 @@ export default function LeaveDetailPage() {
           if (!foundStep) {
             setLeave(null)
             setStep(null)
+            setStepMissing(true)
             setError(t('leaveDetail.stepNotFound'))
             return
           }
           setStep(foundStep)
           const detail = await getLeaveByApproval(foundStep.instance_id, force)
           setLeave(detail)
-          try {
-            setRecords(await getApprovalRecords(foundStep.instance_id, force))
-          } catch {
-            setRecords([])
-          }
         } else {
           const detail = await getLeave(rawId, force)
           setLeave(detail)
-          try {
-            setRecords(await getApprovalRecords(detail.approval_id, force))
-          } catch {
-            setRecords([])
-          }
         }
+        if (force) setRecordsVersion(n => n + 1)
       } catch (err) {
         if (axios.isAxiosError(err) && err.response?.status === 401) return
         setError(extractErrorReason(err, t))
@@ -154,21 +151,11 @@ export default function LeaveDetailPage() {
   // 申请人 / 流转操作人姓名
   const applicantNames = useUserNames(leave ? [leave.user_id] : [])
   const applicantName = leave ? applicantNames.get(leave.user_id) : undefined
-  const recordUserIds = useMemo(
-    () =>
-      records.flatMap((record) => [
-        record.operator_id,
-        ...(record.transfer_to === null ? [] : [record.transfer_to]),
-      ]),
-    [records],
-  )
-  const recordUserNames = useUserNames(recordUserIds)
-
   const status = leave?.status ?? step?.status
   const statusColor = status
     ? LEAVE_REQUEST_STATUS_COLOR[status as keyof typeof LEAVE_REQUEST_STATUS_COLOR] ?? 'default'
     : 'default'
-  const actionable = mode === 'teacher' && step !== null && isActionable(step.status)
+  const actionable = mode === 'teacher' && step !== null && step.approver_id === myUid && isActionable(step.status)
 
   /**
    * 教师提交审批：同意 / 驳回均需填写审批意见。
@@ -177,7 +164,7 @@ export default function LeaveDetailPage() {
    * @returns 类型：Promise<void>；默认值：无；是否必填：无
    */
   const submitAction = async (decision: 'agree' | 'reject') => {
-    if (!step || myUid === null) return
+    if (!actionable || !step || myUid === null) return
     let values: { comment: string }
     try {
       values = await actionForm.validateFields()
@@ -282,76 +269,10 @@ export default function LeaveDetailPage() {
     )
   }
 
-  const flowList =
-    records.length === 0 ? (
-      <div className="party-approval-flow-empty">{t('leaveDetail.flowEmpty')}</div>
-    ) : (
-      <div className="party-approval-flow-list">
-        {records.map((record) => {
-          const operatorName = recordUserNames.get(record.operator_id)
-          const transferName =
-            record.transfer_to === null ? null : recordUserNames.get(record.transfer_to)
-          return (
-            <div
-              key={record.id}
-              className={`party-approval-flow-item party-approval-flow-item--${record.decision}`}
-            >
-              <div className="party-approval-flow-head">
-                <span
-                  className={`party-approval-flow-dot party-approval-flow-dot--${record.decision}`}
-                />
-                <span className="party-approval-flow-step">
-                  {t('leaveDetail.flowStep', { n: String(record.step_order) })}
-                </span>
-                <Tag
-                  color={
-                    record.decision === 'agree'
-                      ? 'success'
-                      : record.decision === 'reject'
-                        ? 'error'
-                        : 'processing'
-                  }
-                  className="party-approval-flow-decision-tag"
-                >
-                  {t(`leaveDetail.decision_${record.decision}`)}
-                </Tag>
-                <span className="party-approval-flow-time">
-                  {formatDateTime(record.created_at, locale)}
-                </span>
-              </div>
-              <div className="party-approval-flow-meta">
-                <span>
-                  <span className="party-approval-flow-meta-label">
-                    {t('leaveDetail.flowOperator')}
-                  </span>
-                  {operatorName === undefined
-                    ? t('common.loading')
-                    : operatorName ?? t('common.unknown')}
-                </span>
-                {record.transfer_to !== null && (
-                  <span>
-                    <span className="party-approval-flow-meta-label">
-                      {t('leaveDetail.flowTransferTo')}
-                    </span>
-                    {transferName === undefined
-                      ? t('common.loading')
-                      : transferName ?? t('common.unknown')}
-                  </span>
-                )}
-              </div>
-              <div className="party-approval-flow-comment">
-                <span className="party-approval-flow-comment-label">
-                  {t('leaveDetail.flowComment')}
-                </span>
-                <span className="party-approval-flow-comment-text">
-                  {record.comment || '—'}
-                </span>
-              </div>
-            </div>
-          )
-        })}
-      </div>
-    )
+  if (stepMissing && Number.isSafeInteger(linkedInstanceId) && linkedInstanceId > 0) {
+    const from = backModuleKey
+    return <Navigate replace to={`${getPortalPath(portalKey)}/approval-instances/${linkedInstanceId}?from=${encodeURIComponent(from)}`} />
+  }
 
   return (
     <div className="party-approval-detail">
@@ -423,7 +344,7 @@ export default function LeaveDetailPage() {
 
               <section className="party-approval-section">
                 <h4 className="party-approval-section-title">{t('leaveDetail.flowTitle')}</h4>
-                {flowList}
+                <ApprovalInstanceRecords key={recordsVersion} instanceId={leave.approval_id} force />
               </section>
 
               <section className="party-approval-section">

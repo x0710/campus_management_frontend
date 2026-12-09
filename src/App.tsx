@@ -18,6 +18,7 @@ import PortalRedirect from './pages/main/PortalRedirect'
 import PageLoading from './components/PageLoading'
 import { useAuthStore } from './store/auth'
 
+const ApprovalInstanceDetailPage = lazy(() => import('./pages/main/ApprovalInstanceDetailPage'))
 const PortalWorkspace = lazy(() => import('./pages/main/PortalWorkspace'))
 
 const AnnouncementDetailPage = lazy(() => import('./pages/main/AnnouncementDetailPage'))
@@ -108,6 +109,7 @@ export default function App() {
               <Route path="forum/new" element={<StudentForumCreateView />} />
               <Route path="forum/:postId" element={<StudentForumPostView />} />
               {/* 请假详情独立页面：学生查看/撤回/删除，教师审批（参照党建审批详情布局） */}
+              <Route path="approval-instances/:instanceId" element={<ApprovalInstanceDetailPage />} />
               <Route path="leaves/:leaveId" element={<LeaveDetailPage />} />
               <Route path="leave-approvals/:stepId" element={<LeaveDetailPage />} />
               {/* 公告新建（必须先于 :id 声明，避免 /announcements/new 被当作 id="new" 匹配） */}

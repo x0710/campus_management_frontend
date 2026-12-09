@@ -28,9 +28,7 @@
  *   解析为职位编码后，把每个编码作为同一批量人数接口的一条条件（position + recursive=true），
  *   与党员人数合并成一次请求。
  *
- * 请求复用：批量人数接口本身不走会话缓存（人数需实时），本页在模块级按
- * 「下级组织 ID」缓存统计 Promise，切换组织再切回、切到别的菜单再回来、或组织/职位
- * 数据晚到导致重跑时都不会重复请求；点「刷新」会清空缓存并重新统计。
+ * 批量人数统计按组织与职位编码复用；平均分沿用接口缓存。
  */
 
 import { getPortalPath } from '../../config/routes'
@@ -48,19 +46,14 @@ import {
   App as AntdApp,
   Button,
   Empty,
-  Form,
-  Input,
-  Modal,
   Popconfirm,
-  Spin,
   Table,
-  Tree,
-  TreeSelect,
 } from 'antd'
 import type { ColumnsType, TableProps } from 'antd/es/table'
 import type { TreeProps } from 'antd/es/tree'
 import HoverTooltip from '../../components/HoverTooltip'
-import OrgTreeSearchBox from '../../components/OrgTreeSearchBox'
+import OrganizationEditorModal, { type OrganizationEditTarget } from '../../components/OrganizationEditorModal'
+import OrganizationTreePanel from '../../components/OrganizationTreePanel'
 import axios from 'axios'
 import {
   useCallback,
@@ -73,19 +66,15 @@ import { useNavigate } from 'react-router'
 import { subscribeCacheInvalidation } from '../../api/cache'
 import { extractErrorReason } from '../../api/common'
 import {
-  createOrganization,
   deleteOrganization,
   listAllOrganizations,
   queryOrganizationMemberCounts,
-  updateOrganization,
 } from '../../api/organizations'
 import { getPartyScoreOrganizationAverage } from '../../api/partyScores'
 import { listAllPositions } from '../../api/positions'
 import type {
   OrganizationInfo,
-  OrganizationMemberCountRequest,
 } from '../../api/types/organizations'
-import ErrorState from '../../components/ErrorState'
 import { useErrorFeedback } from '../../composables/useErrorFeedback'
 import {
   MEMBER_TABLE_PAGE_SIZE,
@@ -98,22 +87,10 @@ import { PARTY_PROBATIONARY_STATUS_NAME } from '../../config/partyProfile'
 import { useT } from '../../i18n'
 import { formatPaginationTotal } from '../../utils/pagination'
 import { useUiStateStore } from '../../store/uiState'
-import { countEthnicMinority } from '../../utils/ethnic'
+import { createOrganizationOverviewStats, type OrgChildStats } from '../../utils/organizationOverviewStats'
 import { mapInBatches } from '../../utils/mapInBatches'
 import { formatPartyScoreTotalDecimal } from '../../utils/partyScore'
 import { buildOrgTreeData, collectOrgSubtree } from '../../utils/orgTree'
-
-/** 下级组织统计（null 表示未取到：加载中或加载失败） */
-interface OrgChildStats {
-  /** 党员人数（含下级组织） */
-  memberCount: number | null
-  /** 预备党员人数（含下级组织） */
-  reserveMemberCount: number | null
-  /** 少数民族人数（民族分布中排除汉族与 unknown，含下级组织） */
-  minorityCount: number | null
-  /** 先锋指数平均分（后端 DecimalText，含下级组织） */
-  averageScore: string | null
-}
 
 /** 右侧下级组织表的一行 */
 interface OrgChildRow extends OrgChildStats {
@@ -121,13 +98,6 @@ interface OrgChildRow extends OrgChildStats {
   name: string
   code: string
   parentName: string
-}
-
-/** 组织新建/编辑弹窗的表单值 */
-interface OrgFormValues {
-  code: string
-  name: string
-  parent_id: number | null
 }
 
 /** antd 排序方向 */
@@ -164,76 +134,8 @@ function compareNullableScore(a: string | null, b: string | null, order?: SortOr
   return compareNullableNumber(parse(a), parse(b), order)
 }
 
-/**
- * 加载单个下级组织的统计项（党员人数 / 预备党员人数 / 先锋指数平均分）。
- *
- * 人数统一走 POST /api/organizations/member-counts 批量接口：一次请求同时包含
- * 「全部职位人数」与「预备党员各职位编码人数」两组条件（均 recursive=true，含下级组织），
- * 由后端按用户 ID 去重（同一成员跨组织任职也只计一次），无需前端逐级汇总成员列表。
- *
- * @param childId 下级组织 ID（必填）
- * @param reserveCodes 预备党员职位编码（可为 null：职位未加载成功，预备党员人数返回 null）
- * @param force 是否绕过会话缓存重新请求（可选，默认 false；仅影响平均分缓存）
- * @returns Promise<OrgChildStats> 统计项（单项失败时对应字段为 null）
- */
-async function loadChildStats(
-  childId: number,
-  reserveCodes: string[] | null,
-  force?: boolean,
-): Promise<OrgChildStats> {
-  // 第 1 项统计全部职位人数，其余各项按预备党员职位编码统计，响应顺序与请求一致
-  const countRequests: OrganizationMemberCountRequest[] = [{ org_id: childId, recursive: true }]
-  if (reserveCodes !== null) {
-    for (const code of reserveCodes) {
-      countRequests.push({ org_id: childId, position: code, recursive: true })
-    }
-  }
-
-  const [averageResult, countsResult] = await Promise.allSettled([
-    getPartyScoreOrganizationAverage({ organization_id: childId, recursive: true }, force),
-    // 人数需实时，批量人数接口本身不走会话缓存
-    // include=ethnic 同时返回民族分布，用于统计少数民族人数（统一作用于本批所有条件）
-    queryOrganizationMemberCounts(countRequests, ['ethnic']),
-  ])
-
-  // 平均分与人数都失败说明该组织统计整体不可用：抛出首个错误由调用方统一提示
-  if (averageResult.status === 'rejected' && countsResult.status === 'rejected') {
-    throw averageResult.reason
-  }
-
-  const memberCount =
-    countsResult.status === 'fulfilled' ? (countsResult.value[0]?.member_count ?? 0) : null
-  // 预备党员人数：职位未加载成功 → null（占位符）；职位未配置 → 0；其余为各职位编码人数之和
-  const reserveMemberCount =
-    reserveCodes === null || countsResult.status === 'rejected'
-      ? null
-      : countsResult.value.slice(1).reduce((sum, item) => sum + item.member_count, 0)
-
-  // 少数民族人数：与总人数同一次统计，失败时保持 null（占位符）
-  const minorityCount =
-    countsResult.status === 'fulfilled'
-      ? countEthnicMinority(countsResult.value[0]?.ethnic_counts)
-      : null
-
-  return {
-    memberCount,
-    reserveMemberCount,
-    minorityCount,
-    averageScore: averageResult.status === 'fulfilled' ? averageResult.value.average_score : null,
-  }
-}
-
-/**
- * 下级组织统计的会话内缓存：key = 下级组织 ID → 统计 Promise。
- * 批量人数接口不走向会话缓存，这里在模块内复用统计请求：
- * 组织概览内嵌在总览页，切换菜单再回来时直接复用已有统计，不重复发起请求；
- * 手动刷新（force）或组织/成员数据变化（invalidate 触发）、退出登录时清空。
- */
-const childStatsCache = new Map<string, Promise<OrgChildStats>>()
-
-subscribeCacheInvalidation(() => {
-  childStatsCache.clear()
-})
+const childStats = createOrganizationOverviewStats(queryOrganizationMemberCounts, getPartyScoreOrganizationAverage)
+subscribeCacheInvalidation(childStats.clear)
 
 /**
  * 组织概览区域的可配置项（默认值对应学校端总览页内嵌的组织概览）
@@ -290,12 +192,8 @@ export default function SchoolOrgOverviewView({
   const [page, setPage] = useState(1)
 
   /** 组织新建/编辑弹窗：null 表示关闭 */
-  const [orgModal, setOrgModal] = useState<
-    { mode: 'create' | 'edit'; org?: OrganizationInfo } | null
-  >(null)
-  const [orgSaving, setOrgSaving] = useState(false)
+  const [orgModal, setOrgModal] = useState<OrganizationEditTarget | null>(null)
   const [orgDeleting, setOrgDeleting] = useState(false)
-  const [orgForm] = Form.useForm<OrgFormValues>()
 
   /** 预备党员职位编码；null 表示职位列表尚未加载成功（此时预备党员人数展示占位符） */
   const [reserveCodes, setReserveCodes] = useState<string[] | null>(null)
@@ -442,67 +340,19 @@ export default function SchoolOrgOverviewView({
   const canDeleteOrg =
     showOrgActions && activeOrg !== null && activeOrg.id !== rootOrgId
 
-  /** 弹窗中「上级组织」的可选项：与组织树同一范围，避免把组织挂到页面看不到的组织下 */
-  const parentOptions = useMemo(
-    () => orgsInTree.map((org) => ({ value: org.id, title: `${org.name}（${org.code}）` })),
-    [orgsInTree],
-  )
-
   /** 打开新建弹窗：默认把当前选中组织作为上级（即「新建下级」，也可在弹窗内改上级） */
-  const openCreate = () => {
-    setOrgModal({ mode: 'create' })
-    orgForm.setFieldsValue({ code: '', name: '', parent_id: activeOrgId ?? null })
-  }
-
-  /** 打开编辑弹窗：回填当前选中组织的名称、编码与上级组织 */
+  const openCreate = () => setOrgModal({ mode: 'create', parentId: activeOrgId })
   const openEdit = () => {
-    if (!activeOrg) return
-    setOrgModal({ mode: 'edit', org: activeOrg })
-    orgForm.setFieldsValue({
-      code: activeOrg.code,
-      name: activeOrg.name,
-      parent_id: activeOrg.parent_id,
-    })
+    if (activeOrg) setOrgModal({ mode: 'edit', org: activeOrg })
   }
 
-  /** 保存组织（新建 / 编辑）：成功后重新拉取组织树，由下级统计 effect 自动重算（代码要求 25） */
-  const submitOrg = async () => {
-    if (!orgModal) return
-    setOrgSaving(true)
-    try {
-      const values = await orgForm.validateFields()
-      const body = {
-        code: values.code.trim(),
-        name: values.name.trim(),
-        parent_id: values.parent_id ?? null,
-      }
-      if (orgModal.mode === 'create') {
-        await createOrganization(body)
-        message.success(t('adminOrg.createSuccess'))
-        // 新建后展开其上级组织，确保左侧组织树中能看到新加的下级节点
-        const keys = new Set(expandedKeys.map(Number))
-        if (body.parent_id !== null) keys.add(body.parent_id)
-        setOrgTreeExpanded(uiKey, [...keys])
-      } else {
-        await updateOrganization(orgModal.org!.id, body)
-        message.success(t('adminOrg.updateSuccess'))
-      }
-      setOrgModal(null)
-      // 组织接口在 CRUD 后已自动失效会话缓存，这里再强制拉取一次，确保树与统计立即更新
-      await loadOrgs(true)
-    } catch (err) {
-      // 表单校验失败（errorFields）由弹窗内提示，不再弹全局错误
-      if (err && typeof err === 'object' && 'errorFields' in err) return
-      reportError(err)
-    } finally {
-      setOrgSaving(false)
+  const onOrgSaved = async (parentId: number | null) => {
+    if (orgModal?.mode === 'create' && parentId !== null) {
+      setOrgTreeExpanded(uiKey, [...new Set([...expandedKeys.map(Number), parentId])])
     }
+    await loadOrgs(true)
   }
 
-  /**
-   * 删除当前选中组织：成功后选中态回退到其上级组织，并重新拉取组织树与统计。
-   * 「学院党委」根容器由按钮 disabled 拦截（见渲染处），避免误删学校端根节点。
-   */
   const removeOrg = async () => {
     if (!activeOrg || activeOrg.id === rootOrgId) return
     setOrgDeleting(true)
@@ -534,34 +384,14 @@ export default function SchoolOrgOverviewView({
     const force = forceNextLoadRef.current
     forceNextLoadRef.current = false
     // 手动刷新：丢弃模块内统计缓存（刷新代数同时变化，正常情况下也会重新请求）
-    if (force) childStatsCache.clear()
+    if (force) childStats.clear()
     let cancelled = false
-
-    /**
-     * 取某个下级组织的统计：命中模块内缓存直接复用，未命中才请求并写入。
-     * 失败不缓存，下一次切换组织 / 重跑 effect 时可重试。
-     * @param childId 下级组织 ID（必填）
-     * @returns Promise<OrgChildStats> 该组织（含下级组织）的统计项
-     */
-    function getChildStats(childId: number): Promise<OrgChildStats> {
-      const cacheKey = String(childId)
-      const cached = childStatsCache.get(cacheKey)
-      if (cached) return cached
-      const pending = loadChildStats(childId, reserveCodes, force)
-      childStatsCache.set(cacheKey, pending)
-      pending.catch(() => {
-        if (childStatsCache.get(cacheKey) === pending) {
-          childStatsCache.delete(cacheKey)
-        }
-      })
-      return pending
-    }
 
     void (async () => {
       let firstError: unknown = null
       const entries = await mapInBatches(childIds, async (childId) => {
         try {
-          return [childId, await getChildStats(childId)] as const
+          return [childId, await childStats.load(childId, reserveCodes, force)] as const
         } catch (err) {
           firstError ??= err
           return [childId, {
@@ -800,41 +630,28 @@ export default function SchoolOrgOverviewView({
     <div
       className={`admin-org-view${treeCollapsed || treeHidden ? ' is-tree-collapsed' : ''}`}
     >
-      <section className="panel-card org-tree-card">
-        <header className="panel-card-header">
-          <h3 className="panel-card-title">{t('adminOrg.treeTitle')}</h3>
+      <OrganizationTreePanel
+        title={t('adminOrg.treeTitle')}
+        actions={
           <div className="approval-toolbar">
             <HoverTooltip title={t('common.refresh')}>
               <Button size="small" icon={<ReloadOutlined />} onClick={refresh} />
             </HoverTooltip>
           </div>
-        </header>
-        <div className="panel-card-body">
-          {orgsError ? (
-            <ErrorState message={orgsError} onRetry={() => void loadOrgs(true)} />
-          ) : (
-            <>
-              {/* 组织树搜索走共享的防抖组件，避免每敲一个字符就重建整棵树（代码要求 26） */}
-              <OrgTreeSearchBox value={orgSearch} onChange={setOrgSearch} />
-              <Spin spinning={orgsLoading}>
-                {/* 数据到达后强制重挂载，保证受控 expandedKeys 生效（与组织成员管理页一致） */}
-                <Tree
-                  key={(treeData?.length ?? 0) > 0 ? 'tree-loaded' : 'tree-empty'}
-                  treeData={treeData}
-                  expandedKeys={expandedKeys}
-                  onExpand={(keys: React.Key[]) => {
-                    setOrgTreeExpanded(uiKey, keys.map((k) => Number(k)))
-                  }}
-                  selectedKeys={activeOrgId === null ? [] : [activeOrgId]}
-                  onSelect={onSelectTree}
-                  showLine
-                  blockNode
-                />
-              </Spin>
-            </>
-          )}
-        </div>
-      </section>
+        }
+        loading={orgsLoading}
+        error={orgsError}
+        onRetry={() => void loadOrgs(true)}
+        search={orgSearch}
+        onSearch={setOrgSearch}
+        treeData={treeData}
+        expandedKeys={expandedKeys}
+        selectedId={activeOrgId}
+        onExpand={(keys: React.Key[]) => {
+          setOrgTreeExpanded(uiKey, keys.map((k) => Number(k)))
+        }}
+        onSelect={onSelectTree}
+      />
 
       <section className="panel-card org-members-card">
         <header className="panel-card-header org-member-header">
@@ -966,45 +783,14 @@ export default function SchoolOrgOverviewView({
       </section>
 
       {/* 组织新建/编辑弹窗：字段与校验规则和组织成员管理保持一致 */}
-      <Modal
-        open={orgModal !== null}
-        title={orgModal?.mode === 'create' ? t('adminOrg.newOrg') : t('adminOrg.editOrg')}
-        okText={t('adminOrg.save')}
-        cancelText={t('approval.cancel')}
-        confirmLoading={orgSaving}
-        onCancel={() => setOrgModal(null)}
-        onOk={() => void submitOrg()}
-        forceRender
-        destroyOnHidden
-      >
-        <Form form={orgForm} layout="vertical" style={{ marginTop: 12 }}>
-          <Form.Item
-            name="name"
-            label={t('adminOrg.fieldName')}
-            rules={[{ required: true, message: t('adminOrg.nameRequired') }]}
-          >
-            <Input maxLength={64} />
-          </Form.Item>
-          <Form.Item
-            name="code"
-            label={t('adminOrg.fieldCode')}
-            rules={[{ required: true, message: t('adminOrg.codeRequired') }]}
-          >
-            <Input maxLength={32} />
-          </Form.Item>
-          <Form.Item name="parent_id" label={t('adminOrg.fieldParent')}>
-            <TreeSelect
-              treeData={parentOptions}
-              treeDefaultExpandAll
-              allowClear
-              showSearch
-              treeNodeFilterProp="title"
-              placeholder={t('adminOrg.parentPlaceholder')}
-              onChange={(v: number | undefined) => orgForm.setFieldValue('parent_id', v ?? null)}
-            />
-          </Form.Item>
-        </Form>
-      </Modal>
+      {orgModal && (
+        <OrganizationEditorModal
+          target={orgModal}
+          organizations={orgsInTree}
+          onClose={() => setOrgModal(null)}
+          onSaved={onOrgSaved}
+        />
+      )}
     </div>
   )
 }

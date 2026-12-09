@@ -1,9 +1,9 @@
 /**
- * 党建活动加分申请的「审批意见」流转（复用组件）。
+ * 按实例读取各业务的审批意见流转（复用组件）。
  *
  * 通过 GET /api/approvals/{id}/records 拉取审批实例中的全部审批意见，
  * 按环节顺序展示：决定、操作人、转交对象、意见与时间。
- * 党员端「成绩申报详情」与首页 / 我的成绩记录详情共用。
+ * 加分、请假和学校端只读详情共用。
  */
 import { Spin, Tag } from 'antd'
 import { useEffect, useMemo, useState } from 'react'
@@ -16,7 +16,7 @@ import { useSettingsStore } from '../store/settings'
 import { formatDateTime } from '../utils/datetime'
 import ErrorState from './ErrorState'
 
-interface PartyScoreApprovalRecordsProps {
+interface ApprovalInstanceRecordsProps {
   /** 审批实例 ID（必填） */
   instanceId: number | null
   /** 强制绕过缓存重新请求（打开详情时传 true，保证展示最新意见） */
@@ -47,11 +47,11 @@ const DECISION_TAG_COLOR: Record<ApprovalRecordItem['decision'], string> = {
  * @param props instanceId 为审批实例 ID；force 为是否强制刷新（默认 false）
  * @returns 类型：Element
  */
-export default function PartyScoreApprovalRecords({
+export default function ApprovalInstanceRecords({
   instanceId,
   force = false,
   onRecordsLoaded,
-}: PartyScoreApprovalRecordsProps) {
+}: ApprovalInstanceRecordsProps) {
   const t = useT()
   const locale = useSettingsStore((s) => s.locale)
   const [records, setRecords] = useState<ApprovalRecordItem[]>([])
@@ -64,13 +64,13 @@ export default function PartyScoreApprovalRecords({
     let cancelled = false
     setLoading(true)
     setError(null)
-    if (instanceId === null) {
+    if (instanceId == null) {
       setRecords([])
       setLoading(false)
       onRecordsLoaded?.([])
       return
     }
-    getApprovalRecords(instanceId, force)
+    getApprovalRecords(instanceId, force || retryKey > 0)
       .then((list) => {
         if (!cancelled) {
           setRecords(list)

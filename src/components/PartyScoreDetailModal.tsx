@@ -18,7 +18,7 @@ import { formatDateTime } from '../utils/datetime'
 import { formatPartyScore } from '../utils/partyScore'
 import AttachmentLinks from './AttachmentLinks'
 import ErrorState from './ErrorState'
-import PartyScoreApprovalRecords from './PartyScoreApprovalRecords'
+import ApprovalInstanceRecords from './ApprovalInstanceRecords'
 
 interface PartyScoreDetailModalProps {
   /** 当前要展示详情的记录；null 表示关闭弹窗 */
@@ -122,7 +122,11 @@ export default function PartyScoreDetailModal({
           <div className="party-declaration-records-title">
             {t('partyDeclaration.flowSectionTitle')}
           </div>
-          <PartyScoreApprovalRecords instanceId={detail.approval_instance_id} force />
+          {detail.approval_instance_id != null ? (
+            <ApprovalInstanceRecords instanceId={detail.approval_instance_id} force />
+          ) : loading ? t('common.loading') : error ? (
+            <ErrorState message={error} />
+          ) : t('partyDeclaration.flowEmpty')}
         </div>}
         </>
       ) : null}

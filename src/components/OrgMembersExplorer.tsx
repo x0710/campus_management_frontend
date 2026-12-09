@@ -46,13 +46,12 @@ import {
   MenuFoldOutlined,
   MenuUnfoldOutlined,
   ReloadOutlined,
-  SearchOutlined,
 } from '@ant-design/icons'
-import { Alert, Button, Input, Space, Spin, Table, Tag, Tooltip, Tree, message } from 'antd'
+import { Alert, Button, Space, Table, Tag, Tooltip, message } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import type { TreeProps } from 'antd/es/tree'
 import axios from 'axios'
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { extractErrorReason } from '../api/common'
 import { queryOrgMembers } from '../api/organizations'
@@ -81,6 +80,7 @@ import { exportMemberInfoXlsx, fetchMemberInfoExportRows } from '../utils/member
 import { listOrgDescendantIds } from '../utils/orgTree'
 import ExportScopeModal from './ExportScopeModal'
 import { groupOrganizationMembers, type UserMemberRow } from '../utils/userOrganization'
+import OrganizationTreePanel from './OrganizationTreePanel'
 import ErrorState from './ErrorState'
 import MatchedMembersTable from './MatchedMembersTable'
 import MemberSearchModeToggle from './MemberSearchModeToggle'
@@ -186,45 +186,6 @@ const MemberSearchBar = memo(function MemberSearchBar({
       onChange={setValue}
       onSearch={onSearch}
       loading={loading}
-    />
-  )
-})
-
-/**
- * 组织树搜索框。
- * 输入态留在子组件内部并做 250ms 防抖，避免每敲一个字都让整页（尤其是成员表）重渲染。
- */
-const OrgTreeSearchBox = memo(function OrgTreeSearchBox({
-  value,
-  onChange,
-}: {
-  value: string
-  onChange: (value: string) => void
-}) {
-  const t = useT()
-  const [text, setText] = useState(value)
-
-  // 外部清空（如成员搜索命中后展开目标组织）时同步输入框
-  useEffect(() => {
-    setText(value)
-  }, [value])
-
-  useEffect(() => {
-    if (text === value) return
-    const timer = window.setTimeout(() => onChange(text), 250)
-    return () => window.clearTimeout(timer)
-  }, [text, value, onChange])
-
-  return (
-    <Input.Search
-      allowClear
-      size="small"
-      style={{ marginBottom: 8 }}
-      prefix={<SearchOutlined />}
-      placeholder={t('adminOrg.searchPlaceholder')}
-      value={text}
-      onChange={(e: ChangeEvent<HTMLInputElement>) => setText(e.target.value)}
-      onSearch={(next: string) => onChange(next)}
     />
   )
 })
@@ -879,51 +840,37 @@ export default function OrgMembersExplorer({
   return (
     <div className={`admin-org-view${showOrgTree && treeCollapsed ? ' is-tree-collapsed' : ''}`}>
       {showOrgTree && (
-      <section className="panel-card org-tree-card">
-        <header className="panel-card-header">
-          <h3 className="panel-card-title">{t('memberDetail.orgTreeTitle')}</h3>
-          <Tooltip title={t('memberDetail.refreshOrgsHint')}>
-            <Button
-              size="small"
-              icon={<ReloadOutlined />}
-              onClick={() => onReloadOrgs(true)}
-            />
-          </Tooltip>
-        </header>
-        <div className="panel-card-body">
-          {orgsError ? (
-            <ErrorState message={orgsError} onRetry={() => onReloadOrgs(true)} />
-          ) : (
-            <>
-              <OrgTreeSearchBox value={orgSearch} onChange={setOrgSearch} />
-              <Spin spinning={orgsLoading}>
-                {!orgsLoading && orgs.length === 0 ? (
-                  <Alert type="info" showIcon title={t('orgExplorer.emptyOrgs')} />
-                ) : (
-                  <Tree
-                    key={(treeData?.length ?? 0) > 0 ? 'tree-loaded' : 'tree-empty'}
-                    treeData={treeData}
-                    expandedKeys={expandedKeys}
-                    onExpand={(keys: React.Key[]) => {
-                      search.setFocusKeys(keys)
-                      setOrgTreeExpanded(fromModuleKey, keys.map((k) => Number(k)))
-                    }}
-                    selectedKeys={highlightedOrgId !== null ? [highlightedOrgId] : []}
-                    onSelect={(keys: React.Key[]) => {
-                      // 在「单独查看匹配人员」模式下点击组织树，视为想浏览该组织：自动切回组织内查看
-                      // （false：不要按当前命中人员重新定位，否则会覆盖用户刚选中的组织）
-                      if (search.matchOnly) search.toggleMatchOnly(false)
-                      setSelectedId(fromModuleKey, keys.length ? Number(keys[0]) : null)
-                    }}
-                    showLine
-                    blockNode
-                  />
-                )}
-              </Spin>
-            </>
-          )}
-        </div>
-      </section>
+        <OrganizationTreePanel
+          title={t('memberDetail.orgTreeTitle')}
+          actions={
+            <Tooltip title={t('memberDetail.refreshOrgsHint')}>
+              <Button
+                size="small"
+                icon={<ReloadOutlined />}
+                onClick={() => onReloadOrgs(true)}
+              />
+            </Tooltip>
+          }
+          loading={orgsLoading}
+          error={orgsError}
+          onRetry={() => onReloadOrgs(true)}
+          search={orgSearch}
+          onSearch={setOrgSearch}
+          treeData={treeData}
+          expandedKeys={expandedKeys}
+          selectedId={highlightedOrgId}
+          onExpand={(keys: React.Key[]) => {
+            search.setFocusKeys(keys)
+            setOrgTreeExpanded(fromModuleKey, keys.map((k) => Number(k)))
+          }}
+          onSelect={(keys: React.Key[]) => {
+            // 在「单独查看匹配人员」模式下点击组织树，视为想浏览该组织：自动切回组织内查看
+            // （false：不要按当前命中人员重新定位，否则会覆盖用户刚选中的组织）
+            if (search.matchOnly) search.toggleMatchOnly(false)
+            setSelectedId(fromModuleKey, keys.length ? Number(keys[0]) : null)
+          }}
+          emptyState={orgs.length === 0 && <Alert type="info" showIcon title={t('orgExplorer.emptyOrgs')} />}
+        />
       )}
 
       <section className="panel-card org-members-card">

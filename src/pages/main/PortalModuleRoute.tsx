@@ -67,6 +67,7 @@ const PartyScoreApprovalView = lazy(() => import('../party/PartyScoreApprovalVie
 const BranchWorkbenchView = lazy(() => import('../branch/BranchWorkbenchView'))
 const BranchManageView = lazy(() => import('../branch/BranchManageView'))
 const AcademyWorkbenchView = lazy(() => import('../academy/AcademyWorkbenchView'))
+const ApprovalInstancesView = lazy(() => import('../school/ApprovalInstancesView'))
 const SchoolOverviewView = lazy(() => import('../school/SchoolOverviewView'))
 
 /**
@@ -188,6 +189,8 @@ const MODULE_VIEWS: Partial<Record<`${PortalKey}:${string}`, ComponentType>> = {
   'archive:archive_m8': RepairQueueView,
   // 资料端「奖学金及补助」：复用领导端同一页面，接口为真实的 /api/rewardings
   'archive:archive_m1': RewardingManageView,
+  'leader:leader_m1': ApprovalInstancesView,
+  'school:school_m6': ApprovalInstancesView,
   'leader:leader_m3': LeaderOrgView,
   'leader:leader_m4': PublishAnnouncementView,
   'leader:leader_m5': CalendarManageView,

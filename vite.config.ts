@@ -1,7 +1,38 @@
+import { portalHtml, projectBases } from './scripts/portal.ts'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
 import type { Plugin } from 'vite'
 import { DEFAULT_APP_BASE, adminBaseOf, normalizeAppBase } from './src/config/deployment.ts'
+
+// 双项目开发时先按基路径选择实例，再进入对应项目的 React 路由。
+function projectPortal(mode: string, peerPort: string): Plugin {
+  const bases = projectBases()
+  const peerBase = mode === 'party' ? bases.school : bases.party
+  return {
+    name: 'project-portal',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const url = new URL(req.url ?? '/', 'http://localhost')
+        if (['/', '/campus', '/campus/'].includes(url.pathname)) {
+          res.setHeader('Content-Type', 'text/html; charset=utf-8')
+          res.end(portalHtml(bases))
+          return
+        }
+        if (url.pathname === peerBase || url.pathname.startsWith(peerBase + '/')) {
+          const location = new URL(server.config.server.https ? 'https://localhost' : 'http://localhost')
+          location.host = req.headers.host ?? 'localhost'
+          location.port = peerPort
+          location.pathname = url.pathname
+          location.search = url.search
+          res.writeHead(307, { Location: location.href })
+          res.end()
+          return
+        }
+        next()
+      })
+    },
+  }
+}
 
 /**
  * 管理端不使用 Vite base 前缀（/campus/party/admin -> /campus/admin），
@@ -41,8 +72,12 @@ export default defineConfig(({ mode }) => {
   const isCampus = env.VITE_PROJECT === 'campus'
   return {
     base: `${appBase}/`,
+    cacheDir: `node_modules/.vite/${isCampus ? 'campus' : 'party'}`,
     build: { outDir: isCampus ? 'dist/campus' : 'dist' },
-    plugins: [react(), adminBasePlugin(adminBase, appBase)],
+    plugins: [
+      process.env.CAMPUS_PEER_PORT ? projectPortal(mode, process.env.CAMPUS_PEER_PORT) : undefined,
+      react(), adminBasePlugin(adminBase, appBase),
+    ],
     resolve: {
       // react / react-dom 安装在 campus-ts/node_modules，antd 等安装在 frontend/node_modules，
       // 强制统一解析到同一份 React，避免出现两个 React 副本。

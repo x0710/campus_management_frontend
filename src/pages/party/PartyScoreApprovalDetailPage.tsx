@@ -45,9 +45,9 @@ import {
 } from 'antd'
 import axios from 'axios'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { Navigate, useLocation, useNavigate } from 'react-router'
 import { getApprovalTemplateDetail } from '../../api/approvalmodel'
-import { findApprovalStepById, getApprovalRecords } from '../../api/approvals'
+import { findApprovalStepById } from '../../api/approvals'
 import { getCurrentUser } from '../../api/auth'
 import { extractErrorReason } from '../../api/common'
 import {
@@ -57,10 +57,11 @@ import {
   rejectPartyScore,
   transferPartyScore,
 } from '../../api/partyScores'
-import type { ApprovalInstanceStep, ApprovalRecordItem } from '../../api/types/approvals'
+import type { ApprovalInstanceStep } from '../../api/types/approvals'
 import type { PartyScoreDetail } from '../../api/types/partyScores'
 import { queryUsers } from '../../api/users'
 import AttachmentLinks from '../../components/AttachmentLinks'
+import ApprovalInstanceRecords from '../../components/ApprovalInstanceRecords'
 import ErrorState from '../../components/ErrorState'
 import {
   isPartyScoreStepActionable,
@@ -142,14 +143,15 @@ function PartyScoreApprovalDetail() {
   /** 操作列进入时预选的审批动作 */
   const initialAction = normalizeAction(new URLSearchParams(location.search).get('action'))
 
+  const [stepMissing, setStepMissing] = useState(false)
+  const [recordsVersion, setRecordsVersion] = useState(0)
+  const linkedInstanceId = Number(new URLSearchParams(location.search).get('instance'))
   const [step, setStep] = useState<ApprovalInstanceStep | null>(null)
   const [score, setScore] = useState<PartyScoreDetail | null>(null)
   /** 加分申请详情（GET /api/party-scores/{id}）加载失败时的状态码文案；成功加载后清空 */
   const [detailError, setDetailError] = useState<string | null>(null)
   /** 审批模板名称：undefined 表示加载中；null 表示取不到（回退展示模板 ID） */
   const [templateName, setTemplateName] = useState<string | null | undefined>(undefined)
-  /** 审批流转记录：按环节顺序展示操作人、决定、意见与时间 */
-  const [approvalRecords, setApprovalRecords] = useState<ApprovalRecordItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [myUid, setMyUid] = useState<number | null>(null)
@@ -167,28 +169,6 @@ function PartyScoreApprovalDetail() {
   /** 申请人真实姓名：审批详情就绪后批量查询（失败时 Map 中为 null，回退展示用户 ID） */
   const userNames = useUserNames(score ? [score.user_id] : [])
 
-  /** 审批流转记录涉及的用户：操作人与转交目标 */
-  const recordUserIds = useMemo(
-    () =>
-      approvalRecords.flatMap((record) => [
-        record.operator_id,
-        ...(record.transfer_to === null ? [] : [record.transfer_to]),
-      ]),
-    [approvalRecords],
-  )
-  const recordUserNames = useUserNames(recordUserIds)
-
-  /** 审批记录决定文案：agree/reject/transfer 映射为现有操作文案 */
-  const recordDecisionText = useCallback(
-    (decision: ApprovalRecordItem['decision']) =>
-      decision === 'agree'
-        ? t('partyScoreApproval.approve')
-        : decision === 'reject'
-          ? t('partyScoreApproval.reject')
-          : t('partyScoreApproval.transfer'),
-    [t],
-  )
-
   const load = useCallback(
     async (force = false) => {
       const stepId = Number(stepIdParam)
@@ -198,6 +178,7 @@ function PartyScoreApprovalDetail() {
         return
       }
 
+      setStepMissing(false)
       setLoading(true)
       setError(null)
       try {
@@ -209,6 +190,7 @@ function PartyScoreApprovalDetail() {
         if (!foundStep) {
           setStep(null)
           setScore(null)
+          setStepMissing(true)
           setError(t('partyScoreApproval.stepNotFound'))
           return
         }
@@ -249,14 +231,7 @@ function PartyScoreApprovalDetail() {
           setDetailError(extractErrorReason(err, t))
         }
         setScore(loadedScore)
-
-        try {
-          const records = await getApprovalRecords(foundStep.instance_id, force)
-          setApprovalRecords(records)
-        } catch {
-          // 审批记录仅用于流转展示，接口失败时保持空列表，不影响详情主体
-          setApprovalRecords([])
-        }
+        if (force) setRecordsVersion(n => n + 1)
 
         /*
          * 模板名称：必须以加分申请详情里的 template_id 请求模板详情。
@@ -451,7 +426,7 @@ function PartyScoreApprovalDetail() {
   }
 
   const displayStatus = score?.approval_status === 'rejected' ? 'rejected' : step?.status
-  const actionable = step !== null && isPartyScoreStepActionable(step.status)
+  const actionable = step !== null && step.approver_id === myUid && isPartyScoreStepActionable(step.status)
   const applicantName = score ? userNames.get(score.user_id) : undefined
   const busy = submittingAction !== null
 
@@ -466,6 +441,11 @@ function PartyScoreApprovalDetail() {
     ],
     [t],
   )
+
+  if (stepMissing && Number.isSafeInteger(linkedInstanceId) && linkedInstanceId > 0) {
+    const from = fromModuleKey ?? ''
+    return <Navigate replace to={`${getPortalPath(portalKey)}/approval-instances/${linkedInstanceId}?from=${encodeURIComponent(from)}`} />
+  }
 
   return (
     <div className="party-approval-detail">
@@ -556,7 +536,7 @@ function PartyScoreApprovalDetail() {
                     {formatPartyScore(score.approved_score)}
                   </Descriptions.Item>
                   <Descriptions.Item label={t('partyScoreApproval.fieldApprovalInstanceId')}>
-                    {score.approval_instance_id}
+                    {step.instance_id}
                   </Descriptions.Item>
                   <Descriptions.Item label={t('partyScoreApproval.fieldCreatedAt')}>
                     {formatDateTime(score.created_at, locale)}
@@ -579,81 +559,7 @@ function PartyScoreApprovalDetail() {
                 <h4 className="party-approval-section-title">
                   {t('partyScoreApproval.flowSectionTitle')}
                 </h4>
-                {approvalRecords.length === 0 ? (
-                  <div className="party-approval-flow-empty">
-                    {t('partyScoreApproval.flowEmpty')}
-                  </div>
-                ) : (
-                  <div className="party-approval-flow-list">
-                    {approvalRecords.map((record) => {
-                      const operatorName = recordUserNames.get(record.operator_id)
-                      const transferName =
-                        record.transfer_to === null
-                          ? null
-                          : recordUserNames.get(record.transfer_to)
-                      return (
-                        <div
-                          key={record.id}
-                          className={`party-approval-flow-item party-approval-flow-item--${record.decision}`}
-                        >
-                          <div className="party-approval-flow-head">
-                            <span
-                              className={`party-approval-flow-dot party-approval-flow-dot--${record.decision}`}
-                            />
-                            <span className="party-approval-flow-step">
-                              {t('partyScoreApproval.stepOrderValue', {
-                                n: String(record.step_order),
-                              })}
-                            </span>
-                            <Tag
-                              color={
-                                record.decision === 'agree'
-                                ? 'success'
-                                : record.decision === 'reject'
-                                  ? 'error'
-                                  : 'processing'
-                              }
-                              className="party-approval-flow-decision-tag"
-                            >
-                              {recordDecisionText(record.decision)}
-                            </Tag>
-                            <span className="party-approval-flow-time">
-                              {formatDateTime(record.created_at, locale)}
-                            </span>
-                          </div>
-                          <div className="party-approval-flow-meta">
-                            <span>
-                              <span className="party-approval-flow-meta-label">
-                                {t('partyScoreApproval.flowOperator')}
-                              </span>
-                              {operatorName === undefined
-                                ? t('common.loading')
-                                : (operatorName ?? record.operator_id)}
-                            </span>
-                            {record.transfer_to !== null && (
-                              <span>
-                                <span className="party-approval-flow-meta-label">
-                                  {t('partyScoreApproval.flowTransferTo')}
-                                </span>
-                                {transferName === undefined
-                                  ? t('common.loading')
-                                  : (transferName ?? record.transfer_to)}
-                              </span>
-                            )}
-                          </div>
-                          <div className="party-approval-flow-comment">
-                            <span className="party-approval-flow-comment-label">
-                              {t('partyScoreApproval.flowComment')}
-                            </span>
-                            <span className="party-approval-flow-comment-text">
-                              {record.comment || '—'}
-                            </span>
-                          </div>
-                        </div>
-                      )
-                    })}
-                  </div>
-                )}
+                <ApprovalInstanceRecords key={recordsVersion} instanceId={step.instance_id} force />
               </section>
 
               <section className="party-approval-section">

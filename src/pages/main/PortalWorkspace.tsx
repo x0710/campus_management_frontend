@@ -121,6 +121,7 @@ function PortalWorkspaceContent() {
     if (
       child === 'announcements' ||
       child === 'organization-members' ||
+      child === 'approval-instances' ||
       child === 'party-score-approvals' ||
       child === 'party-scores' ||
       child === 'approval-templates' ||
