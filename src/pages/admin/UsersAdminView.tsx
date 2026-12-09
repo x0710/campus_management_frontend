@@ -8,6 +8,7 @@ import { usePortalParams } from '../../hooks/usePortalParams'
 import { useAccountSwitch } from '../../composables/useAccountSwitch'
 import { isEntryActionTarget } from '../../utils/entryInteraction'
 import { isVisibleUserRole } from '../../config/rbac'
+import { isStudentPosition } from '../../config/positions'
 import { useRequestSequence } from '../../composables/useRequestSequence'
 import { useSharedResource } from '../../composables/useSharedResource'
 import { myRolesResource } from '../../store/referenceData'
@@ -65,6 +66,7 @@ import RecentAccountSwitcher from '../../components/RecentAccountSwitcher'
 import PersonSearchBox from '../../components/PersonSearchBox'
 import { useErrorFeedback } from '../../composables/useErrorFeedback'
 import { usePositionLabel } from '../../composables/usePositionLabel'
+import { usePositionNames } from '../../composables/usePositionNames'
 import { useUserOrganizations } from '../../composables/useUserOrganizations'
 import { useT } from '../../i18n'
 import { formatPaginationTotal } from '../../utils/pagination'
@@ -157,6 +159,8 @@ export default function UsersAdminView() {
   const userOrgs = useUserOrganizations(pageUids)
   // 职位编码 → 职位名称（任职接口只返回编码，展示时映射为名称，管理员附带编号）
   const positionLabel = usePositionLabel()
+  // 新建用户时按所选职位切换「工作地点 / 宿舍」文案
+  const positionNameMap = usePositionNames()
 
   // 双击行进入成员详情页（与组织架构共用同一页面，?from=admin_m1 让侧栏保持高亮本模块）
   const openDetail = useCallback(
@@ -674,8 +678,22 @@ export default function UsersAdminView() {
                         </Form.Item>
                       )}
                     </Form.Item>
-                    <Form.Item name={[field.name, 'workplace']}>
-                      <Input placeholder={t('adminOrg.colWorkplace')} />
+                    <Form.Item noStyle shouldUpdate>
+                      {({ getFieldValue }) => (
+                        <Form.Item name={[field.name, 'workplace']}>
+                          <Input
+                            placeholder={
+                              isStudentPosition(
+                                positionNameMap.get(
+                                  getFieldValue(['posts', field.name, 'position']),
+                                ),
+                              )
+                                ? t('adminOrg.dormitoryPlaceholder')
+                                : t('adminOrg.colWorkplace')
+                            }
+                          />
+                        </Form.Item>
+                      )}
                     </Form.Item>
                     <Button
                       type="text"

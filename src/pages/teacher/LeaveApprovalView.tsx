@@ -6,6 +6,10 @@
  *   1. 列表「操作」列：同意 / 驳回（填写意见后提交）；
  *   2. 双击行打开请假详情弹窗后，弹窗底部同样提供同意 / 驳回（仅等待中/待审批的步骤可用）。
  * 提交意见后通过 invalidate('GET /leaves') 失效缓存并刷新列表。
+ *
+ * 列表只保留请假业务的审批：逐个实例用 GET /api/leaves/by-approval 反查请假单，
+ * 反查 404（如 business_type=party 的党建审批）的行直接屏蔽；
+ * 同时用请假单的 user_id 解析申请人姓名，列表展示「编号 / 姓名 / 审批环节 / 状态 / 到达时间 / 处理时间 / 操作」。
  */
 
 import { useRequestSequence } from '../../composables/useRequestSequence'
@@ -28,6 +32,7 @@ import axios from 'axios'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { queryApprovals, submitApproval } from '../../api/approvals'
+import { getLeaveByApproval } from '../../api/leaves'
 import type {
   ApprovalDecision,
   ApprovalInstanceStep,
@@ -39,6 +44,7 @@ import { getPortalPath } from '../../config/routes'
 import { usePortalParams } from '../../hooks/usePortalParams'
 import ErrorState from '../../components/ErrorState'
 import { useErrorFeedback } from '../../composables/useErrorFeedback'
+import { useUserNames } from '../../composables/useUserNames'
 import { useT } from '../../i18n'
 import { useSettingsStore } from '../../store/settings'
 import { formatDateTime } from '../../utils/datetime'
@@ -49,6 +55,17 @@ import { LEAVE_STATUS_COLOR } from '../../config/leave'
 /** 审批步骤是否可操作（等待中/待审批才允许同意或驳回） */
 function isActionable(status: ApprovalStepStatus): boolean {
   return status === 'waiting' || status === 'pending'
+}
+
+/**
+ * 请假审批行：审批步骤 + 该实例对应请假单的申请人。
+ * applicant_id 为 null 表示请假单读不到（非请假业务的审批实例或暂无权限），列表仍保留但不展示姓名。
+ */
+type LeaveApprovalRow = ApprovalInstanceStep & { applicant_id: number | null }
+
+/** 接口 404：审批实例不属于请假业务（如 business_type=party），列表需屏蔽 */
+function isNotFound(err: unknown): boolean {
+  return axios.isAxiosError(err) && err.response?.status === 404
 }
 
 /**
@@ -65,15 +82,16 @@ export default function LeaveApprovalView() {
   const basePath = getPortalPath(portalKey)
 
   const [uid, setUid] = useState<number | null>(null)
-  const [rows, setRows] = useState<ApprovalInstanceStep[]>([])
+  const [rows, setRows] = useState<LeaveApprovalRow[]>([])
   const [loading, setLoading] = useState(true)
+  const [hasMore, setHasMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [page, setPage] = useState(1)
   const [createdDates, setCreatedDates] = useState<CreatedDateQuery>({})
   const [status, setStatus] = useState<ApprovalStepStatus | 'all'>('all')
   const [submitting, setSubmitting] = useState(false)
   const [action, setAction] = useState<{
-    step: ApprovalInstanceStep
+    step: LeaveApprovalRow
     decision: ApprovalDecision
   } | null>(null)
   const [commentForm] = Form.useForm<{ comment: string }>()
@@ -95,7 +113,24 @@ export default function LeaveApprovalView() {
       ])
       if (!isCurrent()) return
       setUid(me.uid)
-      setRows(list)
+      // 满页说明后端可能还有下一页（按过滤前的原始条数判断，避免被屏蔽的 party 审批影响翻页）
+      setHasMore(list.length === DEFAULT_TABLE_PAGE_SIZE)
+      // 逐个审批实例取对应请假单：既拿到申请人（姓名列），也据此屏蔽非请假业务的审批
+      // （如 business_type=party 的党建审批，后端按实例查请假单返回 404）。
+      const details = await Promise.allSettled(
+        list.map((step) => getLeaveByApproval(step.instance_id)),
+      )
+      if (!isCurrent()) return
+      setRows(
+        list.flatMap((step, index): LeaveApprovalRow[] => {
+          const detail = details[index]
+          if (detail?.status === 'fulfilled') {
+            return [{ ...step, applicant_id: detail.value.user_id }]
+          }
+          // 非请假业务（party 等）直接不展示；其它异常保留行，姓名列显示占位
+          return isNotFound(detail?.reason) ? [] : [{ ...step, applicant_id: null }]
+        }),
+      )
     } catch (err) {
       if (!isCurrent()) return
       if (axios.isAxiosError(err) && err.response?.status === 401) {
@@ -153,14 +188,27 @@ export default function LeaveApprovalView() {
     }
   }
 
-  const columns = useMemo<ColumnsType<ApprovalInstanceStep>>(
+  // 申请人姓名：审批步骤本身不含申请人，按各实例对应请假单的 user_id 批量解析
+  const applicantIds = useMemo(
+    () => rows.flatMap((row) => (row.applicant_id === null ? [] : [row.applicant_id])),
+    [rows],
+  )
+  const applicantNames = useUserNames(applicantIds)
+
+  const columns = useMemo<ColumnsType<LeaveApprovalRow>>(
     () => [
-      { title: t('approval.colStepId'), dataIndex: 'id', key: 'id', width: 78 },
+      { title: t('approval.colNo'), dataIndex: 'id', key: 'id', width: 78 },
       {
-        title: t('approval.colInstanceId'),
-        dataIndex: 'instance_id',
-        key: 'instance_id',
-        width: 148,
+        title: t('approval.colApplicant'),
+        key: 'applicant',
+        width: 120,
+        render: (_, row) => {
+          if (row.applicant_id === null) return '—'
+          if (!applicantNames.has(row.applicant_id)) {
+            return <span className="cell-sub">{t('common.loading')}</span>
+          }
+          return applicantNames.get(row.applicant_id) ?? '—'
+        },
       },
       {
         title: t('approval.colStepOrder'),
@@ -227,11 +275,11 @@ export default function LeaveApprovalView() {
         },
       },
     ],
-    [t, locale, action, commentForm],
+    [t, locale, action, commentForm, applicantNames],
   )
 
   // 裸数组无 total：满页时假定可能还有下一页
-  const total = (page - 1) * DEFAULT_TABLE_PAGE_SIZE + rows.length + (rows.length === DEFAULT_TABLE_PAGE_SIZE ? 1 : 0)
+  const total = (page - 1) * DEFAULT_TABLE_PAGE_SIZE + rows.length + (hasMore ? 1 : 0)
 
   return (
     <div className="data-page-view">
@@ -263,7 +311,7 @@ export default function LeaveApprovalView() {
               onRetry={() => void load()}
             />
           ) : (
-            <Table<ApprovalInstanceStep>
+            <Table<LeaveApprovalRow>
               rowKey="id"
               loading={loading}
               columns={columns}

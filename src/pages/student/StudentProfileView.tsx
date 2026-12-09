@@ -32,6 +32,7 @@ import type { PositionDetail } from '../../api/types/positions'
 import { getUser } from '../../api/users'
 import type { UserDetail } from '../../api/types/users'
 import { extractErrorReason } from '../../api/common'
+import { isStudentPosition } from '../../config/positions'
 import { useT } from '../../i18n'
 import { useSettingsStore } from '../../store/settings'
 import { formatDateOnly, formatDateTime } from '../../utils/datetime'
@@ -320,10 +321,18 @@ export default function StudentProfileView() {
                             t('profile.noData')
                           )}
                         </Descriptions.Item>
-                        <Descriptions.Item label={t('profile.workplace')} span={2}>
+                        <Descriptions.Item
+                          label={
+                            isStudentPosition(uo.positionDetail?.name)
+                              ? t('profile.dormitory')
+                              : t('profile.workplace')
+                          }
+                          span={2}
+                        >
                           <MyWorkplaceField
                             memberId={uo.id}
                             workplace={uo.workplace}
+                            dormitory={isStudentPosition(uo.positionDetail?.name)}
                             onSaved={(workplace) => setOrgs((items) => items.map((item) =>
                               item.id === uo.id ? { ...item, workplace } : item,
                             ))}

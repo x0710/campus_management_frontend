@@ -804,7 +804,7 @@ export default function OrgMembersExplorer({
           ),
       },
       {
-        title: t('adminOrg.colWorkplace'),
+        title: t('adminOrg.colWorkplaceOrDormitory'),
         key: 'workplace',
         render: (_, record) =>
           record.workplaces.length > 0 ? record.workplaces.join('、') : '—',

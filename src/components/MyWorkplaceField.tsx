@@ -12,14 +12,16 @@ interface Props {
   memberId: number
   workplace: string | null
   onSaved: (workplace: string | null) => void
+  /** 该条任职是否为「学生」职位：是则文案展示为「宿舍」 */
+  dormitory?: boolean
 }
 
 /**
  * 仅在本人档案使用，按单条任职记录编辑，避免多职位工作地点被一起覆盖。
- * @param { memberId, workplace, onSaved } 类型：Props；默认值：无；是否必填：必填
+ * @param { memberId, workplace, onSaved, dormitory } 类型：Props；默认值：无；是否必填：必填
  * @returns 类型：Element
  */
-export default function MyWorkplaceField({ memberId, workplace, onSaved }: Props) {
+export default function MyWorkplaceField({ memberId, workplace, onSaved, dormitory = false }: Props) {
   const t = useT()
   const { message } = App.useApp()
   const reportError = useErrorFeedback()
@@ -59,7 +61,7 @@ export default function MyWorkplaceField({ memberId, workplace, onSaved }: Props
       </Space>
       <Modal
         open={open}
-        title={t('profile.editWorkplace')}
+        title={dormitory ? t('profile.editDormitory') : t('profile.editWorkplace')}
         okText={t('common.save')}
         cancelText={t('common.cancel')}
         confirmLoading={saving}
@@ -72,9 +74,9 @@ export default function MyWorkplaceField({ memberId, workplace, onSaved }: Props
         destroyOnHidden
       >
         <label>
-          {t('profile.workplace')}
+          {dormitory ? t('profile.dormitory') : t('profile.workplace')}
           <Input value={draft} onChange={(event) => setDraft(event.target.value)}
-            placeholder={t('profile.workplaceHint')} allowClear disabled={saving} />
+            placeholder={dormitory ? t('profile.dormitoryHint') : t('profile.workplaceHint')} allowClear disabled={saving} />
         </label>
       </Modal>
     </>

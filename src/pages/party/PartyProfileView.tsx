@@ -31,6 +31,7 @@ import PartyPersonalDetails from '../../components/PartyPersonalDetails'
 import { NOTICE_CATEGORY_LABEL_KEYS } from '../../config/notices'
 import { PARTY_NOTICE_PAGE_SIZE } from '../../config/partyDeclaration'
 import { PARTY_POLITICAL_STATUS_NAMES } from '../../config/partyProfile'
+import { isStudentPosition } from '../../config/positions'
 import { useCurrentIdentity } from '../../composables/useCurrentIdentity'
 import { usePartyProfiles } from '../../composables/usePartyProfiles'
 import { useApprovalNoticeNavigation } from '../../composables/useApprovalNoticeNavigation'
@@ -363,10 +364,18 @@ export function ProfileDescriptions() {
                       t('profile.noData')
                     )}
                   </Descriptions.Item>
-                  <Descriptions.Item label={t('profile.workplace')} span={2}>
+                  <Descriptions.Item
+                    label={
+                      isStudentPosition(positionNames.get(org.position))
+                        ? t('profile.dormitory')
+                        : t('profile.workplace')
+                    }
+                    span={2}
+                  >
                     <MyWorkplaceField
                       memberId={org.id}
                       workplace={org.workplace}
+                      dormitory={isStudentPosition(positionNames.get(org.position))}
                       onSaved={(workplace) => setOrgs((items) => items.map((item) =>
                         item.id === org.id ? { ...item, workplace } : item,
                       ))}

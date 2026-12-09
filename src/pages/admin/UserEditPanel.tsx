@@ -1,6 +1,7 @@
 /** 管理员端 - 用户编辑面板：基础信息、组织任职与角色维护。 */
 
 import { isVisibleUserRole } from '../../config/rbac'
+import { isStudentPosition } from '../../config/positions'
 import {
   App as AntdApp,
   Button,
@@ -37,6 +38,7 @@ import { getUser, updateUser } from '../../api/users'
 import type { UserDetail, Gender } from '../../api/types/users'
 import { useErrorFeedback } from '../../composables/useErrorFeedback'
 import { usePositionLabel } from '../../composables/usePositionLabel'
+import { usePositionNames } from '../../composables/usePositionNames'
 import { useT } from '../../i18n'
 import { normalizeGender } from '../../utils/gender'
 
@@ -97,6 +99,9 @@ export default function UserEditPanel({
   const reportError = useErrorFeedback()
   // 职位编码 → 职位名称（任职接口只返回编码，展示时映射为名称，管理员附带编号）
   const positionLabel = usePositionLabel()
+  const positionNameMap = usePositionNames()
+  // 新增任职选中学生职位时，「工作地点」改称「宿舍」
+  const newPositionIsStudent = isStudentPosition(positionNameMap.get(newPosition))
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -246,7 +251,7 @@ export default function UserEditPanel({
         ),
       },
       {
-        title: t('adminOrg.colWorkplace'),
+        title: t('adminOrg.colWorkplaceOrDormitory'),
         dataIndex: 'workplace',
         key: 'workplace',
         render: (v: string | null) => v || '—',
@@ -369,7 +374,11 @@ export default function UserEditPanel({
                 className="org-add-member-place"
                 value={newWorkplace}
                 onChange={(e: ChangeEvent<HTMLInputElement>) => setNewWorkplace(e.target.value)}
-                placeholder={t('adminOrg.workplacePlaceholder')}
+                placeholder={
+                  newPositionIsStudent
+                    ? t('adminOrg.dormitoryPlaceholder')
+                    : t('adminOrg.workplacePlaceholder')
+                }
               />
               <Button
                 type="primary"

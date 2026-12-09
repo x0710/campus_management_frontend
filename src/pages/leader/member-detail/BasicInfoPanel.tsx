@@ -2,6 +2,7 @@
 
 import OrganizationName from '../../../components/OrganizationName'
 import { isVisibleUserRole } from '../../../config/rbac'
+import { isStudentPosition } from '../../../config/positions'
 import { useRequestSequence } from '../../../composables/useRequestSequence'
 import { usePositionFormatter } from '../../../composables/usePositionLabel'
 import { BankOutlined, EditOutlined, TeamOutlined, UserOutlined } from '@ant-design/icons'
@@ -474,6 +475,13 @@ export default function BasicInfoPanel({
                   // 同一组织可能有多个职位记录：按职位编码去重后并列展示，工作地点同样去重合并
                   const positionCodes = uniquePositionCodes(group.items)
                   const workplaces = uniqueWorkplaces(group.items)
+                  // 该组织下只有学生职位时，「工作地点」展示为「宿舍」
+                  const onlyStudentPosition =
+                    positionCodes.length === 1 &&
+                    isStudentPosition(
+                      group.items.find((item) => item.position === positionCodes[0])
+                        ?.positionDetail?.name,
+                    )
                   return (
                     <Card
                       key={group.organization_id}
@@ -520,7 +528,9 @@ export default function BasicInfoPanel({
                           },
                           {
                             key: 'workplace',
-                            label: t('profile.workplace'),
+                            label: onlyStudentPosition
+                              ? t('profile.dormitory')
+                              : t('profile.workplace'),
                             span: 2,
                             children:
                               workplaces.length > 0

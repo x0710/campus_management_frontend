@@ -3,6 +3,7 @@
 import CreatedDateFilter from '../../components/CreatedDateFilter'
 import type { CreatedDateQuery } from '../../api/types/common'
 import { getPortalPath } from '../../config/routes'
+import { isStudentPosition } from '../../config/positions'
 import { usePortalParams } from '../../hooks/usePortalParams'
 
 import { isEntryActionTarget } from '../../utils/entryInteraction'
@@ -85,6 +86,7 @@ import { useSharedResource } from '../../composables/useSharedResource'
 import { myRolesResource } from '../../store/referenceData'
 import { findMemberPage, useMemberSearch } from '../../composables/useMemberSearch'
 import { usePositionLabel } from '../../composables/usePositionLabel'
+import { usePositionNames } from '../../composables/usePositionNames'
 import { useUserNames } from '../../composables/useUserNames'
 import { useUserOrganizations } from '../../composables/useUserOrganizations'
 import { useT } from '../../i18n'
@@ -409,6 +411,9 @@ export default function OrgAdminView({
   const allMemberIds = useMemo(() => memberRows.map((m) => m.user_id), [memberRows])
   // 职位编码 → 职位名称（成员接口只返回编码，展示时映射为名称，管理员附带编号）
   const positionLabel = usePositionLabel(memberRows.length > 0)
+  const positionNameMap = usePositionNames(addModalOpen)
+  // 添加成员弹窗选中的是学生职位时，「工作地点」改称「宿舍」
+  const addingStudent = isStudentPosition(positionNameMap.get(newMember.position))
 
   /** 党委学校端职位筛选可选项：当前组织全量成员中实际出现的职位 */
   const memberPositionOptions = useMemo(() => {
@@ -1448,9 +1453,15 @@ export default function OrgAdminView({
               allowClear
             />
           </Form.Item>
-          <Form.Item label={t('adminOrg.colWorkplace')}>
+          <Form.Item
+            label={addingStudent ? t('adminOrg.colDormitory') : t('adminOrg.colWorkplace')}
+          >
             <Input
-              placeholder={t('adminOrg.workplacePlaceholder')}
+              placeholder={
+                addingStudent
+                  ? t('adminOrg.dormitoryPlaceholder')
+                  : t('adminOrg.workplacePlaceholder')
+              }
               value={newMember.workplace}
               onChange={(e: ChangeEvent<HTMLInputElement>) =>
                 setNewMember((s) => ({ ...s, workplace: e.target.value }))

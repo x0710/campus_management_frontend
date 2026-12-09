@@ -172,7 +172,7 @@ export default function MatchedMembersTable({
         render: (_, row) => positionOf(row),
       },
       {
-        title: t('adminOrg.colWorkplace'),
+        title: t('adminOrg.colWorkplaceOrDormitory'),
         key: 'workplace',
         width: 160,
         render: (_, row) => workplaceOf(row),

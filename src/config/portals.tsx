@@ -373,6 +373,14 @@ export const ACADEMY_PORTAL_KEY: PortalKey = 'academy'
 /** 党委学校端门户 key：仅校级党委（party_sch）职位可访问 */
 export const SCHOOL_PORTAL_KEY: PortalKey = 'school'
 
+/** 全部党建门户：校园平台不提供，普通用户与超级管理员均不可进入 */
+export const PARTY_PORTAL_KEYS: readonly PortalKey[] = [
+  PARTY_PORTAL_KEY,
+  BRANCH_PORTAL_KEY,
+  ACADEMY_PORTAL_KEY,
+  SCHOOL_PORTAL_KEY,
+]
+
 /**
  * 暂不限制角色即可访问的门户：资料端用于沉淀教务/学工资料，访问权限待后期规划，
  * 当前所有登录用户都可进入（仍受「当前项目是否提供该门户」限制）。
@@ -400,29 +408,37 @@ export const PORTAL_PROFILE_MODULE_KEYS: Partial<Record<PortalKey, string>> = {
  */
 export function resolveDefaultPortalKey(positions: { code: string }[]): PortalKey {
   const partyDefault = resolveDefaultPartyPortalKey(positions)
-  // 校园平台不提供任何党建门户，按任职职位分流没有意义，直接落到项目默认门户
+  // 当前项目未提供党建门户时（校园平台），按任职分流没有意义，落到项目默认门户
   return isPortalDisabled(partyDefault) ? DEFAULT_PORTAL_KEY : partyDefault
 }
 
 /**
  * 根据系统角色和组织任职获取当前用户可访问的全部门户（只含当前项目提供的门户）：
  *   项目默认门户：所有登录用户可访问（党建项目为党员端，校园平台为学生端）；
- *   党委支部端：支部职位及学院、学校上级职位；
- *   党委学院端：学院职位及学校上级职位；
- *   党委学校端：仅校级党委职位（party_sch）；
- *   其余门户（管理端 / 学生端 / 教师端 / 领导端）仍按原有角色 code 映射。
+ *   党委支部端：支部职位及学院、学校上级职位（仅党建项目自动授予）；
+ *   党委学院端：学院职位及学校上级职位（仅党建项目自动授予）；
+ *   党委学校端：仅校级党委职位（party_sch，仅党建项目自动授予）；
+ *   其余门户（管理端 / 学生端 / 教师端 / 领导端 / 资料端）按原有角色 code 映射；
+ *   校园平台暂取消门户限制：除党建门户外，其余已启用门户对所有登录用户开放。
  * 返回顺序为项目默认门户、党建各端在前，其余按 PORTALS 定义顺序。
  * @param roles 当前用户的角色列表（必填）
+ * @param positions 当前用户的组织任职职位（可选，默认空数组）
  * @returns 非空的 PortalKey 数组（必返回；至少包含项目默认门户）
  */
 export function getAccessiblePortalKeys(roles: PortalRole[], positions: { code: string }[] = []): PortalKey[] {
+  // 校园平台暂时取消门户限制：党建门户外的已启用门户对所有登录用户开放
+  const openForAll =
+    PROJECT.key === 'campus'
+      ? ENABLED_PORTAL_KEYS.filter((key) => !PARTY_PORTAL_KEYS.includes(key))
+      : []
   const allowed = new Set<PortalKey>([
     DEFAULT_PORTAL_KEY,
     // 资料端等暂不限制角色的门户：所有登录用户可访问（门户是否属于当前项目由后面统一过滤）
     ...OPEN_PORTAL_KEYS,
+    ...openForAll,
     ...getPortalKeysByRoleCodes(roles.map((role) => role.code)),
   ])
-  // 当前项目不提供的门户不进可访问列表（例如校园平台没有党员端 / 支部端）
+  // 党建门户需党建任职，且当前项目不提供时统一过滤（校园平台不提供党建门户）
   const partyKeys: PortalKey[] = getAccessiblePartyPortalKeys(positions).filter(
     (key) => !isPortalDisabled(key),
   )

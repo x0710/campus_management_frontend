@@ -45,7 +45,7 @@ const party: ProjectProfile = {
 
 const campus: ProjectProfile = {
   key: 'campus',
-  // 校园管理平台：学生端 / 教师端 / 资料端 / 领导端 + 管理端
+  // 校园管理平台：学生端 / 教师端 / 资料端 / 领导端 + 管理端（不提供党建门户）
   portals: ['student', 'teacher', 'archive', 'leader', 'admin'],
   defaultPortal: 'student',
   brand: { primary: '#2f54eb', link: '#1d39c4' },
