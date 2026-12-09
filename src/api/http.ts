@@ -18,6 +18,25 @@ export const http = axios.create({
   timeout: 15_000,
 })
 
+/**
+ * 允许单个请求声明「401 不代表登录失效」。
+ * 附件下载/预览使用业务接口签发的短时令牌，令牌过期同样返回 401；
+ * 若按全局规则清理登录态，用户只是点了一下附件就会被踢下线。
+ */
+export interface SoftAuthConfig {
+  /** true 时该请求的 401 只抛给调用方，不清理登录态 */
+  skipAuthLogout?: boolean
+}
+
+/**
+ * 给请求配置打上「401 不清理登录态」标记（用于附件等短时令牌请求）。
+ * @param config 类型：T；默认值：无；是否必填：必填（axios 请求配置）
+ * @returns 类型：T & SoftAuthConfig；带软失败标记的新配置
+ */
+export function withSoftAuth<T extends object>(config: T): T & SoftAuthConfig {
+  return { ...config, skipAuthLogout: true }
+}
+
 http.interceptors.request.use((config) => {
   const readOnlyPost = config.url === '/organizations/member-counts'
   const accountAction = config.url === '/login' || /^\/credentials\/\d+\/impersonate$/.test(config.url ?? '')
@@ -44,6 +63,8 @@ http.interceptors.response.use(
       error.response?.status === 401 &&
       error.config?.url !== '/login' &&
       error.config?.url !== '/auth/cas/callback' &&
+      // 附件等短时令牌请求的 401 只表示链接失效，不能据此清理登录态
+      (error.config as SoftAuthConfig | undefined)?.skipAuthLogout !== true &&
       // 切换身份前的在途请求不能清除新会话。
       error.config?.headers?.Authorization === `Bearer ${useAuthStore.getState().token}`
     ) {

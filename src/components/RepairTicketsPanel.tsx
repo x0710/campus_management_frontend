@@ -736,6 +736,11 @@ export default function RepairTicketsPanel({ mode }: Props) {
                 <AttachmentLinks
                   urls={attachmentUrls}
                   emptyText={t('repair.noAttachments')}
+                  getFreshUrl={
+                    detail
+                      ? (fileId) => getRepairAttachmentLink(detail.id, fileId)
+                      : undefined
+                  }
                 />
               )}
             </section>

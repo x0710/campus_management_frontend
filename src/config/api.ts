@@ -20,3 +20,26 @@ export function isApiUrl(url: string): boolean {
   return /^\/?api(?:\/|$)/.test(url) || (API_BASE !== '' &&
     (url === API_BASE || url.startsWith(`${API_BASE}/`)))
 }
+
+/**
+ * 规范化附件地址：
+ * - 后端可能返回带内网/本机主机名的绝对地址（如 http://127.0.0.1:8000/api/files/1?token=…），
+ *   这种地址在浏览器里不可达，统一改写成当前配置的 API 根地址；
+ * - 其余地址仍按 resolveApiUrl 规则补全前缀。
+ * @param url 类型：string；默认值：无；是否必填：必填（附件地址）
+ * @returns 类型：string；可在浏览器直接请求的地址
+ */
+export function normalizeFileUrl(url: string): string {
+  const value = url.trim()
+  if (!value) return value
+  try {
+    const parsed = new URL(value, 'http://localhost')
+    // 只改写 /files/{id} 这类文件地址，避免误改普通外链
+    if (/\/files\/\d+$/.test(parsed.pathname)) {
+      return resolveApiUrl(`${parsed.pathname}${parsed.search}`)
+    }
+  } catch {
+    /* 无法解析时走原有补全逻辑 */
+  }
+  return resolveApiUrl(value)
+}

@@ -173,6 +173,8 @@ export const PORTALS: PortalDef[] = [
       // 主页固定在菜单第一行：常用功能、每日话题与校园论坛的聚合入口
       { key: 'student_home', status: 'ready', icon: <HomeOutlined /> },
       { key: 'student_m1', status: 'ready', icon: <ScheduleOutlined /> },
+      // 申请中心：请假申请与其他申请（审批模板 + 事由 + 附件）合并为一个入口，页内用页签切换；
+      // 其他申请为过渡实现，暂借成绩申报通道且不启用加分，见 config/studentApplication.ts
       { key: 'student_m2', status: 'ready', icon: <FormOutlined /> },
       // 审批指南：查看已启用的审批模板及审批流程（与党员端「我的-审批指南」同一面板）
       { key: 'student_guide', status: 'ready', icon: <AuditOutlined /> },

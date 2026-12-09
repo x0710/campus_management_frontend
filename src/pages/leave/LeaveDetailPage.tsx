@@ -29,20 +29,19 @@ import {
   Typography,
 } from 'antd'
 import axios from 'axios'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 
 import { findApprovalStepById, submitApproval } from '../../api/approvals'
 import { getCurrentUser } from '../../api/auth'
 import { extractErrorReason } from '../../api/common'
-import { downloadFile } from '../../api/file'
-import { cancelLeave, deleteLeave, getLeave, getLeaveByApproval } from '../../api/leaves'
+import { cancelLeave, deleteLeave, getLeave, getLeaveAttachmentLink, getLeaveByApproval } from '../../api/leaves'
 import type { ApprovalInstanceStep } from '../../api/types/approvals'
 import type { LeaveDetail } from '../../api/types/leaves'
 import ApprovalInstanceRecords from '../../components/ApprovalInstanceRecords'
+import AttachmentLinks from '../../components/AttachmentLinks'
 import ErrorState from '../../components/ErrorState'
 import { getPortalPath } from '../../config/routes'
-import { isApiUrl, resolveApiUrl } from '../../config/api'
 import {
   LEAVE_REQUEST_STATUS_COLOR,
   LEAVE_TYPE_COLOR,
@@ -53,8 +52,9 @@ import { usePortalParams } from '../../hooks/usePortalParams'
 import { useT } from '../../i18n'
 import { useSettingsStore } from '../../store/settings'
 import { formatDateTime } from '../../utils/datetime'
+import { collectAttachmentFileIds, parseFileUrl } from '../../utils/filePreview'
 
-const { Link: TypographyLink, Text } = Typography
+const { Text } = Typography
 
 /** 审批步骤是否可操作（等待中/待审批才允许同意或驳回） */
 function isActionable(status: ApprovalInstanceStep['status']): boolean {
@@ -97,6 +97,10 @@ export default function LeaveDetailPage() {
   const [actionForm] = Form.useForm<{ comment: string }>()
   const [submitting, setSubmitting] = useState<'agree' | 'reject' | null>(null)
   const [acting, setActing] = useState<'withdraw' | 'delete' | null>(null)
+  // 附件：后端只返回文件 ID，需先换短时下载链接才能内联展示图片
+  const [attachmentUrls, setAttachmentUrls] = useState<string[]>([])
+  const [attachmentLoading, setAttachmentLoading] = useState(false)
+  const attachmentRequest = useRef(0)
 
   /** 返回来源列表 */
   const backToList = useCallback(() => {
@@ -148,9 +152,71 @@ export default function LeaveDetailPage() {
     void load()
   }, [load])
 
+  // 附件：后端只返回文件 ID（或可能已过期的文件地址），统一解析出 ID 后重新换取
+  // 5 分钟有效的下载链接，再交给 AttachmentLinks（图片直接内联展示，点开才放大）。
+  // 重新签发可避免沿用详情里早已过期的令牌，导致图片加载 401、点击后被踢下线。
+  const [attachmentError, setAttachmentError] = useState<string | null>(null)
+  /** 附件重试计数：递增以重新签发短时链接 */
+  const [attachmentRetry, setAttachmentRetry] = useState(0)
+  /**
+   * 重新签发单个附件的短时链接（5 分钟有效）。
+   * 渲染缩略图与点击预览前都会调用，避免页面停留过久后令牌过期导致 401。
+   * @param fileId 文件 ID（必填）
+   * @returns Promise<string> 新的附件地址
+   */
+  const refreshAttachmentUrl = useCallback(
+    async (fileId: number): Promise<string> => {
+      if (!leave) throw new Error(t('common.loadFailed'))
+      return (await getLeaveAttachmentLink(leave.id, fileId)).trim()
+    },
+    [leave, t],
+  )
+  useEffect(() => {
+    if (!leave) return
+    const raw = leave.attachment_url ?? ''
+    const fileIds = collectAttachmentFileIds(raw)
+    // 非文件接口的历史直链（外链）保持原样，仅对可识别的文件 ID 重新签发
+    const directUrls = raw
+      .split(/[,\n]/)
+      .map((item) => item.trim())
+      .filter((item) => item && !/^\d+$/.test(item) && parseFileUrl(item).id === undefined)
+    setAttachmentUrls([])
+    setAttachmentError(null)
+    if (fileIds.length === 0 && directUrls.length === 0) {
+      setAttachmentLoading(false)
+      return
+    }
+    const requestId = ++attachmentRequest.current
+    setAttachmentLoading(true)
+    void (async () => {
+      const results = await Promise.allSettled(
+        fileIds.map(async (fileId) => (await getLeaveAttachmentLink(leave.id, fileId)).trim()),
+      )
+      if (requestId !== attachmentRequest.current) return
+      setAttachmentUrls([
+        ...results
+          .filter((result): result is PromiseFulfilledResult<string> =>
+            result.status === 'fulfilled',
+          )
+          .map((result) => result.value)
+          .filter(Boolean),
+        ...directUrls,
+      ])
+      const failure = results.find((result) => result.status === 'rejected')
+      if (failure && failure.status === 'rejected') {
+        setAttachmentError(extractErrorReason(failure.reason, t))
+      }
+      setAttachmentLoading(false)
+    })()
+    return () => {
+      attachmentRequest.current += 1
+    }
+  }, [leave, attachmentRetry, t])
+
   // 申请人 / 流转操作人姓名
   const applicantNames = useUserNames(leave ? [leave.user_id] : [])
   const applicantName = leave ? applicantNames.get(leave.user_id) : undefined
+
   const status = leave?.status ?? step?.status
   const statusColor = status
     ? LEAVE_REQUEST_STATUS_COLOR[status as keyof typeof LEAVE_REQUEST_STATUS_COLOR] ?? 'default'
@@ -224,51 +290,6 @@ export default function LeaveDetailPage() {
     }
   }
 
-  /** 下载附件：兼容签名 URL 与逗号分隔的文件 ID */
-  const handleDownloadAttachment = async (fileId: number) => {
-    try {
-      await downloadFile(fileId)
-    } catch (err) {
-      reportError(err)
-    }
-  }
-
-  /** 附件展示 */
-  const renderAttachment = (raw: string) => {
-    const value = raw.trim()
-    if (!value) return <Text type="secondary">{t('leaveDetail.noAttachment')}</Text>
-    if (isApiUrl(value) || /^https?:\/\//i.test(value)) {
-      return (
-        <TypographyLink
-          href={isApiUrl(value) ? resolveApiUrl(value) : value}
-          target="_blank"
-          rel="noreferrer"
-        >
-          {t('leaveDetail.viewAttachment')}
-        </TypographyLink>
-      )
-    }
-    const fileIds = value
-      .split(',')
-      .map((item) => Number(item.trim()))
-      .filter((id) => Number.isInteger(id) && id > 0)
-    if (fileIds.length === 0) return <Text type="secondary">{value}</Text>
-    return (
-      <span className="leave-detail-attachment-list">
-        {fileIds.map((fileId, index) => (
-          <Button
-            key={fileId}
-            type="link"
-            size="small"
-            onClick={() => void handleDownloadAttachment(fileId)}
-          >
-            {t('leaveDetail.downloadAttachment', { n: index + 1 })}
-          </Button>
-        ))}
-      </span>
-    )
-  }
-
   if (stepMissing && Number.isSafeInteger(linkedInstanceId) && linkedInstanceId > 0) {
     const from = backModuleKey
     return <Navigate replace to={`${getPortalPath(portalKey)}/approval-instances/${linkedInstanceId}?from=${encodeURIComponent(from)}`} />
@@ -331,6 +352,9 @@ export default function LeaveDetailPage() {
                   <Descriptions.Item label={t('leaveDetail.createdAt')}>
                     {formatDateTime(leave.created_at, locale)}
                   </Descriptions.Item>
+                  <Descriptions.Item label={t('approval.colInstanceId')}>
+                    {leave.approval_id}
+                  </Descriptions.Item>
                 </Descriptions>
                 <div className="party-approval-reason-block">
                   <div className="party-approval-reason-label">
@@ -351,7 +375,22 @@ export default function LeaveDetailPage() {
                 <h4 className="party-approval-section-title">
                   {t('leaveDetail.attachment')}
                 </h4>
-                {renderAttachment(leave.attachment_url ?? '')}
+                {/* 文件 ID 已重新换成本次加载的短时链接，直接复用 AttachmentLinks：图片无需点击即内联展示 */}
+                {attachmentError ? (
+                  <ErrorState
+                    message={attachmentError}
+                    onRetry={() => setAttachmentRetry((value) => value + 1)}
+                  />
+                ) : null}
+                {attachmentLoading ? (
+                  <Text type="secondary">{t('common.loading')}</Text>
+                ) : (
+                  <AttachmentLinks
+                    urls={attachmentUrls}
+                    emptyText={t('leaveDetail.noAttachment')}
+                    getFreshUrl={refreshAttachmentUrl}
+                  />
+                )}
               </section>
             </div>
           </section>

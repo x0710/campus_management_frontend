@@ -37,6 +37,9 @@ const ApprovalTemplateDetailPage = lazy(
 const MemberDetailPage = lazy(() => import('./pages/leader/MemberDetailPage'))
 const BulkAddMembersView = lazy(() => import('./pages/admin/BulkAddMembersView'))
 const StudentDailyTopicView = lazy(() => import('./pages/student/StudentDailyTopicView'))
+const StudentApplicationDetailPage = lazy(
+  () => import('./pages/student/StudentApplicationDetailPage'),
+)
 const StudentForumView = lazy(() => import('./pages/student/StudentForumView'))
 const StudentForumCreateView = lazy(() => import('./pages/student/StudentForumCreateView'))
 const StudentForumPostView = lazy(() => import('./pages/student/StudentForumPostView'))
@@ -113,6 +116,9 @@ export default function App() {
               <Route path="approval-instances/:instanceId" element={<ApprovalInstanceDetailPage />} />
               <Route path="leaves/:leaveId" element={<LeaveDetailPage />} />
               <Route path="leave-approvals/:stepId" element={<LeaveDetailPage />} />
+              {/* 学生端「我的申请」详情：列表双击或点「查看」进入，沿用同一界面壳与侧栏
+                  （?from=<moduleKey>），展示申请内容、审批流转并可撤回审核中的申请 */}
+              <Route path="applications/:applicationId" element={<StudentApplicationDetailPage />} />
               {/* 公告新建（必须先于 :id 声明，避免 /announcements/new 被当作 id="new" 匹配） */}
               <Route path="announcements/new" element={<AnnouncementEditorPage />} />
               {/* 公告编辑：带 id，走 GET/PATCH /api/announcements/{id} */}

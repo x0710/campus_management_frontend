@@ -2,8 +2,8 @@
  * 文件模块：文件上传（POST /api/files）、文件下载（GET /api/files/{id}）、文件软删除（DELETE /api/files/{id}）。
  * 接口契约以后端 Swagger 为准。
  */
-import { http } from './http'
-import { resolveApiUrl } from '../config/api'
+import { http, withSoftAuth } from './http'
+import { normalizeFileUrl } from '../config/api'
 import type { UploadedFileResponse } from './types/file'
 
 /**
@@ -60,10 +60,10 @@ export async function downloadFile(
   id: number,
   options?: DownloadFileOptions,
 ): Promise<void> {
-  const res = await http.get<Blob>(`/files/${id}`, {
-    responseType: 'blob',
+  const res = await http.get<Blob>(`/files/${id}`, withSoftAuth({
+    responseType: 'blob' as const,
     params: options?.token ? { token: options.token } : undefined,
-  })
+  }))
   const header = res.headers['content-disposition'] as string | undefined
   const name =
     options?.filename ?? parseContentDispositionFilename(header) ?? `file-${id}`
@@ -87,10 +87,10 @@ export async function downloadFile(
  * @returns Promise<Blob> 文件内容
  */
 export async function fetchFileBlob(id: number, token?: string): Promise<Blob> {
-  const res = await http.get<Blob>(`/files/${id}`, {
-    responseType: 'blob',
+  const res = await http.get<Blob>(`/files/${id}`, withSoftAuth({
+    responseType: 'blob' as const,
     params: token ? { token } : undefined,
-  })
+  }))
   return res.data
 }
 
@@ -101,7 +101,10 @@ export async function fetchFileBlob(id: number, token?: string): Promise<Blob> {
  * @returns Promise<Blob> 文件内容
  */
 export async function fetchFileBlobByUrl(url: string): Promise<Blob> {
-  const res = await http.get<Blob>(resolveApiUrl(url), { baseURL: '', responseType: 'blob' })
+  const res = await http.get<Blob>(normalizeFileUrl(url), withSoftAuth({
+    baseURL: '',
+    responseType: 'blob' as const,
+  }))
   return res.data
 }
 

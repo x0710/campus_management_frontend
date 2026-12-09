@@ -28,7 +28,7 @@ import {
 } from '../../config/organization'
 import { useT } from '../../i18n'
 const AnnouncementsView = lazy(() => import('./AnnouncementsView'))
-const LeaveApplyView = lazy(() => import('../student/LeaveApplyView'))
+const StudentApplyCenterView = lazy(() => import('../student/StudentApplyCenterView'))
 const StudentProfileView = lazy(() => import('../student/StudentProfileView'))
 const SchoolCalendarView = lazy(() => import('../student/SchoolCalendarView'))
 const ScheduleView = lazy(() => import('../student/ScheduleView'))
@@ -164,7 +164,8 @@ const MODULE_VIEWS: Partial<Record<`${PortalKey}:${string}`, ComponentType>> = {
   'student:student_learning': LearningCenterView,
   'student:student_repair': RepairRequestView,
   'student:student_m1': ScheduleView,
-  'student:student_m2': LeaveApplyView,
+  // 学生端「申请中心」：请假申请与其他申请合并为同一入口，页内用页签切换
+  'student:student_m2': StudentApplyCenterView,
   // 学生端「审批指南」：与党员端「我的-审批指南」共用同一面板
   'student:student_guide': StudentApprovalGuideView,
   'student:student_m3': GradesView,

@@ -23,6 +23,7 @@ import type { ColumnsType } from 'antd/es/table'
 import axios from 'axios'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { extractErrorReason } from '../api/common'
+import { HTTP_STATUS_REASON_KEYS } from '../config/http'
 import { downloadFile, fetchFileBlob, fetchFileBlobByUrl } from '../api/file'
 import { useT } from '../i18n'
 import { readDocxText } from '../utils/docxReader'
@@ -76,11 +77,28 @@ function resolveFileRef(file: PreviewFile): { id?: number; token?: string } {
 
 /**
  * 把异常转成可展示文案；普通 Error 优先展示自身 message。
+ * 文件接口用 blob 响应，401 时错误正文也是 Blob，需要先读出其中的后端原因，
+ * 否则只会展示「401 登录状态已失效」而看不到「文件访问链接无效或已过期」。
  * @param err 捕获到的异常（必填）
  * @param t 翻译函数（必填）
- * @returns 展示文案
+ * @returns Promise<string> 展示文案
  */
-function toErrorText(err: unknown, t: ReturnType<typeof useT>): string {
+async function toErrorText(err: unknown, t: ReturnType<typeof useT>): Promise<string> {
+  if (axios.isAxiosError(err) && err.response) {
+    const data = err.response.data
+    if (data instanceof Blob) {
+      try {
+        const detail = (await data.text()).trim()
+        if (detail) {
+          const status = err.response.status
+          const reason = t(HTTP_STATUS_REASON_KEYS[status] ?? 'common.errUnknown')
+          return `${status} ${reason}：${detail}`
+        }
+      } catch {
+        /* 读取失败时退回通用文案 */
+      }
+    }
+  }
   if (err instanceof Error && !axios.isAxiosError(err) && err.message) return err.message
   return extractErrorReason(err, t)
 }
@@ -128,6 +146,8 @@ export default function FilePreviewModal({ file, open, onClose }: Props) {
 
     const load = async () => {
       const { id, token } = resolveFileRef(file)
+      // 文件接口必须带业务接口签发的 token；缺令牌时直接提示，不再发出必然 401 的请求
+      if (id !== undefined && !token) throw new Error(t('common.attachmentTokenMissing'))
       const blob = id !== undefined
         ? await fetchFileBlob(id, token)
         : file.url
@@ -175,8 +195,9 @@ export default function FilePreviewModal({ file, open, onClose }: Props) {
     }
 
     void load()
-      .catch((err: unknown) => {
-        if (!cancelled) setError(toErrorText(err, t))
+      .catch(async (err: unknown) => {
+        if (cancelled) return
+        setError(await toErrorText(err, t))
       })
       .finally(() => {
         if (!cancelled) setLoading(false)

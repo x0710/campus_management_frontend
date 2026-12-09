@@ -124,6 +124,7 @@ function PortalWorkspaceContent() {
       child === 'approval-instances' ||
       child === 'party-score-approvals' ||
       child === 'party-scores' ||
+      child === 'applications' ||
       child === 'approval-templates' ||
       child === BULK_ADD_MEMBERS_ROUTE
     ) {

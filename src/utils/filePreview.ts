@@ -60,6 +60,31 @@ export function parseFileUrl(url?: string | null): { id?: number; token?: string
 }
 
 /**
+ * 从后端返回的附件字段中提取文件 ID 列表。
+ * 兼容三种历史格式（同一字段可能混用）：
+ * - 逗号分隔的文件 ID：`12,15`；
+ * - 单个 / 多个 `/api/files/{id}?token=…` 地址（逗号或换行分隔）；
+ * - 其他无法识别的内容会被忽略，避免把整段文本当成文件。
+ * @param raw 附件字段原始值（可选；空值返回空数组）
+ * @returns number[] 去重后的文件 ID 列表
+ */
+export function collectAttachmentFileIds(raw?: string | null): number[] {
+  if (!raw) return []
+  const ids = new Set<number>()
+  for (const part of raw.split(/[,\n]/)) {
+    const value = part.trim()
+    if (!value) continue
+    if (/^\d+$/.test(value)) {
+      ids.add(Number(value))
+      continue
+    }
+    const { id } = parseFileUrl(value)
+    if (id !== undefined) ids.add(id)
+  }
+  return [...ids]
+}
+
+/**
  * 0 基列序号转 Excel 列名（0 → A，26 → AA）。
  * @param index 0 基列序号（必填）
  * @returns Excel 列名

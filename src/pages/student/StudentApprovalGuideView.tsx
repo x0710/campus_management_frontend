@@ -2,7 +2,8 @@
  * 学生端 - 审批指南。
  *
  * 菜单入口固定展示已启用的审批模板及其流程，效果与党员端「我的-审批指南」一致，
- * 直接复用 ApprovalGuidePanel（包含模板列表、加分细则、步骤与模拟审批人解析）。
+ * 直接复用 ApprovalGuidePanel（包含模板列表、审批说明、步骤与模拟审批人解析）。
+ * 校园侧的「审批说明」措辞由 i18n/terminology/campus.ts 覆盖，不展示党建的「加分细则」。
  * 手动刷新时重新挂载面板并绕过会话缓存，确保看到最新的模板与流程。
  */
 import { AuditOutlined, ReloadOutlined } from '@ant-design/icons'

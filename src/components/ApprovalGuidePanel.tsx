@@ -3,10 +3,12 @@
  *
  * 数据来源：
  * - GET /api/approvals/templates 审批模板列表（会话缓存，只保留启用中的模板）；
- * - GET /api/approvals/templates/{id} 模板详情（展开时按需加载步骤与「加分细则」）；
+ * - GET /api/approvals/templates/{id} 模板详情（展开时按需加载步骤与说明文案）；
  * - POST /api/approvals/templates/{id}/mock 模拟提交，解析各步骤实际审批人。
  *
  * 党员端「我的-审批指南」与学生端「审批指南」菜单共用本组件，避免重复实现；
+ * 模板 description 的标题按项目用语区分：党建为「加分细则」，校园为「审批说明」
+ * （见 i18n/terminology/party.ts 与 campus.ts）。
  * 步骤中的「审批人角色」为职位编码，展示时映射为职位名称（映射失败回退编码）。
  */
 import { Alert, Button, Collapse, Empty, Spin, Steps, Tag } from 'antd'
