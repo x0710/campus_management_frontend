@@ -48,6 +48,8 @@ import { useT } from '../../i18n'
 import SchoolOrgOverviewView from '../school/SchoolOrgOverviewView'
 import { countEthnicMinority } from '../../utils/ethnic'
 import { formatPartyScoreTotalDecimal } from '../../utils/partyScore'
+import { countPartyGrades, type PartyGradeCounts } from '../../utils/partyGradeDistribution'
+import PartyGradePieChart from '../../components/PartyGradePieChart'
 
 /** AcademyWorkbenchView 组件。
  * @returns 类型：Element
@@ -77,6 +79,8 @@ export default function AcademyWorkbenchView() {
   const [minorityMembers, setMinorityMembers] = useState<number | null>(null)
   /** 本院党建活动加分平均分（后端为字符串；null 表示无数据或加载失败） */
   const [averageScore, setAverageScore] = useState<string | null>(null)
+  /** 本院各先锋指数等级人数（前端根据成员分数计算；null 表示加载中或未取到） */
+  const [gradeCounts, setGradeCounts] = useState<PartyGradeCounts | null>(null)
   /** 待审核申报条数（waiting + pending，与支部端工作台同一口径） */
   const [todoApprove, setTodoApprove] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
@@ -111,9 +115,10 @@ export default function AcademyWorkbenchView() {
         setMaleProbationaryMembers(null)
         setFemaleProbationaryMembers(null)
         setAverageScore(null)
+        setGradeCounts(null)
         return
       }
-      const [memberCounts, average, partyCounts] = await Promise.all([
+      const [memberCounts, average, partyCounts, counts] = await Promise.all([
         // 学院总人数与少数民族人数同一次统计：include=ethnic 返回 ethnic_counts
         queryOrganizationMemberCounts([{ org_id: orgId, recursive: true }], ['ethnic']),
         getPartyScoreOrganizationAverage({ organization_id: orgId, recursive: true }),
@@ -122,6 +127,7 @@ export default function AcademyWorkbenchView() {
           PARTY_FULL_MEMBER_STATUS_NAME,
           PARTY_PROBATIONARY_STATUS_NAME,
         ]),
+        countPartyGrades(orgId),
       ])
       setMembers(memberCounts[0]?.member_count ?? 0)
       setMinorityMembers(countEthnicMinority(memberCounts[0]?.ethnic_counts))
@@ -132,6 +138,7 @@ export default function AcademyWorkbenchView() {
       setMaleProbationaryMembers(partyCounts[PARTY_PROBATIONARY_STATUS_NAME]?.male ?? null)
       setFemaleProbationaryMembers(partyCounts[PARTY_PROBATIONARY_STATUS_NAME]?.female ?? null)
       setAverageScore(average.average_score)
+      setGradeCounts(counts)
     } catch (err) {
       // 401 由 http 拦截器统一处理登录态，此处不重复提示
       if (!(axios.isAxiosError(err) && err.response?.status === 401)) {
@@ -177,7 +184,10 @@ export default function AcademyWorkbenchView() {
         <div className="panel-card-body">
           {/* 学院先锋指数总览 */}
           <h4 className="academy-section-title">{t('academy.overviewTitle')}</h4>
-          <div className="academy-overview">
+          {/* 左：数据统计；右：先锋等级人数占比饼图 */}
+          <div className="party-overview-layout">
+            <div className="party-overview-stats">
+              <div className="academy-overview">
             <div className="academy-overview-item">
               <span className="academy-overview-label">{t('academy.statMembers')}</span>
               <span className="academy-overview-value">
@@ -245,6 +255,38 @@ export default function AcademyWorkbenchView() {
               <span className="academy-overview-label">{t('academy.statAvgScore')}</span>
               <span className="academy-overview-value">{averageText}</span>
             </div>
+            {/* 先锋指数各等级人数（含全部下级组织，按成员去重） */}
+            <div className="academy-overview-item">
+              <span className="academy-overview-label">{t('party.statPioneerMembers')}</span>
+              <span className="academy-overview-value">
+                {statText(gradeCounts?.pioneer ?? null)}
+                <em className="academy-overview-unit">{t('academy.membersUnit')}</em>
+              </span>
+            </div>
+            <div className="academy-overview-item">
+              <span className="academy-overview-label">{t('party.statDemonstrationMembers')}</span>
+              <span className="academy-overview-value">
+                {statText(gradeCounts?.demonstration ?? null)}
+                <em className="academy-overview-unit">{t('academy.membersUnit')}</em>
+              </span>
+            </div>
+            <div className="academy-overview-item">
+              <span className="academy-overview-label">{t('party.statProgressMembers')}</span>
+              <span className="academy-overview-value">
+                {statText(gradeCounts?.progress ?? null)}
+                <em className="academy-overview-unit">{t('academy.membersUnit')}</em>
+              </span>
+            </div>
+            <div className="academy-overview-item">
+              <span className="academy-overview-label">{t('party.statWarningMembers')}</span>
+              <span className="academy-overview-value">
+                {statText(gradeCounts?.warning ?? null)}
+                <em className="academy-overview-unit">{t('academy.membersUnit')}</em>
+              </span>
+            </div>
+              </div>
+            </div>
+            <PartyGradePieChart counts={gradeCounts} loading={loading} />
           </div>
         </div>
       </section>

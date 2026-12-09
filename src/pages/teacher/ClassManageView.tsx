@@ -11,7 +11,6 @@
  * 成员详情页复用领导端 MemberDetailPage，经 ?from=teacher_m3 让侧栏高亮本模块，
  * 并在该来源下隐藏成绩/违规编辑入口（老师端为只读查询，见 MEMBER_DETAIL_READONLY_FROM_MODULES）。
  */
-import { Alert } from 'antd'
 import axios from 'axios'
 import { useCallback, useEffect, useState } from 'react'
 import { getCurrentUser } from '../../api/auth'
@@ -56,11 +55,6 @@ export default function ClassManageView() {
 
   return (
     <div className="org-explorer-page">
-      <Alert
-        type="info"
-        showIcon
-        title={t('teacherClass.scopeHint')}
-      />
       <OrgMembersExplorer
         orgs={orgs}
         orgsLoading={orgsLoading}
@@ -69,6 +63,8 @@ export default function ClassManageView() {
         onReloadOrgs={() => void loadOrgs()}
         fromModuleKey="teacher_m3"
         autoSelectFirst
+        /* 班级管理不需要按创建日期筛选 */
+        showCreatedDateFilter={false}
       />
     </div>
   )

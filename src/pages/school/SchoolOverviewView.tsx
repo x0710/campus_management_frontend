@@ -27,6 +27,7 @@ import { extractErrorReason } from '../../api/common'
 import { listAllOrganizations, queryOrganizationMemberCounts } from '../../api/organizations'
 import { getPartyScoreOrganizationAverage } from '../../api/partyScores'
 import ErrorState from '../../components/ErrorState'
+import PartyGradePieChart from '../../components/PartyGradePieChart'
 import { countOrgMembersByPositionNamesWithGender } from '../../composables/useOrgPositionMemberCounts'
 import {
   ORG_BRANCH_NAME_KEYWORD,
@@ -39,6 +40,7 @@ import {
 } from '../../config/partyProfile'
 import { useT } from '../../i18n'
 import { formatPartyScoreTotalDecimal } from '../../utils/partyScore'
+import { countPartyGrades } from '../../utils/partyGradeDistribution'
 import { countEthnicMinority } from '../../utils/ethnic'
 import { collectOrgSubtree } from '../../utils/orgTree'
 import SchoolOrgOverviewView from './SchoolOrgOverviewView'
@@ -63,6 +65,14 @@ interface OverviewStats {
   femaleProbationaryMembers: number | null
   /** 全校组织先锋指数平均分（后端 DecimalText） */
   averageScore: string | null
+  /** 先锋级人数（总分 ≥ 90） */
+  pioneerMembers: number | null
+  /** 示范级人数（总分 ≥ 80） */
+  demonstrationMembers: number | null
+  /** 进位级人数（总分 ≥ 70） */
+  progressMembers: number | null
+  /** 警示级人数（总分 < 70） */
+  warningMembers: number | null
   /** 党组织个数（学院党委及其全部下级组织） */
   partyOrgCount: number | null
   /** 党委个数（学院党委的直接下级） */
@@ -83,6 +93,10 @@ const EMPTY_STATS: OverviewStats = {
   maleProbationaryMembers: null,
   femaleProbationaryMembers: null,
   averageScore: null,
+  pioneerMembers: null,
+  demonstrationMembers: null,
+  progressMembers: null,
+  warningMembers: null,
   partyOrgCount: null,
   committeeCount: null,
   generalBranchCount: null,
@@ -106,7 +120,7 @@ subscribeCacheInvalidation(() => {
  * @returns Promise<OverviewStats> 统计结果
  */
 async function fetchOverviewStats(): Promise<OverviewStats> {
-  const [memberCounts, average, organizations, partyCounts] = await Promise.all([
+  const [memberCounts, average, organizations, partyCounts, gradeCounts] = await Promise.all([
     // 组织人数与少数民族人数同一次统计：include=ethnic 返回 ethnic_counts
     queryOrganizationMemberCounts(
       [{ org_id: SCHOOL_COLLEGE_PARENT_ORG_ID, recursive: true }],
@@ -122,6 +136,8 @@ async function fetchOverviewStats(): Promise<OverviewStats> {
       PARTY_FULL_MEMBER_STATUS_NAME,
       PARTY_PROBATIONARY_STATUS_NAME,
     ]),
+    // 各等级人数：前端拉取全校成员 uid 后批量取分数再分档统计
+    countPartyGrades(SCHOOL_COLLEGE_PARENT_ORG_ID),
   ])
 
   // 党组织个数：学院党委容器及其全部下级组织
@@ -153,6 +169,10 @@ async function fetchOverviewStats(): Promise<OverviewStats> {
     maleProbationaryMembers: partyCounts[PARTY_PROBATIONARY_STATUS_NAME]?.male ?? null,
     femaleProbationaryMembers: partyCounts[PARTY_PROBATIONARY_STATUS_NAME]?.female ?? null,
     averageScore: average.average_score,
+    pioneerMembers: gradeCounts.pioneer,
+    demonstrationMembers: gradeCounts.demonstration,
+    progressMembers: gradeCounts.progress,
+    warningMembers: gradeCounts.warning,
     partyOrgCount: subtree.length,
     committeeCount,
     generalBranchCount,
@@ -272,6 +292,30 @@ export default function SchoolOverviewView() {
       value: averageText,
     },
     {
+      key: 'pioneerMembers',
+      label: t('party.statPioneerMembers'),
+      value: statText(stats.pioneerMembers),
+      unit: t('school.membersUnit'),
+    },
+    {
+      key: 'demonstrationMembers',
+      label: t('party.statDemonstrationMembers'),
+      value: statText(stats.demonstrationMembers),
+      unit: t('school.membersUnit'),
+    },
+    {
+      key: 'progressMembers',
+      label: t('party.statProgressMembers'),
+      value: statText(stats.progressMembers),
+      unit: t('school.membersUnit'),
+    },
+    {
+      key: 'warningMembers',
+      label: t('party.statWarningMembers'),
+      value: statText(stats.warningMembers),
+      unit: t('school.membersUnit'),
+    },
+    {
       key: 'partyOrgCount',
       label: t('school.statPartyOrgs'),
       value: statText(stats.partyOrgCount),
@@ -301,16 +345,34 @@ export default function SchoolOverviewView() {
       <section className="panel-card school-stat-card">
         <div className="panel-card-body">
           <h4 className="school-section-title">{t('school.cockpitTitle')}</h4>
-          <div className="school-overview">
-            {statItems.map((item) => (
-              <div className="school-overview-item" key={item.key}>
-                <span className="school-overview-label">{item.label}</span>
-                <span className="school-overview-value">
-                  {item.value}
-                  {item.unit && <em className="school-overview-unit">{item.unit}</em>}
-                </span>
+          {/* 左：数据统计；右：先锋等级人数占比饼图 */}
+          <div className="party-overview-layout">
+            <div className="party-overview-stats">
+              <div className="school-overview">
+                {statItems.map((item) => (
+                  <div className="school-overview-item" key={item.key}>
+                    <span className="school-overview-label">{item.label}</span>
+                    <span className="school-overview-value">
+                      {item.value}
+                      {item.unit && <em className="school-overview-unit">{item.unit}</em>}
+                    </span>
+                  </div>
+                ))}
               </div>
-            ))}
+            </div>
+            <PartyGradePieChart
+              counts={
+                loading
+                  ? null
+                  : {
+                      pioneer: stats.pioneerMembers ?? 0,
+                      demonstration: stats.demonstrationMembers ?? 0,
+                      progress: stats.progressMembers ?? 0,
+                      warning: stats.warningMembers ?? 0,
+                    }
+              }
+              loading={loading}
+            />
           </div>
         </div>
       </section>

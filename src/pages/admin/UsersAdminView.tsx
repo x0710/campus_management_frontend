@@ -1,4 +1,4 @@
-/** 管理员端 - 用户管理：搜索、分页、增删改与详情查看。 */
+/** 管理员端 - 用户管理：搜索、分页、增删改与详情查看；批量导入复用「批量添加新成员」页（Excel 校验导入）。 */
 
 import CreatedDateFilter from '../../components/CreatedDateFilter'
 import type { CreatedDateQuery } from '../../api/types/common'
@@ -46,10 +46,8 @@ import {
   queryUsers,
   resetUserPassword,
 } from '../../api/users'
-import type { UserInsertMode } from '../../api/users'
 import type {
   Gender,
-  UserCreateRequest,
   UserInfo,
   UserStatus,
 } from '../../api/types/users'
@@ -71,8 +69,8 @@ import { useUserOrganizations } from '../../composables/useUserOrganizations'
 import { useT } from '../../i18n'
 import { formatPaginationTotal } from '../../utils/pagination'
 import { isUidTerm } from '../../utils/personSearch'
-import { normalizeGender } from '../../utils/gender'
 import { DEFAULT_TABLE_PAGE_SIZE } from '../../config/table'
+import { BULK_ADD_MEMBERS_ROUTE } from '../../config/bulkMembers'
 
 interface CreateFormValues {
   /** 用户 ID（学号/工号），后端不再自动生成 */
@@ -82,21 +80,6 @@ interface CreateFormValues {
   name?: string
   gender?: Gender
   posts: { org_id: number; position: string; workplace?: string }[]
-}
-
-/** 批量新增：CSV 解析后的单行（对应 /api/users 的 UserCreateRequest 各字段） */
-interface ParsedUser {
-  /** 用户 ID（学号/工号），字符串便于校验，提交时转为数字 */
-  uid: string
-  username: string
-  password: string
-  name: string
-  gender: string
-  org: string
-  pos: string
-  workplaces: string
-  /** 解析/校验错误，非空表示该行不可提交 */
-  error?: string
 }
 
 /** 草稿留在搜索组件内，避免每次按键重渲染整张用户表格。 */
@@ -193,13 +176,6 @@ export default function UsersAdminView() {
   const [resetRunning, setResetRunning] = useState(false)
   const [resetPwdForm] = Form.useForm<{ password?: string }>()
   const [actingUid, setActingUid] = useState<number | null>(null)
-
-  // 批量新增用户（基于 POST /api/users，CSV 解析为数组后一次性提交）
-  const [batchOpen, setBatchOpen] = useState(false)
-  const [batchMode, setBatchMode] = useState<UserInsertMode>('insert')
-  const [batchText, setBatchText] = useState('')
-  const [batchRunning, setBatchRunning] = useState(false)
-  const [batchPreview, setBatchPreview] = useState<ParsedUser[] | null>(null)
 
   const reportError = useErrorFeedback()
 
@@ -344,135 +320,6 @@ export default function UsersAdminView() {
     } finally {
       setCreating(false)
     }
-  }
-
-  /** 打开批量新增弹窗，重置表单与预览 */
-  const openBatch = () => {
-    setBatchMode('insert')
-    setBatchPreview(null)
-    setBatchText('')
-    setBatchOpen(true)
-  }
-
-  /**
-   * 解析 CSV 文本为 ParsedUser[]。
-   * - `#` 开头的行视为注释跳过，空行跳过。
-   * - 首个非注释行若包含 "username" 视为表头并跳过，否则按固定列顺序解析。
-   * - 列顺序固定为：uid,username,password,name,gender,org,pos,workplaces。
-   * - org/pos/workplaces 多值用 `|` 分隔，三者在后端按下标并行组成任职。
-   * - uid 必填且为正整数（后端不再自动生成）；username 必填，为空标记 error。
-   */
-  const parseBatchCSV = (text: string): ParsedUser[] => {
-    const out: ParsedUser[] = []
-    let headerSkipped = false
-    for (const raw of text.split(/\r?\n/)) {
-      const line = raw.trim()
-      if (!line || line.startsWith('#')) continue
-      if (!headerSkipped) {
-        headerSkipped = true
-        if (line.toLowerCase().includes('username')) continue
-      }
-      const cells = line.split(',').map((c) => c.trim())
-      const uid = cells[0] ?? ''
-      const username = cells[1] ?? ''
-      const gender = (cells[4] ?? '').toLowerCase()
-      const orgStr = cells[5] ?? ''
-      const error =
-        !uid || !/^[1-9]\d*$/.test(uid)
-          ? t('adminUsers.batchErrUid')
-          : !username
-            ? t('adminUsers.batchErrUsername')
-            : gender && !normalizeGender(gender)
-              ? t('adminUsers.batchErrGender')
-              : orgStr && orgStr.split('|').some((o) => o && isNaN(Number(o)))
-                ? t('adminUsers.batchErrOrg')
-                : undefined
-      out.push({
-        uid,
-        username,
-        password: cells[2] ?? '',
-        name: cells[3] ?? '',
-        gender: cells[4] ?? '',
-        org: orgStr,
-        pos: cells[6] ?? '',
-        workplaces: cells[7] ?? '',
-        error,
-      })
-    }
-    return out
-  }
-
-  /** 点击预览：解析 CSV 并展示到表格 */
-  const previewBatch = () => {
-    const rows = parseBatchCSV(batchText)
-    if (rows.length === 0) {
-      message.warning(t('adminUsers.batchEmpty'))
-      setBatchPreview(null)
-      return
-    }
-    setBatchPreview(rows)
-  }
-
-  /** 将 ParsedUser 转为 POST /api/users 的 UserCreateRequest */
-  const toCreateRequest = (u: ParsedUser): UserCreateRequest => {
-    const split = (s: string) =>
-      s ? s.split('|').map((x) => x.trim()).filter(Boolean) : []
-    const orgs = split(u.org).map(Number)
-    const pos = split(u.pos)
-    const workplaces = split(u.workplaces)
-    const gender = normalizeGender(u.gender)
-    return {
-      uid: Number(u.uid),
-      username: u.username,
-      password: u.password || undefined,
-      name: u.name || undefined,
-      gender,
-      org: orgs.length ? orgs : undefined,
-      pos: pos.length ? pos : undefined,
-      workplaces: workplaces.length ? workplaces : undefined,
-    }
-  }
-
-  /**
-   * 提交批量创建：CSV 解析为数组后一次性 POST /api/users。
-   * 后端事务：任一条失败整批回滚。成功返回创建条数。
-   */
-  const submitBatch = async () => {
-    const rows = parseBatchCSV(batchText)
-    if (rows.length === 0) {
-      message.warning(t('adminUsers.batchEmpty'))
-      return
-    }
-    const invalid = rows.filter((r) => r.error)
-    if (invalid.length > 0) {
-      message.warning(t('adminUsers.batchHasError', { count: invalid.length }))
-      setBatchPreview(rows)
-      return
-    }
-    setBatchRunning(true)
-    try {
-      const count = await createUsers(rows.map(toCreateRequest), undefined, batchMode)
-      message.success(t(batchMode === 'ignore' ? 'adminUsers.batchIgnoreDone' : 'adminUsers.batchWritten', {
-        count, skipped: rows.length - count,
-      }))
-      setBatchOpen(false)
-      setBatchText('')
-      setBatchPreview(null)
-      setPage(1)
-      setReload((r) => ({ seq: r.seq + 1, force: false }))
-    } catch (err) {
-      reportError(err)
-    } finally {
-      setBatchRunning(false)
-    }
-  }
-
-  /** 关闭批量弹窗：若任务已结束，清空敏感数据 */
-  const closeBatch = () => {
-    if (batchRunning) return
-    setBatchOpen(false)
-    setBatchText('')
-    setBatchPreview(null)
   }
 
   /** 打开重置密码弹窗（可指定新密码，留空则由后端生成随机密码） */
@@ -684,8 +531,11 @@ export default function UsersAdminView() {
             <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
               {t('adminUsers.newUser')}
             </Button>
-            <Button icon={<TeamOutlined />} onClick={openBatch}>
-              {t('adminUsers.batchNew')}
+            <Button
+              icon={<TeamOutlined />}
+              onClick={() => navigate(`${getPortalPath(portalKey)}/${BULK_ADD_MEMBERS_ROUTE}?from=admin_m1`)}
+            >
+              {t('orgTree.bulkAddMembers')}
             </Button>
           </div>
         </header>
@@ -883,161 +733,6 @@ export default function UsersAdminView() {
           rows={2}
           value={resetResult ? `${t('adminUsers.newPassword')}: ${resetResult}` : ''}
         />
-      </Modal>
-
-      <Modal
-        open={batchOpen}
-        title={t('adminUsers.batchTitle')}
-        width={960}
-        okText={t('adminUsers.batchRun')}
-        cancelText={t('approval.cancel')}
-        confirmLoading={batchRunning}
-        okButtonProps={{ disabled: batchRunning }}
-        cancelButtonProps={{ disabled: batchRunning }}
-        onCancel={closeBatch}
-        onOk={() => void submitBatch()}
-        destroyOnHidden
-      >
-        <Alert
-          type="info"
-          showIcon
-          title={t('adminUsers.batchHint')}
-          description={t('adminUsers.batchHintDesc')}
-          style={{ marginBottom: 12 }}
-        />
-        <div style={{ marginBottom: 12 }}>
-          <label htmlFor="batch-user-mode">{t('adminUsers.batchMode')} </label>
-          <Select<UserInsertMode>
-            id="batch-user-mode"
-            value={batchMode}
-            disabled={batchRunning}
-            style={{ minWidth: 240 }}
-            onChange={setBatchMode}
-            options={(['insert', 'ignore', 'replace'] as const).map((value) => ({
-              value, label: t(`adminUsers.batchMode_${value}`),
-            }))}
-          />
-        </div>
-        <Alert
-          type={batchMode === 'replace' ? 'warning' : 'info'}
-          showIcon
-          title={t(`adminUsers.batchModeHint_${batchMode}`)}
-          style={{ marginBottom: 12 }}
-        />
-        <Form layout="vertical">
-          <Form.Item
-            label={t('adminUsers.batchInput')}
-            extra={t('adminUsers.batchInputHint')}
-          >
-            <Input.TextArea
-              value={batchText}
-              onChange={(e) => {
-                setBatchText(e.target.value)
-                setBatchPreview(null)
-              }}
-              rows={8}
-              placeholder={t('adminUsers.batchInputPlaceholder')}
-              disabled={batchRunning}
-            />
-          </Form.Item>
-          <Button
-            disabled={batchRunning || !batchText.trim()}
-            onClick={previewBatch}
-            style={{ marginBottom: 12 }}
-          >
-            {t('adminUsers.batchPreview')}
-          </Button>
-        </Form>
-
-        {batchPreview && batchPreview.length > 0 && (
-          <Table<ParsedUser>
-            rowKey={(_, i) => String(i)}
-            size="small"
-            pagination={false}
-            scroll={{ x: 'max-content', y: 260 }}
-            dataSource={batchPreview}
-            columns={[
-              {
-                title: '#',
-                key: 'idx',
-                width: 50,
-                render: (_, __, i) => i + 1,
-              },
-              {
-                title: t('adminUsers.fieldUid'),
-                dataIndex: 'uid',
-                key: 'uid',
-                width: 110,
-              },
-              {
-                title: t('adminUsers.fieldUsername'),
-                dataIndex: 'username',
-                key: 'username',
-                width: 120,
-              },
-              {
-                title: t('adminUsers.fieldPassword'),
-                dataIndex: 'password',
-                key: 'password',
-                width: 120,
-                render: (v: string) => (
-                  <span className="cell-sub">{v || t('adminUsers.batchAutoPwd')}</span>
-                ),
-              },
-              {
-                title: t('adminUsers.fieldName'),
-                dataIndex: 'name',
-                key: 'name',
-                width: 100,
-                render: (v: string) => v || <span className="cell-sub">—</span>,
-              },
-              {
-                title: t('adminUsers.fieldGender'),
-                dataIndex: 'gender',
-                key: 'gender',
-                width: 80,
-                render: (v: string) => {
-                  const g = normalizeGender(v)
-                  if (!g) return v || <span className="cell-sub">—</span>
-                  return g === 'male' ? t('profile.male') : t('profile.female')
-                },
-              },
-              {
-                title: 'org',
-                dataIndex: 'org',
-                key: 'org',
-                width: 90,
-                render: (v: string) => v || <span className="cell-sub">—</span>,
-              },
-              {
-                title: 'pos',
-                dataIndex: 'pos',
-                key: 'pos',
-                width: 90,
-                render: (v: string) => v || <span className="cell-sub">—</span>,
-              },
-              {
-                title: 'workplaces',
-                dataIndex: 'workplaces',
-                key: 'workplaces',
-                width: 110,
-                render: (v: string) => v || <span className="cell-sub">—</span>,
-              },
-              {
-                title: t('adminUsers.batchColStatus'),
-                key: 'error',
-                width: 160,
-                fixed: 'right' as const,
-                render: (_, r) =>
-                  r.error ? (
-                    <Tag color="red">{r.error}</Tag>
-                  ) : (
-                    <Tag color="green">{t('adminUsers.batchResultOk')}</Tag>
-                  ),
-              },
-            ]}
-          />
-        )}
       </Modal>
     </div>
   )

@@ -1,5 +1,5 @@
 /**
- * 支部端：工作台（本支部概况 / 等级分布 / 待办事项）。
+ * 支部端：工作台（本支部概况 / 待办事项）。
  *
  * 已接入真实接口：
  *   支部总人数（人）  经 composables/usePortalOrg 定位当前用户所属支部 →
@@ -15,7 +15,7 @@
  *                   按 status=waiting / pending 各取一页后合计条数；
  *                   底层接口不返回分页 total，故以返回条数计（默认过滤「我的待办」= 当前审批人的待处理申报）
  *   平均分          GET /api/party/scores/organization-average?organization_id=…&recursive=true
- *   等级分布        前端拉取支部成员 uid，再经 GET /api/party/scores 批量查询分数后按等级统计
+ *   各等级人数      前端拉取支部成员 uid，再经 GET /api/party/scores 批量查询分数后按等级统计
  *
  * 卡片跳转：待审核申报 → 审核管理（branch_m3）；支部总人数只做展示，不可点击。
  */
@@ -25,18 +25,16 @@ import { usePortalParams } from '../../hooks/usePortalParams'
 import axios from 'axios'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { queryOrgMembers, queryOrganizationMemberCounts } from '../../api/organizations'
+import { queryOrganizationMemberCounts } from '../../api/organizations'
 import type { OrganizationMemberCountItem } from '../../api/types/organizations'
 import {
   getPartyScoreOrganizationAverage,
-  getPartyScoreTotals,
   queryPartyScoreApprovals,
 } from '../../api/partyScores'
 import { extractErrorReason } from '../../api/common'
 import ErrorState from '../../components/ErrorState'
 import {
   countOrgMembersByPositionNamesWithGender,
-  listOrgSelfAndDescendantIds,
   type PositionGenderCount,
 } from '../../composables/useOrgPositionMemberCounts'
 import { resolvePortalOrg } from '../../composables/usePortalOrg'
@@ -48,68 +46,9 @@ import {
 import { PARTY_SCORE_TODO_PAGE_SIZE } from '../../config/partyScoreApproval'
 import { useT } from '../../i18n'
 import { countEthnicMinority } from '../../utils/ethnic'
-import {
-  formatPartyScoreTotalDecimal,
-  getPartyScoreGrade,
-  toPartyScoreTotal,
-} from '../../utils/partyScore'
-
-/** 支部成员单页拉取条数 */
-const BRANCH_MEMBER_PAGE_SIZE = 100
-
-interface GradeDistributionItem {
-  key: string
-  tone: 'pioneer' | 'demonstration' | 'progress' | 'warning'
-  count: number
-}
-
-const GRADE_DISTRIBUTION_ITEMS: Omit<GradeDistributionItem, 'count'>[] = [
-  { key: 'branch.grade_pioneer', tone: 'pioneer' },
-  { key: 'branch.grade_demonstration', tone: 'demonstration' },
-  { key: 'branch.grade_progress', tone: 'progress' },
-  { key: 'branch.grade_warning', tone: 'warning' },
-]
-
-/** 收集多个组织下的去重成员 uid */
-async function collectMemberIds(orgIds: number[]): Promise<number[]> {
-  const memberIds = new Set<number>()
-  for (const orgId of orgIds) {
-    for (let page = 1; ; page += 1) {
-      const res = await queryOrgMembers(
-        orgId,
-        { page, page_size: BRANCH_MEMBER_PAGE_SIZE },
-      )
-      for (const member of res.data) memberIds.add(member.user_id)
-      if (page >= res.total_pages) break
-    }
-  }
-  return [...memberIds]
-}
-
-/** 前端根据成员党建活动加分计算等级分布 */
-async function buildGradeDistribution(orgId: number): Promise<GradeDistributionItem[]> {
-  const orgIds = await listOrgSelfAndDescendantIds(orgId)
-  const memberIds = await collectMemberIds(orgIds)
-  const batchScores = await getPartyScoreTotals(memberIds)
-  const scoreMap = new Map<number, string>()
-  for (const [uid, score] of batchScores) {
-    scoreMap.set(uid, score)
-  }
-
-  const counts = new Map<string, number>()
-  for (const item of GRADE_DISTRIBUTION_ITEMS) counts.set(item.key, 0)
-  for (const uid of memberIds) {
-    const total = toPartyScoreTotal(scoreMap.get(uid) ?? '0') ?? 0
-    const grade = getPartyScoreGrade(total).grade
-    const key = `branch.grade_${grade}` as const
-    counts.set(key, (counts.get(key) ?? 0) + 1)
-  }
-
-  return GRADE_DISTRIBUTION_ITEMS.map((item) => ({
-    ...item,
-    count: counts.get(item.key) ?? 0,
-  }))
-}
+import { formatPartyScoreTotalDecimal } from '../../utils/partyScore'
+import { countPartyGrades, type PartyGradeCounts } from '../../utils/partyGradeDistribution'
+import PartyGradePieChart from '../../components/PartyGradePieChart'
 
 /** BranchWorkbenchView 组件。
  * @returns 类型：Element
@@ -138,8 +77,8 @@ export default function BranchWorkbenchView() {
   const [todoApprove, setTodoApprove] = useState<number | null>(null)
   /** 本支部党建活动加分平均分（后端为字符串；null 表示无数据或加载失败） */
   const [averageScore, setAverageScore] = useState<string | null>(null)
-  /** 等级分布（前端根据成员分数计算） */
-  const [distribution, setDistribution] = useState<GradeDistributionItem[]>([])
+  /** 各先锋指数等级人数（前端根据成员分数计算；null 表示加载中或未取到） */
+  const [gradeCounts, setGradeCounts] = useState<PartyGradeCounts | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -152,7 +91,7 @@ export default function BranchWorkbenchView() {
         waitingSteps,
         pendingSteps,
         average,
-        gradeDistribution,
+        counts,
         partyCounts,
       ] = await Promise.all([
         // 支部总人数与少数民族人数同一次统计：include=ethnic 返回 ethnic_counts
@@ -165,8 +104,8 @@ export default function BranchWorkbenchView() {
           ? Promise.resolve({ average_score: null } as const)
           : getPartyScoreOrganizationAverage({ organization_id: orgId, recursive: true }),
         orgId === null
-          ? Promise.resolve([])
-          : buildGradeDistribution(orgId),
+          ? Promise.resolve<PartyGradeCounts | null>(null)
+          : countPartyGrades(orgId),
         // 党员 / 预备党员人数及男女分布：按职位名称（身份）解析编码后递归统计
         orgId === null
           ? Promise.resolve({} as Record<string, PositionGenderCount>)
@@ -185,7 +124,7 @@ export default function BranchWorkbenchView() {
       setFemaleProbationaryMembers(partyCounts[PARTY_PROBATIONARY_STATUS_NAME]?.female ?? null)
       setTodoApprove(waitingSteps.length + pendingSteps.length)
       setAverageScore(average.average_score)
-      setDistribution(gradeDistribution)
+      setGradeCounts(counts)
     } catch (err) {
       // 401 由 http 拦截器统一处理登录态，此处不重复提示
       if (!(axios.isAxiosError(err) && err.response?.status === 401)) {
@@ -207,8 +146,6 @@ export default function BranchWorkbenchView() {
     void load()
   }, [load])
 
-  // 横向柱状图以最高人数为满长基准
-  const maxCount = Math.max(0, ...distribution.map((item) => item.count))
   /** 加载中显示占位符，避免先闪出 0 再跳变为真实值 */
   const statText = (value: number | null) => (loading ? '—' : String(value ?? 0))
   /** 按职位统计的人数：加载中或职位未配置时显示占位符，不误显示为 0 */
@@ -232,7 +169,10 @@ export default function BranchWorkbenchView() {
           <h3 className="panel-card-title">{t('branch.overviewTitle')}</h3>
         </header>
         <div className="panel-card-body">
-          <div className="branch-overview">
+          {/* 左：数据统计；右：先锋等级人数占比饼图 */}
+          <div className="party-overview-layout">
+            <div className="party-overview-stats">
+              <div className="branch-overview">
             {/* 支部总人数：仅展示人数，不可点击 */}
             <div className="branch-overview-item">
               <div className="branch-overview-label">{t('branch.statMembers')}</div>
@@ -302,29 +242,38 @@ export default function BranchWorkbenchView() {
                 <span className="branch-overview-unit">{t('party.scoreUnit')}</span>
               </div>
             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 等级分布（横向柱状图） */}
-      <section className="panel-card">
-        <header className="panel-card-header">
-          <h3 className="panel-card-title">{t('branch.distributionTitle')}</h3>
-        </header>
-        <div className="panel-card-body">
-          <div className="branch-chart-list">
-            {distribution.map((item) => (
-              <div key={item.tone} className="branch-chart-row">
-                <span className="branch-chart-label">{t(item.key)}</span>
-                <div className="branch-chart-track">
-                  <div
-                    className={`branch-chart-bar branch-bar-${item.tone}`}
-                    style={{ width: `${Math.round((item.count / maxCount) * 100)}%` }}
-                  />
-                  <span className="branch-chart-value">{item.count}</span>
-                </div>
+            {/* 先锋指数各等级人数（含全部下级组织，按成员去重） */}
+            <div className="branch-overview-item">
+              <div className="branch-overview-label">{t('party.statPioneerMembers')}</div>
+              <div className="branch-overview-value">
+                {statText(gradeCounts?.pioneer ?? null)}
+                <span className="branch-overview-unit">{t('branch.membersUnit')}</span>
               </div>
-            ))}
+            </div>
+            <div className="branch-overview-item">
+              <div className="branch-overview-label">{t('party.statDemonstrationMembers')}</div>
+              <div className="branch-overview-value">
+                {statText(gradeCounts?.demonstration ?? null)}
+                <span className="branch-overview-unit">{t('branch.membersUnit')}</span>
+              </div>
+            </div>
+            <div className="branch-overview-item">
+              <div className="branch-overview-label">{t('party.statProgressMembers')}</div>
+              <div className="branch-overview-value">
+                {statText(gradeCounts?.progress ?? null)}
+                <span className="branch-overview-unit">{t('branch.membersUnit')}</span>
+              </div>
+            </div>
+            <div className="branch-overview-item">
+              <div className="branch-overview-label">{t('party.statWarningMembers')}</div>
+              <div className="branch-overview-value">
+                {statText(gradeCounts?.warning ?? null)}
+                <span className="branch-overview-unit">{t('branch.membersUnit')}</span>
+              </div>
+            </div>
+            </div>
+            </div>
+            <PartyGradePieChart counts={gradeCounts} loading={loading} />
           </div>
         </div>
       </section>

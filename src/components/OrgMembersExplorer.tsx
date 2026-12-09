@@ -37,7 +37,7 @@ import { firstMatchingInBatches } from '../utils/firstMatchingInBatches'
  *
  * 支部管理（partyScoreColumns=true）额外支持：
  * - 职位筛选：点击「职位」表头弹出当前组织全量成员中出现的全部职位，可多选筛选；
- * - 分数排序：点击「先锋等级」表头切换正序 / 倒序（0 分按 0 参与排序）。
+ * - 分数排序：点击「先锋指数」表头切换正序 / 倒序（0 分按 0 参与排序）；「先锋等级」列按分数线展示所属等级。
  * 为支持跨页筛选与排序，支部管理一次加载当前组织全部分页成员，在前端完成筛选、排序与分页。
  */
 import {
@@ -69,7 +69,14 @@ import { useT } from '../i18n'
 import { formatPaginationTotal } from '../utils/pagination'
 import { useAuthStore } from '../store/auth'
 import { useUiStateStore } from '../store/uiState'
-import { formatPartyScoreTotal, formatPartyScoreTotalDecimal } from '../utils/partyScore'
+import {
+  formatPartyScoreTotal,
+  formatPartyScoreTotalDecimal,
+  getPartyScoreGrade,
+  PARTY_GRADE_LABEL_KEYS,
+  PARTY_GRADE_TAG_COLORS,
+  toPartyScoreTotal,
+} from '../utils/partyScore'
 import { exportMemberInfoXlsx, fetchMemberInfoExportRows } from '../utils/memberInfoExport'
 import { listOrgDescendantIds } from '../utils/orgTree'
 import ExportScopeModal from './ExportScopeModal'
@@ -124,7 +131,7 @@ interface OrgMembersExplorerProps {
   showOrgTree?: boolean
   /**
    * 支部端「支部管理」成员列模式。
-   * 开启后移除「工作地点」，新增「先锋等级」列（保留「职位」列）
+   * 开启后移除「工作地点」，新增「先锋指数」「先锋等级」列（保留「职位」列）
    * （支部端「支部管理」、学院端「学院支部管理」均开启）
    * （通过 GET /api/party/scores 批量查询成员党建加分）。
    */
@@ -138,6 +145,11 @@ interface OrgMembersExplorerProps {
   exportMemberInfo?: boolean
   /** 显示批量导入入口，目标页面自行解析当前门户的组织范围。 */
   showBulkAdd?: boolean
+  /**
+   * 是否显示成员创建日期筛选（可选，默认 true）。
+   * 老师端「班级管理」不需要按创建日期筛选，传 false 时隐藏筛选并忽略历史日期条件。
+   */
+  showCreatedDateFilter?: boolean
   /**
    * 跨页跳转定位的目标组织 ID（可选，默认 null）。
    * 从工作台点击组织成绩排名后跳转本页时传入：组织树挂载后滚动到该节点
@@ -218,7 +230,7 @@ const OrgTreeSearchBox = memo(function OrgTreeSearchBox({
 })
 
 /** OrgMembersExplorer 组件。
- * @param { orgs, orgsLoading, orgsError, onReloadOrgs, fromModuleKey, memberPageSize = LEADER_ORG_MEMBER_PAGE_SIZE, autoSelectFirst = false, autoSelectFirstWithMembers = false, showOrgTree = true, partyScoreColumns = false, focusOrgId = null, } 类型：OrgMembersExplorerProps；默认值：无；是否必填：必填
+ * @param { orgs, orgsLoading, orgsError, onReloadOrgs, fromModuleKey, memberPageSize = LEADER_ORG_MEMBER_PAGE_SIZE, autoSelectFirst = false, autoSelectFirstWithMembers = false, showOrgTree = true, partyScoreColumns = false, showCreatedDateFilter = true, focusOrgId = null, } 类型：OrgMembersExplorerProps；默认值：无；是否必填：必填
  * @returns 类型：Element
  */
 export default function OrgMembersExplorer({
@@ -234,6 +246,7 @@ export default function OrgMembersExplorer({
   partyScoreColumns = false,
   exportMemberInfo = false,
   showBulkAdd = false,
+  showCreatedDateFilter = true,
   focusOrgId = null,
 }: OrgMembersExplorerProps) {
   const t = useT()
@@ -259,7 +272,7 @@ export default function OrgMembersExplorer({
   const initialMemberPageRef = useRef(memberPage)
   const firstOrgLoadRef = useRef(true)
   const [memberTotal, setMemberTotal] = useState(0)
-  /** 支部管理「先锋等级」列：uid → 党建加分总计（无记录按 0 分处理） */
+  /** 支部管理「先锋指数」列：uid → 党建加分总计（无记录按 0 分处理） */
   const [partyScores, setPartyScores] = useState<Map<number, string>>(new Map())
   const [partyScoresLoading, setPartyScoresLoading] = useState(false)
   /** 支部管理：职位筛选选中的职位编码（空数组表示不过滤） */
@@ -275,7 +288,11 @@ export default function OrgMembersExplorer({
   const [exportScopeOpen, setExportScopeOpen] = useState(false)
 
   /** 加载指定组织的成员（force=true 绕过会话缓存） */
-  const [memberDates, setMemberDates] = useState<CreatedDateQuery>(() => useUiStateStore.getState().memberDateFilters[fromModuleKey] ?? {})
+  const [memberDates, setMemberDates] = useState<CreatedDateQuery>(() =>
+    showCreatedDateFilter
+      ? (useUiStateStore.getState().memberDateFilters[fromModuleKey] ?? {})
+      : {},
+  )
   const memberRequests = useRequestSequence()
   const loadMembers = useCallback(
     async (orgId: number, page: number, force?: boolean) => {
@@ -770,6 +787,18 @@ export default function OrgMembersExplorer({
           },
         },
         {
+          // 先锋等级：按先锋指数总分分档（先锋 ≥ 90 / 示范 ≥ 80 / 进位 ≥ 70 / 其余警示）
+          title: t('branch.colPioneerGrade'),
+          key: 'pioneer_grade',
+          width: 110,
+          render: (_, record) => {
+            if (partyScoresLoading) return t('common.loading')
+            const score = partyScores.get(record.user_id) ?? '0'
+            const grade = getPartyScoreGrade(toPartyScoreTotal(score) ?? 0).grade
+            return <Tag color={PARTY_GRADE_TAG_COLORS[grade]}>{t(PARTY_GRADE_LABEL_KEYS[grade])}</Tag>
+          },
+        },
+        {
           title: t('approval.colAction'),
           key: 'action',
           width: 120,
@@ -898,7 +927,7 @@ export default function OrgMembersExplorer({
       )}
 
       <section className="panel-card org-members-card">
-        <header className="panel-card-header">
+        <header className="panel-card-header org-members-header">
           <div className="org-members-title">
             {/* 左侧组织树收起/展开（无组织树时不展示） */}
             {showOrgTree && (
@@ -940,7 +969,10 @@ export default function OrgMembersExplorer({
               </span>
             )}
           </div>
-          <div className="org-members-actions">
+        </header>
+        {/* 成员表工具栏：搜索与查看方式在左，批量添加 / 导出 / 刷新在右，避免按钮错行排列 */}
+        <div className="org-members-toolbar">
+          <div className="org-members-search">
             <MemberSearchBar
               query={search.query}
               loading={search.searching}
@@ -978,12 +1010,14 @@ export default function OrgMembersExplorer({
                 </Button>
               </Tooltip>
             )}
-            {/* 右对齐：切换「单独查看匹配人员 / 在组织里面查看匹配人员」 */}
+            {/* 切换「单独查看匹配人员 / 在组织里面查看匹配人员」 */}
             <MemberSearchModeToggle
               matchOnly={search.matchOnly}
               visible={search.matches.length > 0}
               onToggle={search.toggleMatchOnly}
             />
+          </div>
+          <div className="org-members-actions">
             {showBulkAdd && (
               <Tooltip title={t('adminOrg.bulkAddHint')}>
                 <Button
@@ -1016,15 +1050,17 @@ export default function OrgMembersExplorer({
               </Tooltip>
             )}
           </div>
-        </header>
-        <div className="approval-toolbar" style={{ padding: 12, flexWrap: 'wrap' }}>
-          <CreatedDateFilter value={memberDates} onChange={(next) => {
-            search.clear()
-            setMemberPage(fromModuleKey, 1)
-            useUiStateStore.getState().setMemberDateFilter(fromModuleKey, next)
-            setMemberDates(next)
-          }} />
         </div>
+        {showCreatedDateFilter && (
+          <div className="approval-toolbar" style={{ padding: 12, flexWrap: 'wrap' }}>
+            <CreatedDateFilter value={memberDates} onChange={(next) => {
+              search.clear()
+              setMemberPage(fromModuleKey, 1)
+              useUiStateStore.getState().setMemberDateFilter(fromModuleKey, next)
+              setMemberDates(next)
+            }} />
+          </div>
+        )}
         <div className="panel-card-body">
           {/* 单独查看匹配人员：只展示匹配出来的用户，不再依赖当前组织 */}
           {search.matchOnly ? (

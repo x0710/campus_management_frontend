@@ -10,28 +10,8 @@
  * 说明：人数由后端按用户 ID 去重，同一成员在多条职位记录 / 多个下级组织任职也只计一次，
  * 口径与学校端组织概览「预备党员人数」一致。
  */
-import { listSubsidiaries, queryOrganizationMemberCounts } from '../api/organizations'
+import { queryOrganizationMemberCounts } from '../api/organizations'
 import { listAllPositions } from '../api/positions'
-
-/**
- * 列出组织自身及其全部下级组织 ID。
- * @param rootId 根组织 ID（必填）
- * @returns 组织自身与全部下级组织 ID（广度优先顺序）
- */
-export async function listOrgSelfAndDescendantIds(rootId: number): Promise<number[]> {
-  const ids = [rootId]
-  const queue = [rootId]
-  while (queue.length > 0) {
-    const current = queue.shift()
-    if (current === undefined) continue
-    const children = await listSubsidiaries(current)
-    for (const child of children) {
-      ids.push(child.id)
-      queue.push(child.id)
-    }
-  }
-  return ids
-}
 
 /**
  * 按职位名称统计组织及其全部下级组织的成员人数。

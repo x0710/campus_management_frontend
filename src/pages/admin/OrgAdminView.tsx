@@ -98,7 +98,14 @@ import { BULK_ADD_MEMBERS_ROUTE } from '../../config/bulkMembers'
 import { useAuthStore } from '../../store/auth'
 import { useUiStateStore } from '../../store/uiState'
 import { buildOrgTreeData, collectOrgSubtree } from '../../utils/orgTree'
-import { formatPartyScoreTotal, formatPartyScoreTotalDecimal } from '../../utils/partyScore'
+import {
+  formatPartyScoreTotal,
+  formatPartyScoreTotalDecimal,
+  getPartyScoreGrade,
+  PARTY_GRADE_LABEL_KEYS,
+  PARTY_GRADE_TAG_COLORS,
+  toPartyScoreTotal,
+} from '../../utils/partyScore'
 import {
   groupOrganizationMembers,
   uniqueUserOrganizations,
@@ -135,7 +142,7 @@ interface OrgAdminViewProps {
    */
   rootOrgId?: number
   /**
-   * 成员列表展示「先锋等级」（党建活动加分总分）列。
+   * 成员列表展示「先锋指数」（党建活动加分总分）列。
    * 党委学校端「组织管理」开启，口径与支部端「支部管理」成员列表一致；
    * 管理端「组织架构」不展示该列，也不再展示「工作地点」列。
    */
@@ -155,6 +162,11 @@ interface OrgAdminViewProps {
    * （组织 / 身份 / 系统角色对照表 + 样表说明）。仅党委学校端开启。
    */
   showBulkAdd?: boolean
+  /**
+   * 是否显示成员面板上方的「创建日期」筛选（可选，默认 true）。
+   * 党委学校端「组织成员管理」不再提供该筛选，传 false 隐藏。
+   */
+  showCreatedDateFilter?: boolean
 }
 
 /**
@@ -221,6 +233,7 @@ export default function OrgAdminView({
   showResetPassword = false,
   showBulkAdd = false,
   exportMemberInfo = false,
+  showCreatedDateFilter = true,
 }: OrgAdminViewProps) {
   const t = useT()
   const { message, modal } = AntdApp.useApp()
@@ -260,7 +273,7 @@ export default function OrgAdminView({
   const firstOrgLoadRef = useRef(true)
   const [memberTotal, setMemberTotal] = useState(0)
   const [actingKey, setActingKey] = useState<string | null>(null)
-  /** 成员「先锋等级」列：当前页成员 uid → 党建加分总计（无记录按 0 分处理） */
+  /** 成员「先锋指数」列：当前页成员 uid → 党建加分总计（无记录按 0 分处理） */
   const [partyScores, setPartyScores] = useState<Map<number, string>>(new Map())
   const [partyScoresLoading, setPartyScoresLoading] = useState(false)
   /** 党委学校端：职位筛选选中的职位编码（空数组表示不过滤） */
@@ -353,7 +366,12 @@ export default function OrgAdminView({
     void loadOrgs()
   }, [loadOrgs])
 
-  const [memberDates, setMemberDates] = useState<CreatedDateQuery>(() => useUiStateStore.getState().memberDateFilters[uiKey] ?? {})
+  // 不提供「创建日期」筛选时不读取上次保存的日期条件，避免看不见的过滤影响成员列表
+  const [memberDates, setMemberDates] = useState<CreatedDateQuery>(() =>
+    showCreatedDateFilter
+      ? (useUiStateStore.getState().memberDateFilters[uiKey] ?? {})
+      : {},
+  )
   const loadMembers = useCallback(
     async (orgId: number, page: number, force?: boolean) => {
       const requestId = ++memberRequestRef.current
@@ -917,7 +935,7 @@ export default function OrgAdminView({
   }
 
   /**
-   * 成员列表「先锋等级」列。
+   * 成员列表「先锋指数」列。
    * 党委学校端开启 partyScoreColumns 时展示党建活动加分总分（与支部端「支部管理」一致）；
    * 管理端「组织架构」不展示该列（同时移除原「工作地点」列）。
    */
@@ -941,6 +959,33 @@ export default function OrgAdminView({
           }
         : null,
     [partyScoreColumns, t, partyScores, partyScoresLoading, scoreSort],
+  )
+
+  /**
+   * 成员列表「先锋等级」列：紧跟「先锋指数」展示等级分档，仅党委学校端开启。
+   */
+  const pioneerGradeColumn = useMemo<ColumnsType<UserMemberRow>[number] | null>(
+    () =>
+      partyScoreColumns
+        ? {
+            title: t('branch.colPioneerGrade'),
+            key: 'pioneer_grade',
+            width: 110,
+            render: (_, record) => {
+              if (partyScoresLoading) {
+                return <span className="cell-sub">{t('common.loading')}</span>
+              }
+              const score = partyScores.get(record.user_id) ?? '0'
+              const grade = getPartyScoreGrade(toPartyScoreTotal(score) ?? 0).grade
+              return (
+                <Tag color={PARTY_GRADE_TAG_COLORS[grade]}>
+                  {t(PARTY_GRADE_LABEL_KEYS[grade])}
+                </Tag>
+              )
+            },
+          }
+        : null,
+    [partyScoreColumns, t, partyScores, partyScoresLoading],
   )
 
   const memberColumns = useMemo<ColumnsType<UserMemberRow>>(
@@ -1026,8 +1071,9 @@ export default function OrgAdminView({
             </Space>
           ),
       },
-      // 「先锋等级」列：仅党委学校端展示（管理端组织架构不再展示工作地点列）
+      // 「先锋指数」「先锋等级」列：仅党委学校端展示（管理端组织架构不再展示工作地点列）
       ...(workplaceOrScoreColumn ? [workplaceOrScoreColumn] : []),
+      ...(pioneerGradeColumn ? [pioneerGradeColumn] : []),
       {
         title: t('approval.colAction'),
         key: 'action',
@@ -1109,6 +1155,7 @@ export default function OrgAdminView({
       partyScoreColumns,
       openMemberDetail,
       workplaceOrScoreColumn,
+      pioneerGradeColumn,
       showResetPassword,
       modal,
       openResetPassword,
@@ -1335,14 +1382,16 @@ export default function OrgAdminView({
             />
           </div>
         </header>
-        <div className="approval-toolbar" style={{ padding: 12, flexWrap: 'wrap' }}>
-          <CreatedDateFilter value={memberDates} onChange={(next) => {
-            search.clear()
-            setMemberPage(uiKey, 1)
-            useUiStateStore.getState().setMemberDateFilter(uiKey, next)
-            setMemberDates(next)
-          }} />
-        </div>
+        {showCreatedDateFilter && (
+          <div className="approval-toolbar" style={{ padding: 12, flexWrap: 'wrap' }}>
+            <CreatedDateFilter value={memberDates} onChange={(next) => {
+              search.clear()
+              setMemberPage(uiKey, 1)
+              useUiStateStore.getState().setMemberDateFilter(uiKey, next)
+              setMemberDates(next)
+            }} />
+          </div>
+        )}
         <div className="panel-card-body">
           {search.matchOnly ? (
             <MatchedMembersTable

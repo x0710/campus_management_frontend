@@ -1921,6 +1921,17 @@ h3 {
   min-height: 0;
 }
 
+/* 组织架构卡片：窄面板中标题栏收紧，避免标题与刷新按钮之间出现大片空白带 */
+.workspace-content .panel-card.org-tree-card > .panel-card-header {
+  min-height: 44px;
+  padding: 10px 14px;
+}
+
+.workspace-content .panel-card.org-tree-card > .panel-card-header::before {
+  top: 10px;
+  bottom: 10px;
+}
+
 .org-members-card {
   flex: 1;
   min-width: 0;
@@ -2171,13 +2182,31 @@ h3 {
   font-style: normal;
 }
 
-/* 成员表头部操作区：按 ID 搜索框 + 刷新按钮 */
+/* 成员表工具栏：姓名/工号搜索与查看方式在左，批量添加 / 导出 / 刷新在右 */
+.org-members-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 12px 20px 10px;
+}
+
+.org-members-search {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
 .org-members-actions {
   display: flex;
   align-items: center;
   gap: 8px;
-  /* 增加了「查看方式」切换后，窄屏下允许换行，避免搜索行溢出 */
   flex-wrap: wrap;
+  /* 换行时按钮组仍靠右对齐 */
+  margin-left: auto;
 }
 
 /*
@@ -3957,63 +3986,139 @@ h3 {
   color: inherit;
 }
 
-/* 支部端：等级分布（横向柱状图） */
-.branch-chart-list {
+/*
+ * 工作台顶部统计区：左侧数据统计 + 右侧先锋等级占比饼图。
+ * 窄屏时上下堆叠，饼图占满宽度。
+ */
+.party-overview-layout {
   display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 4px 0;
+  /* 左右等高，饼图卡片与统计网格的上下边缘对齐 */
+  align-items: stretch;
+  gap: 24px;
 }
 
-.branch-chart-row {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.branch-chart-label {
-  flex: none;
-  width: 60px;
-  font-size: 13px;
-  color: var(--ink-secondary);
-}
-
-.branch-chart-track {
-  display: flex;
-  align-items: center;
-  flex: 1;
+.party-overview-stats {
+  flex: 1 1 auto;
   min-width: 0;
 }
 
-.branch-chart-bar {
-  flex: 0 1 auto;
-  height: 16px;
-  border-radius: 4px;
-  transition: width 0.3s ease;
+/* 统计网格在左右布局中不再需要底部间距（学院端原为与下方区域留白） */
+.party-overview-layout .academy-overview {
+  margin-bottom: 0;
 }
 
-.branch-bar-pioneer {
-  background: #cf1322;
+/* 右侧让出一块饼图宽度后，统计列适当收窄以维持四列排布 */
+.party-overview-layout .branch-overview,
+.party-overview-layout .academy-overview {
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 20px 24px;
 }
 
-.branch-bar-demonstration {
-  background: #fa8c16;
+.party-grade-pie {
+  flex: 0 0 280px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 14px 18px 16px;
+  border: 1px solid rgba(151, 111, 80, 0.16);
+  border-radius: 10px;
+  background: #fffaf5;
 }
 
-.branch-bar-progress {
-  background: #1677ff;
-}
-
-.branch-bar-warning {
-  background: #8c8c8c;
-}
-
-.branch-chart-value {
-  flex: none;
-  margin-left: 10px;
+.party-grade-pie-title {
+  margin: 0 0 10px;
   font-size: 14px;
   font-weight: 600;
+  text-align: center;
   color: var(--ink);
+}
+
+/* 上圆下释：圆环居中，图例在下方逐行说明颜色含义 */
+.party-grade-pie-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.party-grade-donut {
+  flex: none;
+  width: 148px;
+  height: 148px;
+}
+
+.party-grade-donut-value {
+  font-size: 22px;
+  font-weight: 700;
+  fill: var(--ink);
+}
+
+.party-grade-donut-label {
+  font-size: 11px;
+  fill: var(--ink-secondary);
+}
+
+.party-grade-legend {
+  flex: none;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.party-grade-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+.party-grade-legend-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.party-grade-legend-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.party-grade-legend-count {
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.party-grade-legend-count em {
+  margin-left: 1px;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 400;
+}
+
+.party-grade-legend-percent {
+  flex: 0 0 44px;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 900px) {
+  .party-overview-layout {
+    flex-direction: column;
+  }
+
+  .party-grade-pie {
+    flex: 1 1 auto;
+  }
 }
 
 /* 支部端 / 党委学院端：待办事项 */

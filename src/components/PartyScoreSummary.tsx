@@ -5,8 +5,7 @@ import { useMemo } from 'react'
 import ErrorState from './ErrorState'
 import { useMyPartyScores, type MyPartyScoresState } from '../composables/useMyPartyScores'
 import { useT } from '../i18n'
-import { computePartyScoreSummary, getPartyScoreGrade } from '../utils/partyScore'
-import type { PartyScoreGrade } from '../utils/partyScore'
+import { computePartyScoreSummary, getPartyScoreGrade, PARTY_GRADE_LABEL_KEYS } from '../utils/partyScore'
 
 /**
  * 党员端：总成绩概览（先锋指数卡片 + 基础分/加分项/减分三项）。
@@ -16,13 +15,7 @@ import type { PartyScoreGrade } from '../utils/partyScore'
  * 等级按总分划分：≥90 先锋级、≥80 示范级、≥70 进位级、其余为警示级。
  */
 
-/** 等级 → i18n 文案 key（与 utils/partyScore.ts 的 PartyScoreGrade 一一对应） */
-const PARTY_GRADE_LABEL_KEYS: Record<PartyScoreGrade, string> = {
-  pioneer: 'party.grade_pioneer',
-  demonstration: 'party.grade_demonstration',
-  progress: 'party.grade_progress',
-  warning: 'party.grade_warning',
-}
+/** 等级 → i18n 文案 key 见 utils/partyScore 的 PARTY_GRADE_LABEL_KEYS */
 
 /** 把数值展示为整数或一位小数，避免出现 87.0 这类冗余零 */
 function formatScoreValue(value: number): string {

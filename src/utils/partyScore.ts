@@ -191,6 +191,30 @@ export interface PartyScoreSummary {
 /** 先锋指数等级 key（与 i18n party.grade_* 文案一一对应） */
 export type PartyScoreGrade = 'pioneer' | 'demonstration' | 'progress' | 'warning'
 
+/** 等级 → i18n 文案 key（与 PartyScoreGrade 一一对应） */
+export const PARTY_GRADE_LABEL_KEYS: Record<PartyScoreGrade, string> = {
+  pioneer: 'party.grade_pioneer',
+  demonstration: 'party.grade_demonstration',
+  progress: 'party.grade_progress',
+  warning: 'party.grade_warning',
+}
+
+/** 等级 → 标签颜色（antd 预设色：先锋绿 / 示范蓝 / 进位黄 / 警示红） */
+export const PARTY_GRADE_TAG_COLORS: Record<PartyScoreGrade, string> = {
+  pioneer: 'green',
+  demonstration: 'blue',
+  progress: 'gold',
+  warning: 'red',
+}
+
+/** 等级 → 颜色（工作台饼图使用：先锋绿 / 示范蓝 / 进位黄 / 警示红） */
+export const PARTY_GRADE_COLORS: Record<PartyScoreGrade, string> = {
+  pioneer: '#52c41a',
+  demonstration: '#1677ff',
+  progress: '#faad14',
+  warning: '#cf1322',
+}
+
 /** 先锋指数等级解析结果 */
 export interface PartyScoreGradeInfo {
   /** 当前等级 */
