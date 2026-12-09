@@ -11,10 +11,16 @@ import RewardingTab from './member-detail/RewardingTab'
 import ViolationTab from './member-detail/ViolationTab'
 import { useRequestSequence } from '../../composables/useRequestSequence'
 import { ArrowLeftOutlined } from '@ant-design/icons'
-import { Button, Modal, Skeleton, Tabs, Tooltip } from 'antd'
+import { Button, Modal, Popconfirm, Skeleton, Space, Tabs, Tooltip } from 'antd'
 import axios from 'axios'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
+import { getCurrentUser } from '../../api/auth'
+import { useAccountSwitch } from '../../composables/useAccountSwitch'
+import { useSharedResource } from '../../composables/useSharedResource'
+import { myRolesResource } from '../../store/referenceData'
+import { useAuthStore } from '../../store/auth'
+import { isSuperAdminRole } from '../../config/portals'
 import { extractErrorReason } from '../../api/common'
 import { listAllOrganizations } from '../../api/organizations'
 import type { OrganizationInfo } from '../../api/types/organizations'
@@ -56,6 +62,25 @@ function MemberDetailContent() {
   const locale = useSettingsStore((s) => s.locale)
   const reportError = useErrorFeedback()
   const navigate = useNavigate()
+  const token = useAuthStore((state) => state.token)
+  const { data: myRoles } = useSharedResource(myRolesResource)
+  const isSuperAdmin = myRoles.some(isSuperAdminRole)
+  const { switchAccount, switchingUid } = useAccountSwitch()
+  const [myUid, setMyUid] = useState<number | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    setMyUid(null)
+    if (isSuperAdmin) {
+      void getCurrentUser().then((me) => {
+        if (!cancelled) setMyUid(me.uid)
+      }).catch((err: unknown) => {
+        if (!cancelled) reportError(err)
+      })
+    }
+    return () => { cancelled = true }
+  }, [isSuperAdmin, token, reportError])
+
   const { portalKey, uid } = usePortalParams<{ portalKey: string; uid: string }>()
   const [searchParams] = useSearchParams()
   // 来源模块（侧栏高亮 + 返回目标）：领导端组织概览 leader_m3 / 老师端班级管理 teacher_m3 /
@@ -185,11 +210,26 @@ function MemberDetailContent() {
           {t('memberDetail.title')}
           {user?.name?.trim() ? ` · ${user.name.trim()}` : ''}
         </h3>
+        <Space>
+        {isSuperAdmin && myUid !== null && user && userId !== myUid && !loading && !error && (
+          <Popconfirm
+            title={t('adminUsers.switchConfirm', { name: user.name || String(userId) })}
+            okText={t('adminUsers.switchAccount')}
+            cancelText={t('approval.cancel')}
+            onConfirm={() => switchAccount(userId, user.name)}
+            okButtonProps={{ loading: switchingUid === userId }}
+          >
+            <Button disabled={switchingUid !== null} loading={switchingUid === userId}>
+              {t('adminUsers.switchAccount')}
+            </Button>
+          </Popconfirm>
+        )}
         <Tooltip title={t('memberDetail.back')}>
           <Button icon={<ArrowLeftOutlined />} onClick={backToList}>
             {t('memberDetail.back')}
           </Button>
         </Tooltip>
+        </Space>
       </header>
       <div className="panel-card-body">
         {error ? (

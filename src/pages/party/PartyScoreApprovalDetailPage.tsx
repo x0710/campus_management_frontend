@@ -45,7 +45,7 @@ import {
 } from 'antd'
 import axios from 'axios'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { getApprovalTemplateDetail } from '../../api/approvalmodel'
 import { findApprovalStepById } from '../../api/approvals'
 import { getCurrentUser } from '../../api/auth'
@@ -126,7 +126,11 @@ export default function PartyScoreApprovalDetailPage() {
  * 党建活动加分审批详情页（内容区）。
  * 路由：<门户路径>/party-score-approvals/:stepId?from=<moduleKey>&action=<动作>
  */
-function PartyScoreApprovalDetail() {
+export function PartyScoreApprovalDetail({ readOnly = false, instanceId, scoreId }: {
+  readOnly?: boolean
+  instanceId?: number
+  scoreId?: number
+} = {}) {
   const t = useT()
   const locale = useSettingsStore((s) => s.locale)
   const { message } = AntdApp.useApp()
@@ -172,7 +176,8 @@ function PartyScoreApprovalDetail() {
   const load = useCallback(
     async (force = false) => {
       const stepId = Number(stepIdParam)
-      if (!Number.isFinite(stepId) || stepId <= 0) {
+      const validReadId = Number.isSafeInteger(scoreId ?? instanceId) && (scoreId ?? instanceId ?? 0) > 0
+      if (readOnly ? !validReadId : (!Number.isSafeInteger(stepId) || stepId <= 0)) {
         setError(t('partyScoreApproval.stepNotFound'))
         setLoading(false)
         return
@@ -182,30 +187,30 @@ function PartyScoreApprovalDetail() {
       setLoading(true)
       setError(null)
       try {
-        // 显式传 approver_id，避免依赖后端「缺省即本人」的隐式行为
-        const me = await getCurrentUser()
-        setMyUid(me.uid)
-
-        const foundStep = await findApprovalStepById(stepId, me.uid, force)
-        if (!foundStep) {
-          setStep(null)
-          setScore(null)
-          setStepMissing(true)
-          setError(t('partyScoreApproval.stepNotFound'))
-          return
+        let targetInstanceId = instanceId
+        if (!readOnly) {
+          // 审核入口按本人步骤加载；只读入口不依赖当前用户拥有审批步骤。
+          const me = await getCurrentUser()
+          setMyUid(me.uid)
+          const foundStep = await findApprovalStepById(stepId, me.uid, force)
+          if (!foundStep) {
+            setStep(null)
+            setScore(null)
+            setStepMissing(true)
+            setError(t('partyScoreApproval.stepNotFound'))
+            return
+          }
+          setStep(foundStep)
+          targetInstanceId = foundStep.instance_id
         }
-        setStep(foundStep)
 
-        // 审批步骤不含业务字段，按审批实例精确反查加分申请
-        const list = await queryPartyScores(
-          {
-            approval_instance_id: foundStep.instance_id,
-            page: 1,
-            page_size: 1,
-          },
-          force,
-        )
-        const summary = list.data[0]
+        const summary = readOnly && scoreId
+          ? await getPartyScore(scoreId, true)
+          : (await queryPartyScores({
+              approval_instance_id: targetInstanceId,
+              page: 1,
+              page_size: 1,
+            }, force)).data[0]
         if (!summary) {
           setScore(null)
           setError(t('partyScoreApproval.emptyScore'))
@@ -223,7 +228,7 @@ function PartyScoreApprovalDetail() {
         try {
           // 详情接口才包含完整的申请理由、模板与附件地址；这里始终强制绕过会话缓存，
           // 避免列表摘要缺少 reason 或详情被旧缓存命中导致审批页看不到申请理由。
-          loadedScore = await getPartyScore(summary.id, true)
+          loadedScore = readOnly && scoreId ? loadedScore : await getPartyScore(summary.id, true)
           setDetailError(null)
         } catch (err) {
           if (axios.isAxiosError(err) && err.response?.status === 401) return
@@ -261,7 +266,7 @@ function PartyScoreApprovalDetail() {
         setLoading(false)
       }
     },
-    [stepIdParam, t],
+    [stepIdParam, t, readOnly, instanceId, scoreId],
   )
 
   useEffect(() => {
@@ -364,7 +369,7 @@ function PartyScoreApprovalDetail() {
    * @param kind 审批动作（必填）
    */
   const submitAction = async (kind: ApprovalAction) => {
-    if (!step) return
+    if (readOnly || !step) return
 
     let values: ActionFormValues
     try {
@@ -425,8 +430,8 @@ function PartyScoreApprovalDetail() {
     }
   }
 
-  const displayStatus = score?.approval_status === 'rejected' ? 'rejected' : step?.status
-  const actionable = step !== null && step.approver_id === myUid && isPartyScoreStepActionable(step.status)
+  const displayStatus = readOnly ? score?.approval_status : score?.approval_status === 'rejected' ? 'rejected' : step?.status
+  const actionable = !readOnly && step !== null && step.approver_id === myUid && isPartyScoreStepActionable(step.status)
   const applicantName = score ? userNames.get(score.user_id) : undefined
   const busy = submittingAction !== null
 
@@ -442,7 +447,7 @@ function PartyScoreApprovalDetail() {
     [t],
   )
 
-  if (stepMissing && Number.isSafeInteger(linkedInstanceId) && linkedInstanceId > 0) {
+  if (!readOnly && stepMissing && Number.isSafeInteger(linkedInstanceId) && linkedInstanceId > 0) {
     const from = fromModuleKey ?? ''
     return <Navigate replace to={`${getPortalPath(portalKey)}/approval-instances/${linkedInstanceId}?from=${encodeURIComponent(from)}`} />
   }
@@ -459,9 +464,9 @@ function PartyScoreApprovalDetail() {
         </Button>
         <div className="party-approval-detail-title">
           <h3>{t('partyScoreApproval.detailPageTitle')}</h3>
-          {step ? (
-            <Tag color={PARTY_SCORE_APPROVAL_STATUS_COLOR[displayStatus ?? step.status]}>
-              {t(`partyScoreApproval.status_${displayStatus ?? step.status}`)}
+          {displayStatus ? (
+            <Tag color={displayStatus === 'cancelled' ? 'default' : PARTY_SCORE_APPROVAL_STATUS_COLOR[displayStatus]}>
+              {t(readOnly ? `leaveDetail.status_${displayStatus}` : `partyScoreApproval.status_${displayStatus}`)}
             </Tag>
           ) : null}
         </div>
@@ -476,10 +481,10 @@ function PartyScoreApprovalDetail() {
 
       {error ? (
         <ErrorState message={error} onRetry={() => void load(true)} />
-      ) : loading && (!step || !score) ? (
+      ) : loading && (!score || (!readOnly && !step)) ? (
         <Skeleton active paragraph={{ rows: 8 }} />
-      ) : step && score ? (
-        <div className="party-approval-detail-layout">
+      ) : score && (readOnly || step) ? (
+        <div className="party-approval-detail-layout" style={readOnly ? { gridTemplateColumns: 'minmax(0, 1fr)' } : undefined}>
           {/* 左栏：审批内容（基础信息 / 审批流转 / 附件材料） */}
           <section className="panel-card">
             <div className="panel-card-body">
@@ -506,15 +511,9 @@ function PartyScoreApprovalDetail() {
                     {score.id}
                   </Descriptions.Item>
                   <Descriptions.Item label={t('partyScoreApproval.fieldApplicant')}>
-                    {applicantName === undefined ? (
-                      t('common.loading')
-                    ) : applicantName ? (
-                      applicantName
-                    ) : (
-                      <Tooltip title={t('partyScoreApproval.applicantNameFallback')}>
-                        <span>{score.user_id}</span>
-                      </Tooltip>
-                    )}
+                    <Link className="applicant-profile-link" to={`${getPortalPath(portalKey)}/organization-members/${score.user_id}?from=${encodeURIComponent(fromModuleKey ?? (portalKey === 'school' ? 'school_m6' : portalKey === 'academy' ? 'academy_m3' : portalKey === 'branch' ? 'branch_m3' : 'party_m5'))}`}>
+                      {applicantName === undefined ? t('common.loading') : applicantName || score.user_id}
+                    </Link>
                   </Descriptions.Item>
                   <Descriptions.Item label={t('partyScoreApproval.fieldTemplate')}>
                     {templateName === undefined
@@ -536,7 +535,7 @@ function PartyScoreApprovalDetail() {
                     {formatPartyScore(score.approved_score)}
                   </Descriptions.Item>
                   <Descriptions.Item label={t('partyScoreApproval.fieldApprovalInstanceId')}>
-                    {step.instance_id}
+                    {score.approval_instance_id ?? step?.instance_id ?? '—'}
                   </Descriptions.Item>
                   <Descriptions.Item label={t('partyScoreApproval.fieldCreatedAt')}>
                     {formatDateTime(score.created_at, locale)}
@@ -559,7 +558,7 @@ function PartyScoreApprovalDetail() {
                 <h4 className="party-approval-section-title">
                   {t('partyScoreApproval.flowSectionTitle')}
                 </h4>
-                <ApprovalInstanceRecords key={recordsVersion} instanceId={step.instance_id} force />
+                <ApprovalInstanceRecords key={recordsVersion} instanceId={score.approval_instance_id ?? step?.instance_id ?? null} force />
               </section>
 
               <section className="party-approval-section">
@@ -574,8 +573,8 @@ function PartyScoreApprovalDetail() {
             </div>
           </section>
 
-          {/* 右栏：审批操作（默认通过表单，底部提供取消 / 驳回 / 确认通过） */}
-          <section className="panel-card">
+          {/* 只读入口复用详情内容，不挂载审批操作表单。 */}
+          {!readOnly && <section className="panel-card">
             <header className="panel-card-header">
               <h3 className="panel-card-title">{t('partyScoreApproval.actionSectionTitle')}</h3>
               {actionable ? (
@@ -730,7 +729,7 @@ function PartyScoreApprovalDetail() {
                 </Form>
               )}
             </div>
-          </section>
+          </section>}
         </div>
       ) : null}
     </div>

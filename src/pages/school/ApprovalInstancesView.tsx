@@ -2,11 +2,9 @@ import { Button, InputNumber, Space, Table } from 'antd'
 import { listInstances, type InstanceRow } from '../../api/approvalInstances'
 import { ReloadOutlined } from '@ant-design/icons'
 import { useState } from 'react'
-import type { PartyScore } from '../../api/types/partyScores'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { getPortalPath } from '../../config/routes'
 import { usePortalParams } from '../../hooks/usePortalParams'
-import PartyScoreDetailModal from '../../components/PartyScoreDetailModal'
 import CreatedDateFilter from '../../components/CreatedDateFilter'
 import ErrorState from '../../components/ErrorState'
 import { useUserNames } from '../../composables/useUserNames'
@@ -23,7 +21,6 @@ export default function ApprovalInstancesView() {
   const [inputId, setInputId] = useState<number | null>(null)
   const navigate = useNavigate()
   const { portalKey, moduleKey } = usePortalParams<{ moduleKey: string }>()
-  const [score, setScore] = useState<PartyScore | null>(null)
   const names = useUserNames(list.data.flatMap(row => row.score ? [row.score.user_id] : []))
   const validId = inputId !== null && Number.isSafeInteger(inputId) && inputId > 0
 
@@ -32,7 +29,7 @@ export default function ApprovalInstancesView() {
   }
 
   function open(row: InstanceRow) {
-    if (row.score) setScore(row.score)
+    if (row.score) navigate(`${getPortalPath(portalKey)}/approval-instances/score/${row.score.id}?from=${encodeURIComponent(moduleKey ?? '')}`)
     else if (row.instanceId != null) openInstance(row.instanceId)
   }
 
@@ -49,7 +46,7 @@ export default function ApprovalInstancesView() {
             <InputNumber min={1} value={inputId} onChange={setInputId}
               style={{ width: 155 }} aria-label={t('approval.colInstanceId')} placeholder={t('approval.colInstanceId')}
               onPressEnter={() => { if (validId) openInstance(inputId) }} />
-            <Button disabled={!validId} onClick={() => { if (validId) openInstance(inputId) }}>{t('common.preview')}</Button>
+            <Button disabled={!validId} onClick={() => { if (validId) openInstance(inputId) }}>{t('approval.viewFlow')}</Button>
           </Space.Compact>
         </Space>
         {list.error ? <ErrorState message={list.error} onRetry={list.refresh} /> : (
@@ -59,11 +56,15 @@ export default function ApprovalInstancesView() {
             columns={[
               { title: t('partyScoreApproval.colAppId'), dataIndex: 'id' },
               { title: t(PROJECT_KEY === 'party' ? 'partyScoreApproval.colApplicant' : 'leaveDetail.leaveType'),
-                render: (_, row) => row.score ? names.get(row.score.user_id) ?? row.score.user_id : t(`leave.type_${row.leaveType}`) },
+                render: (_, row) => row.score ? (
+                  <Link className="applicant-profile-link" to={`${getPortalPath(portalKey)}/organization-members/${row.score.user_id}?from=${encodeURIComponent(moduleKey ?? '')}`}>
+                    {names.get(row.score.user_id) || row.score.user_id}
+                  </Link>
+                ) : t(`leave.type_${row.leaveType}`) },
               { title: t('approval.colStatus'), render: (_, row) => row.status ? t(`leaveDetail.status_${row.status}`) : '—' },
               { title: t('leaveDetail.createdAt'), render: (_, row) => formatDateTime(row.createdAt, locale) },
               { title: t('approval.colAction'), render: (_, row) => (
-                <Button type="link" onClick={() => open(row)}>{t('leaveDetail.flowTitle')}</Button>
+                <Button type="link" onClick={() => open(row)}>{t('approval.viewFlow')}</Button>
               ) },
             ]}
             pagination={{
@@ -72,7 +73,6 @@ export default function ApprovalInstancesView() {
             }} />
         )}
       </div>
-      {score && <PartyScoreDetailModal record={score} onClose={() => setScore(null)} />}
     </section>
   )
 }

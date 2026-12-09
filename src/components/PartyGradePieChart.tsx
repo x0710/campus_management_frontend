@@ -75,11 +75,11 @@ export default function PartyGradePieChart({
         >
           {/* 底环：无数据时也保留灰色圆环轮廓 */}
           <circle
+            className="party-grade-donut-track"
             cx="70"
             cy="70"
             r={RADIUS}
             fill="none"
-            stroke="rgba(151, 111, 80, 0.16)"
             strokeWidth={STROKE}
           />
           {segments.map((segment) => (

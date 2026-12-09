@@ -18,7 +18,11 @@ export const MEMBER_DETAIL_PAGE_SIZE = 100
  * 党委学院端学院支部管理 academy_m5）进入成员详情时隐藏成绩/违规编辑入口，
  * 这些入口只做成员信息查询，避免展示无权限的编辑按钮。
  */
+/** 审批详情与审批实例中的申请人链接：复用只读党建成员信息页。 */
+const PARTY_APPROVAL_MEMBER_MODULES = ['branch_m3', 'academy_m3', 'party_m5', 'school_m6']
+
 export const MEMBER_DETAIL_READONLY_FROM_MODULES: string[] = [
+  ...PARTY_APPROVAL_MEMBER_MODULES,
   'teacher_m3',
   'branch_m5',
   'academy_m5',
@@ -45,6 +49,7 @@ export const MEMBER_DETAIL_BASIC_EDIT_FROM_MODULES: string[] = [
  * 不需要这三块业务数据，因此从这些来源进入成员详情时不展示对应 Tab。
  */
 export const MEMBER_DETAIL_HIDDEN_EXTRA_TABS_FROM_MODULES: string[] = [
+  ...PARTY_APPROVAL_MEMBER_MODULES,
   'branch_m5',
   'academy_m5',
   'school_m2',
@@ -59,6 +64,7 @@ export const MEMBER_DETAIL_HIDDEN_EXTRA_TABS_FROM_MODULES: string[] = [
  *   并在同一 Tab 内分页展示该成员的全部加分申请（GET /api/party-scores?user_id=成员）。
  */
 export const MEMBER_DETAIL_PARTY_SCORE_FROM_MODULES: string[] = [
+  ...PARTY_APPROVAL_MEMBER_MODULES,
   'branch_m5',
   'academy_m5',
   'school_m2',

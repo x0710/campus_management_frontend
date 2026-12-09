@@ -1,20 +1,22 @@
 /**
  * 按实例读取各业务的审批意见流转（复用组件）。
  *
- * 通过 GET /api/approvals/{id}/records 拉取审批实例中的全部审批意见，
- * 按环节顺序展示：决定、操作人、转交对象、意见与时间。
+ * 通过 /steps 读取全部实际节点，通过 /records 读取意见并按节点 ID 关联。
+ * 包括待激活、待处理及无意见的自动通过节点；两个查询独立展示失败原因。
  * 加分、请假和学校端只读详情共用。
  */
 import { Spin, Tag } from 'antd'
 import { useEffect, useMemo, useState } from 'react'
-import { getApprovalRecords } from '../api/approvals'
+import { getApprovalInstanceSteps, getApprovalRecords } from '../api/approvals'
 import { extractErrorReason } from '../api/common'
-import type { ApprovalRecordItem } from '../api/types/approvals'
+import type { ApprovalInstanceStep, ApprovalRecordItem } from '../api/types/approvals'
 import { useUserNames } from '../composables/useUserNames'
 import { useT } from '../i18n'
 import { useSettingsStore } from '../store/settings'
 import { formatDateTime } from '../utils/datetime'
 import ErrorState from './ErrorState'
+import { PARTY_SCORE_APPROVAL_STATUS_COLOR } from '../config/partyScoreApproval'
+import { groupApprovalFlow } from '../utils/approvalFlow'
 
 interface ApprovalInstanceRecordsProps {
   /** 审批实例 ID（必填） */
@@ -54,6 +56,8 @@ export default function ApprovalInstanceRecords({
 }: ApprovalInstanceRecordsProps) {
   const t = useT()
   const locale = useSettingsStore((s) => s.locale)
+  const [steps, setSteps] = useState<ApprovalInstanceStep[]>([])
+  const [stepsError, setStepsError] = useState<string | null>(null)
   const [records, setRecords] = useState<ApprovalRecordItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -64,30 +68,30 @@ export default function ApprovalInstanceRecords({
     let cancelled = false
     setLoading(true)
     setError(null)
+    setStepsError(null)
+    setSteps([])
+    setRecords([])
     if (instanceId == null) {
-      setRecords([])
       setLoading(false)
       onRecordsLoaded?.([])
       return
     }
-    getApprovalRecords(instanceId, force || retryKey > 0)
-      .then((list) => {
-        if (!cancelled) {
-          setRecords(list)
-          onRecordsLoaded?.(list)
-        }
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) {
-          setRecords([])
-          setError(extractErrorReason(err, t))
-          // 审批记录加载失败：向父组件回传空数组，状态按 approved_score 兜底
-          onRecordsLoaded?.([])
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
+    Promise.allSettled([
+      getApprovalInstanceSteps(instanceId, force || retryKey > 0),
+      getApprovalRecords(instanceId, force || retryKey > 0),
+    ]).then(([nodes, opinions]) => {
+      if (cancelled) return
+      if (nodes.status === 'fulfilled') setSteps(nodes.value)
+      else setStepsError(extractErrorReason(nodes.reason, t))
+      if (opinions.status === 'fulfilled') {
+        setRecords(opinions.value)
+        onRecordsLoaded?.(opinions.value)
+      } else {
+        setError(extractErrorReason(opinions.reason, t))
+        onRecordsLoaded?.([])
+      }
+      setLoading(false)
+    })
     return () => {
       cancelled = true
     }
@@ -96,11 +100,11 @@ export default function ApprovalInstanceRecords({
   /** 记录涉及的操作人与转交对象，批量解析姓名 */
   const recordUserIds = useMemo(
     () =>
-      records.flatMap((record) => [
+      [...steps.map(step => step.approver_id), ...records.flatMap((record) => [
         record.operator_id,
         ...(record.transfer_to === null ? [] : [record.transfer_to]),
-      ]),
-    [records],
+      ])],
+    [records, steps],
   )
   const recordUserNames = useUserNames(recordUserIds)
 
@@ -112,17 +116,7 @@ export default function ApprovalInstanceRecords({
     )
   }
 
-  if (error) {
-    return <ErrorState message={error} onRetry={() => setRetryKey((n) => n + 1)} />
-  }
-
-  if (records.length === 0) {
-    return <div className="party-approval-flow-empty">{t('partyDeclaration.flowEmpty')}</div>
-  }
-
-  return (
-    <div className="party-approval-flow-list">
-      {records.map((record) => {
+  const renderRecord = (record: ApprovalRecordItem) => {
         const operatorName = recordUserNames.get(record.operator_id)
         const transferName =
           record.transfer_to === null ? null : recordUserNames.get(record.transfer_to)
@@ -171,7 +165,33 @@ export default function ApprovalInstanceRecords({
             </div>
           </div>
         )
-      })}
+  }
+
+  const flow = groupApprovalFlow(steps, records)
+  const retry = () => setRetryKey(n => n + 1)
+  return (
+    <div className="party-approval-flow-list">
+      {stepsError && <ErrorState message={`${t('approval.nodesLoadFailed')}：${stepsError}`} onRetry={retry} />}
+      {error && <ErrorState message={`${t('approval.recordsLoadFailed')}：${error}`} onRetry={retry} />}
+      {!stepsError && !error && !steps.length && !records.length && (
+        <div className="party-approval-flow-empty">{t('partyDeclaration.flowEmpty')}</div>
+      )}
+      {flow.nodes.map(({ step, records: opinions }) => (
+        <section key={step.id} className="party-approval-flow-item">
+          <div className="party-approval-flow-head">
+            <span className="party-approval-flow-step">{t('approval.stepOrderValue', { n: String(step.step_order) })}</span>
+            <Tag color={PARTY_SCORE_APPROVAL_STATUS_COLOR[step.status]}>{t(`approval.status_${step.status}`)}</Tag>
+          </div>
+          <div className="party-approval-flow-meta">
+            <span>{t('approval.nodeApprover')}：{recordUserNames.get(step.approver_id) || step.approver_id}</span>
+            <span>{t('approval.colStepId')}：{step.id}</span>
+            <span>{t('approval.colStartedAt')}：{formatDateTime(step.started_at, locale)}</span>
+            <span>{t('approval.colFinishedAt')}：{formatDateTime(step.finished_at, locale)}</span>
+          </div>
+          {opinions.map(renderRecord)}
+        </section>
+      ))}
+      {flow.unmatchedRecords.map(renderRecord)}
     </div>
   )
 }

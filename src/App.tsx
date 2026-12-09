@@ -109,6 +109,7 @@ export default function App() {
               <Route path="forum/new" element={<StudentForumCreateView />} />
               <Route path="forum/:postId" element={<StudentForumPostView />} />
               {/* 请假详情独立页面：学生查看/撤回/删除，教师审批（参照党建审批详情布局） */}
+              <Route path="approval-instances/score/:scoreId" element={<ApprovalInstanceDetailPage />} />
               <Route path="approval-instances/:instanceId" element={<ApprovalInstanceDetailPage />} />
               <Route path="leaves/:leaveId" element={<LeaveDetailPage />} />
               <Route path="leave-approvals/:stepId" element={<LeaveDetailPage />} />

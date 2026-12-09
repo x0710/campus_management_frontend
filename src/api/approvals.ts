@@ -103,6 +103,11 @@ export function getApprovalRecords(instanceId: number, force?: boolean, dates: C
   return cachedGet<ApprovalRecordItem[]>(`/approvals/${instanceId}/records`, { ...dates }, { force })
 }
 
+/** 只读查询实例全部实际节点，含待激活节点；不使用当前用户待办过滤。 */
+export function getApprovalInstanceSteps(instanceId: number, force?: boolean) {
+  return cachedGet<ApprovalInstanceStep[]>(`/approvals/${instanceId}/steps`, undefined, { force })
+}
+
 /**
  * PUT /api/approvals 提交审批结果（同意 / 驳回 / 转交），成功返回 200 无 body
  * @param data 类型：ApprovalStepResult；默认值：无；是否必填：必填

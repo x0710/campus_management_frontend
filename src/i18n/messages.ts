@@ -642,6 +642,11 @@ const messages = {
     },
     approval: {
       instances: '审批实例',
+      nodeApprover: '审批人',
+      nodesLoadFailed: '实际节点加载失败',
+      recordsLoadFailed: '审批意见加载失败',
+      viewFlow: '查看审批流程',
+      flowTitle: '审批流程（只读）',
       noInstancesOnPage: '本页的业务记录没有关联审批实例',
       title: '请假审批',
       filterAll: '全部状态',
@@ -2825,6 +2830,11 @@ const messages = {
     },
     approval: {
       instances: 'Approval instances',
+      nodeApprover: 'Approver',
+      nodesLoadFailed: 'Failed to load workflow steps',
+      recordsLoadFailed: 'Failed to load approval records',
+      viewFlow: 'View approval workflow',
+      flowTitle: 'Approval workflow (read-only)',
       noInstancesOnPage: 'The records on this page have no approval instances',
       title: 'Leave Approval',
       filterAll: 'All statuses',

@@ -32,7 +32,7 @@ import { Button, Select, Table, Tag, Tooltip } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import axios from 'axios'
 import { useCallback, useEffect, useMemo, useState, type Key } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { getCurrentUser } from '../../api/auth'
 import { extractErrorReason } from '../../api/common'
 import { listSubsidiaries } from '../../api/organizations'
@@ -314,13 +314,14 @@ export default function PartyScoreApprovalView() {
         render: (_, row) => {
           if (!row.score) return '—'
           const name = userNames.get(row.score.user_id)
-          // 姓名批量查询尚未返回时展示加载态；查询失败（如无 user.read 权限）回退用户 ID
-          if (name === undefined) return t('common.loading')
-          if (name) return name
           return (
-            <Tooltip title={t('partyScoreApproval.applicantNameFallback')}>
-              <span>{row.score.user_id}</span>
-            </Tooltip>
+            <Link
+              className="applicant-profile-link"
+              to={`${getPortalPath(portalKey)}/organization-members/${row.score.user_id}?from=${encodeURIComponent(moduleKey ?? '')}`}
+              onDoubleClick={(event) => event.stopPropagation()}
+            >
+              {name || row.score.user_id}
+            </Link>
           )
         },
       },
@@ -399,7 +400,7 @@ export default function PartyScoreApprovalView() {
         ),
       },
     ],
-    [t, locale, userNames, statusFilter, statusOptions],
+    [t, locale, userNames, statusFilter, statusOptions, portalKey, moduleKey],
   )
 
   // 审批步骤接口为裸数组，无 total：满页时预估可能还有下一页，用于展示分页与总页数
