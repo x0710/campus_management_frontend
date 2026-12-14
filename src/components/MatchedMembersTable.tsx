@@ -45,6 +45,11 @@ interface MatchedMembersTableProps {
   onOpenMember: (uid: number, orgId: number) => void
   /** 每页行数（可选，默认 100；代码要求 12：表格每页最多 100 行） */
   pageSize?: number
+  /**
+   * 身份名称后是否附带编码（可选，默认 true）。
+   * 党委学校端「组织成员管理」传 false，只显示「副书记」而不显示「副书记（FSJ）」。
+   */
+  showCodes?: boolean
 }
 
 /**
@@ -63,7 +68,7 @@ function pickMemberships(
 }
 
 /** MatchedMembersTable 组件。
- * @param { rows, hitUid, loading, onOpenMember, pageSize = MEMBER_TABLE_PAGE_SIZE, } 类型：MatchedMembersTableProps；默认值：无；是否必填：必填
+ * @param { rows, hitUid, loading, onOpenMember, pageSize = MEMBER_TABLE_PAGE_SIZE, showCodes = true, } 类型：MatchedMembersTableProps；默认值：无；是否必填：必填
  * @returns 类型：Element
  */
 export default function MatchedMembersTable({
@@ -72,6 +77,7 @@ export default function MatchedMembersTable({
   loading,
   onOpenMember,
   pageSize = MEMBER_TABLE_PAGE_SIZE,
+  showCodes = true,
 }: MatchedMembersTableProps) {
   const t = useT()
 
@@ -97,7 +103,7 @@ export default function MatchedMembersTable({
   const pageUids = useMemo(() => pageRows.map((r) => r.uid), [pageRows])
   const names = useUserNames(pageUids)
   const userOrgs = useUserOrganizations(pageUids)
-  const positionLabel = usePositionLabel()
+  const positionLabel = usePositionLabel(true, showCodes)
 
   // 命中行随页渲染出来后滚动到可视区中部（命中项可能位于长列表深处）
   useEffect(() => {
@@ -147,7 +153,9 @@ export default function MatchedMembersTable({
         title: 'UID',
         dataIndex: 'uid',
         key: 'uid',
-        width: 90,
+        // 10 位 UID 需要约 110px 才能整行显示（代码要求 37）
+        width: 110,
+        ellipsis: true,
       },
       {
         title: t('profile.name'),

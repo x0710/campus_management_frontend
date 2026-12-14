@@ -372,7 +372,9 @@ export default function UsersAdminView() {
         title: 'UID',
         dataIndex: 'uid',
         key: 'uid',
-        width: 90,
+        // 10 位 UID 需要约 110px 才能整行显示（代码要求 37）
+        width: 110,
+        ellipsis: true,
       },
       {
         title: t('adminUsers.fieldName'),

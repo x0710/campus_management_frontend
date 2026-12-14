@@ -87,6 +87,7 @@ const AdminOrgAdminView = () => <OrgAdminView exportMemberInfo />
  * 接真实组织/成员接口；用独立 uiKey 隔离选中态，避免与管理端串用。
  * 成员列表以「先锋指数」「先锋等级」列代替「工作地点」，操作列额外提供「重置密码」（与管理端用户与账户一致）。
  * 成员表面板支持「导出表格」：党员信息 + 成绩信息两个工作表，与支部端导出口径一致。
+ * showCodes={false}：组织树、面板标题与「身份」列只显示名称，不显示「护理学院党委（HLXY）」「副书记（FSJ）」这类编码。
  */
 const SchoolOrgAdminView = () => (
   <OrgAdminView
@@ -97,6 +98,7 @@ const SchoolOrgAdminView = () => (
     showBulkAdd
     exportMemberInfo
     showCreatedDateFilter={false}
+    showCodes={false}
   />
 )
 

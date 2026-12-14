@@ -47,9 +47,8 @@ import { PARTY_SCORE_TODO_PAGE_SIZE } from '../../config/partyScoreApproval'
 import { useT } from '../../i18n'
 import SchoolOrgOverviewView from '../school/SchoolOrgOverviewView'
 import { countEthnicMinority } from '../../utils/ethnic'
-import { formatPartyScoreTotalDecimal } from '../../utils/partyScore'
 import { countPartyGrades, type PartyGradeCounts } from '../../utils/partyGradeDistribution'
-import PartyGradePieChart from '../../components/PartyGradePieChart'
+import PartyPioneerOverview from '../../components/PartyPioneerOverview'
 
 /** AcademyWorkbenchView 组件。
  * @returns 类型：Element
@@ -162,11 +161,6 @@ export default function AcademyWorkbenchView() {
 
   /** 加载中显示占位符，避免先闪出 0 再跳变为真实值 */
   const statText = (value: number | null) => (loading ? '—' : String(value ?? 0))
-  /** 按职位统计的人数：加载中或职位未配置时显示占位符，不误显示为 0 */
-  const positionCountText = (value: number | null) =>
-    loading || value === null ? '—' : String(value)
-  // 全院平均分最多保留小数点后 3 位（如 70.035），避免浮点误差产生超长文本
-  const averageText = loading ? '—' : formatPartyScoreTotalDecimal(averageScore)
 
   return (
     <div className="party-view">
@@ -182,112 +176,23 @@ export default function AcademyWorkbenchView() {
           <h3 className="panel-card-title">{t('academy.title')}</h3>
         </header>
         <div className="panel-card-body">
-          {/* 学院先锋指数总览 */}
-          <h4 className="academy-section-title">{t('academy.overviewTitle')}</h4>
-          {/* 左：数据统计；右：先锋等级人数占比饼图 */}
-          <div className="party-overview-layout">
-            <div className="party-overview-stats">
-              <div className="academy-overview">
-            <div className="academy-overview-item">
-              <span className="academy-overview-label">{t('academy.statMembers')}</span>
-              <span className="academy-overview-value">
-                {statText(members)}
-                <em className="academy-overview-unit">{t('academy.membersUnit')}</em>
-              </span>
-            </div>
-            {/* 少数民族人数：民族分布中排除汉族与 unknown */}
-            <div className="academy-overview-item">
-              <span className="academy-overview-label">{t('partyStats.minorityMembers')}</span>
-              <span className="academy-overview-value">
-                {statText(minorityMembers)}
-                <em className="academy-overview-unit">{t('academy.membersUnit')}</em>
-              </span>
-            </div>
-            {/* 党员人数：按职位「中共党员」统计（含全部下级组织） */}
-            <div className="academy-overview-item">
-              <span className="academy-overview-label">{t('academy.statPartyMembers')}</span>
-              <span className="academy-overview-value">
-                {positionCountText(partyMembers)}
-                <em className="academy-overview-unit">{t('academy.membersUnit')}</em>
-              </span>
-            </div>
-            {/* 男 / 女中共党员人数 */}
-            <div className="academy-overview-item">
-              <span className="academy-overview-label">{t('partyStats.maleFullMembers')}</span>
-              <span className="academy-overview-value">
-                {positionCountText(malePartyMembers)}
-                <em className="academy-overview-unit">{t('academy.membersUnit')}</em>
-              </span>
-            </div>
-            <div className="academy-overview-item">
-              <span className="academy-overview-label">{t('partyStats.femaleFullMembers')}</span>
-              <span className="academy-overview-value">
-                {positionCountText(femalePartyMembers)}
-                <em className="academy-overview-unit">{t('academy.membersUnit')}</em>
-              </span>
-            </div>
-            {/* 预备党员人数：按职位「中共预备党员」统计（含全部下级组织） */}
-            <div className="academy-overview-item">
-              <span className="academy-overview-label">
-                {t('academy.statProbationaryMembers')}
-              </span>
-              <span className="academy-overview-value">
-                {positionCountText(probationaryMembers)}
-                <em className="academy-overview-unit">{t('academy.membersUnit')}</em>
-              </span>
-            </div>
-            {/* 男 / 女预备党员人数 */}
-            <div className="academy-overview-item">
-              <span className="academy-overview-label">{t('partyStats.maleProbationaryMembers')}</span>
-              <span className="academy-overview-value">
-                {positionCountText(maleProbationaryMembers)}
-                <em className="academy-overview-unit">{t('academy.membersUnit')}</em>
-              </span>
-            </div>
-            <div className="academy-overview-item">
-              <span className="academy-overview-label">{t('partyStats.femaleProbationaryMembers')}</span>
-              <span className="academy-overview-value">
-                {positionCountText(femaleProbationaryMembers)}
-                <em className="academy-overview-unit">{t('academy.membersUnit')}</em>
-              </span>
-            </div>
-            <div className="academy-overview-item">
-              <span className="academy-overview-label">{t('academy.statAvgScore')}</span>
-              <span className="academy-overview-value">{averageText}</span>
-            </div>
-            {/* 先锋指数各等级人数（含全部下级组织，按成员去重） */}
-            <div className="academy-overview-item">
-              <span className="academy-overview-label">{t('party.statPioneerMembers')}</span>
-              <span className="academy-overview-value">
-                {statText(gradeCounts?.pioneer ?? null)}
-                <em className="academy-overview-unit">{t('academy.membersUnit')}</em>
-              </span>
-            </div>
-            <div className="academy-overview-item">
-              <span className="academy-overview-label">{t('party.statDemonstrationMembers')}</span>
-              <span className="academy-overview-value">
-                {statText(gradeCounts?.demonstration ?? null)}
-                <em className="academy-overview-unit">{t('academy.membersUnit')}</em>
-              </span>
-            </div>
-            <div className="academy-overview-item">
-              <span className="academy-overview-label">{t('party.statProgressMembers')}</span>
-              <span className="academy-overview-value">
-                {statText(gradeCounts?.progress ?? null)}
-                <em className="academy-overview-unit">{t('academy.membersUnit')}</em>
-              </span>
-            </div>
-            <div className="academy-overview-item">
-              <span className="academy-overview-label">{t('party.statWarningMembers')}</span>
-              <span className="academy-overview-value">
-                {statText(gradeCounts?.warning ?? null)}
-                <em className="academy-overview-unit">{t('academy.membersUnit')}</em>
-              </span>
-            </div>
-              </div>
-            </div>
-            <PartyGradePieChart counts={gradeCounts} loading={loading} />
-          </div>
+          {/* 学院先锋指数总览（与学校党委端「组织成员管理」共用同一组件） */}
+          <PartyPioneerOverview
+            title={t('academy.overviewTitle')}
+            loading={loading}
+            stats={{
+              members,
+              minorityMembers,
+              partyMembers,
+              malePartyMembers,
+              femalePartyMembers,
+              probationaryMembers,
+              maleProbationaryMembers,
+              femaleProbationaryMembers,
+              averageScore,
+              gradeCounts,
+            }}
+          />
         </div>
       </section>
 

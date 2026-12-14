@@ -694,11 +694,20 @@ export default function OrgMembersExplorer({
   const memberColumns = useMemo<ColumnsType<UserMemberRow>>(() => {
     if (partyScoreColumns) {
       return [
-        { title: t('memberDetail.fieldUid'), dataIndex: 'user_id', key: 'user_id', width: 90 },
+        {
+          title: t('memberDetail.fieldUid'),
+          dataIndex: 'user_id',
+          key: 'user_id',
+          // 10 位 UID 需要约 110px 才能整行显示（代码要求 37）
+          width: 110,
+          ellipsis: true,
+        },
         {
           title: t('profile.name'),
           key: 'user_name',
           width: 160,
+          // 姓名单元格不逐字换行：列被压缩时以省略号收尾（代码要求 37）
+          ellipsis: true,
           render: (_, record) =>
             memberNames.has(record.user_id)
               ? (memberNames.get(record.user_id) ?? '—')
@@ -775,11 +784,20 @@ export default function OrgMembersExplorer({
     }
 
     return [
-      { title: t('memberDetail.fieldUid'), dataIndex: 'user_id', key: 'user_id', width: 90 },
+      {
+        title: t('memberDetail.fieldUid'),
+        dataIndex: 'user_id',
+        key: 'user_id',
+        // 10 位 UID 需要约 110px 才能整行显示（代码要求 37）
+        width: 110,
+        ellipsis: true,
+      },
       {
         title: t('profile.name'),
         key: 'user_name',
         width: 160,
+        // 姓名单元格不逐字换行：列被压缩时以省略号收尾（代码要求 37）
+        ellipsis: true,
         render: (_, record) =>
           memberNames.has(record.user_id)
             ? (memberNames.get(record.user_id) ?? '—')

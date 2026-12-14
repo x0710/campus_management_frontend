@@ -6,6 +6,7 @@ import { publishCacheInvalidation } from './cacheInvalidation'
 import { useAuthStore } from '../store/auth'
 import { activeImportPreview } from '../store/importPreview'
 import { useSettingsStore } from '../store/settings'
+import { isTokenExpired } from '../utils/tokenExpiry'
 
 /**
  * 全局 axios 实例：
@@ -49,6 +50,23 @@ http.interceptors.request.use((config) => {
     })
   }
   const token = useAuthStore.getState().token
+  /*
+   * 本地过期判定：Token 已过期时不再把请求发给后端，直接清缓存与登录态，
+   * 由路由守卫 RequireAuth 跳回登录页（代码要求：过期后不向后端发请求）。
+   * 登录 / CAS 回调本身不参与该判断，避免带着旧 Token 无法重新登录。
+   */
+  const authFree = config.url === '/login' || config.url === '/auth/cas/callback'
+  if (token && !authFree && isTokenExpired(token)) {
+    publishCacheInvalidation()
+    useAuthStore.getState().clearAuth()
+    throw new axios.AxiosError('Token expired', 'ERR_TOKEN_EXPIRED', config, undefined, {
+      config,
+      status: 401,
+      statusText: 'Token expired',
+      headers: {},
+      data: 'Token expired',
+    })
+  }
   if (token && config.url !== '/auth/cas/callback' && !config.headers.has('Authorization')) {
     config.headers.Authorization = `Bearer ${token}`
   }

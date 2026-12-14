@@ -39,13 +39,16 @@ function emptyPartyGradeCounts(): PartyGradeCounts {
 }
 
 /**
- * 收集组织及其全部下级组织下的去重成员 uid。
+ * 收集组织下的去重成员 uid。
  * 组织范围用一次「全部组织」查询在本地求子树，避免逐个组织请求下级列表。
  * @param rootOrgId 根组织 ID（必填）
+ * @param recursive 是否包含全部下级组织（可选，默认 true；false 时只统计该组织本身）
  * @returns Promise<number[]> 去重后的用户 ID 数组
  */
-async function collectMemberIds(rootOrgId: number): Promise<number[]> {
-  const orgIds = collectOrgSubtree(await listAllOrganizations(), rootOrgId).map((org) => org.id)
+async function collectMemberIds(rootOrgId: number, recursive: boolean): Promise<number[]> {
+  const orgIds = recursive
+    ? collectOrgSubtree(await listAllOrganizations(), rootOrgId).map((org) => org.id)
+    : [rootOrgId]
   const memberIds = new Set<number>()
   await mapInBatches(
     orgIds,
@@ -62,12 +65,16 @@ async function collectMemberIds(rootOrgId: number): Promise<number[]> {
 }
 
 /**
- * 统计组织（含全部下级组织）内各先锋指数等级的人数。
+ * 统计组织内各先锋指数等级的人数。
  * @param rootOrgId 根组织 ID（必填）
+ * @param recursive 是否包含全部下级组织（可选，默认 true；false 时只统计该组织本身）
  * @returns Promise<PartyGradeCounts> 各等级人数
  */
-export async function countPartyGrades(rootOrgId: number): Promise<PartyGradeCounts> {
-  const memberIds = await collectMemberIds(rootOrgId)
+export async function countPartyGrades(
+  rootOrgId: number,
+  recursive = true,
+): Promise<PartyGradeCounts> {
+  const memberIds = await collectMemberIds(rootOrgId, recursive)
   const counts = emptyPartyGradeCounts()
   if (memberIds.length === 0) return counts
 

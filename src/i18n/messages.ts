@@ -1627,6 +1627,10 @@ const messages = {
       modeMatchOnlyHint: '当前：在组织里面查看匹配人员。点击切换为「单独查看匹配人员」',
       modeBackToOrg: '在组织里面查看匹配人员',
       modeBackToOrgHint: '当前：单独查看匹配人员。点击切回「在组织里面查看匹配人员」',
+      pioneerOverviewTitle: '先锋指数概览',
+      includeChildren: '统计下级组织',
+      includeChildrenHint: '开启后统计当前组织及全部下级组织的数据；关闭后仅统计当前组织本身',
+      membersUnit: '人',
     },
     teacherWorkbench: {
       classTitle: '当前班级',
@@ -3819,6 +3823,11 @@ const messages = {
       modeBackToOrg: 'View matches in organizations',
       modeBackToOrgHint:
         'Current: showing matched members only. Click to view matches inside organizations',
+      pioneerOverviewTitle: 'Pioneer Index Overview',
+      includeChildren: 'Include sub-organizations',
+      includeChildrenHint:
+        'When enabled, statistics cover the current organization and all its sub-organizations; when disabled, only the current organization',
+      membersUnit: 'people',
     },
     teacherWorkbench: {
       classTitle: 'Current Class',

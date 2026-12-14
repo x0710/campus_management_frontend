@@ -16,6 +16,7 @@ import CasCallbackPage from './pages/CasCallbackPage'
 import PortalModuleRoute from './pages/main/PortalModuleRoute'
 import PortalRedirect from './pages/main/PortalRedirect'
 import PageLoading from './components/PageLoading'
+import { useTokenExpiryLogout } from './hooks/useTokenExpiryLogout'
 import { useAuthStore } from './store/auth'
 
 const ApprovalInstanceDetailPage = lazy(() => import('./pages/main/ApprovalInstanceDetailPage'))
@@ -75,6 +76,8 @@ function LegacyRouteRedirect() {
 export default function App() {
   const { pathname } = useLocation()
   const isCasCallback = pathname.replace(/\/+$/, '') === CAS_CALLBACK_PATH
+  // 全局 Token 过期监听：到期直接退出登录（跳回登录页），不向后端发请求
+  useTokenExpiryLogout()
   return (
     <>
       {/* 首次登录强制改密：根级常驻，只要登录态要求改密就覆盖全站且不可关闭 */}

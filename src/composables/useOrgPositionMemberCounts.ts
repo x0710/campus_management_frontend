@@ -78,17 +78,19 @@ export interface PositionGenderCount {
 }
 
 /**
- * 按职位名称统计组织及其全部下级组织的人数，并返回性别分布。
+ * 按职位名称统计组织的人数，并返回性别分布。
  * 统计口径与 {@link countOrgMembersByPositionNames} 一致，额外通过 include=gender 取回男女分布。
  * 职位未配置或统计失败时，total / male / female 均为 null（由调用方展示占位符）。
  *
  * @param rootId 根组织 ID（必填）
  * @param positionNames 职位名称数组（必填；同名职位取全部编码）
+ * @param recursive 是否包含全部下级组织（可选，默认 true；false 时只统计该组织本身）
  * @returns 职位名称 → { total, male, female }
  */
 export async function countOrgMembersByPositionNamesWithGender(
   rootId: number,
   positionNames: readonly string[],
+  recursive = true,
 ): Promise<Record<string, PositionGenderCount>> {
   const empty = (): PositionGenderCount => ({ total: null, male: null, female: null })
   const result: Record<string, PositionGenderCount> = {}
@@ -120,7 +122,7 @@ export async function countOrgMembersByPositionNamesWithGender(
 
   try {
     const counts = await queryOrganizationMemberCounts(
-      requests.map(({ position }) => ({ org_id: rootId, position, recursive: true })),
+      requests.map(({ position }) => ({ org_id: rootId, position, recursive })),
       ['gender'],
     )
     requests.forEach(({ name }, index) => {

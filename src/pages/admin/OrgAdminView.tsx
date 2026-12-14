@@ -32,6 +32,7 @@ import {
   Select,
   Space,
   Spin,
+  Switch,
   Table,
   Tag,
 } from 'antd'
@@ -63,7 +64,7 @@ import type {
 } from '../../api/types/organizations'
 import type { UserInfo } from '../../api/types/users'
 import UsablePositionSelect from '../../components/UsablePositionSelect'
-import { getPartyScoreOrganizationAverage, getPartyScoreTotals } from '../../api/partyScores'
+import { getPartyScoreTotals } from '../../api/partyScores'
 import { invalidate } from '../../api/cache'
 import { queryUsers, resetUserPassword } from '../../api/users'
 import { extractErrorReason } from '../../api/common'
@@ -79,6 +80,7 @@ import OrganizationName from '../../components/OrganizationName'
 import MemberSearchModeToggle from '../../components/MemberSearchModeToggle'
 import MemberSearchNav from '../../components/MemberSearchNav'
 import MultiSelectHeaderFilter from '../../components/MultiSelectHeaderFilter'
+import PartyPioneerOverview from '../../components/PartyPioneerOverview'
 import PersonSearchBox from '../../components/PersonSearchBox'
 import { useErrorFeedback } from '../../composables/useErrorFeedback'
 import { useAccountSwitch } from '../../composables/useAccountSwitch'
@@ -89,6 +91,7 @@ import { usePositionLabel } from '../../composables/usePositionLabel'
 import { usePositionNames } from '../../composables/usePositionNames'
 import { useUserNames } from '../../composables/useUserNames'
 import { useUserOrganizations } from '../../composables/useUserOrganizations'
+import { useOrgPioneerOverview } from '../../composables/useOrgPioneerOverview'
 import { useT } from '../../i18n'
 import { formatPaginationTotal } from '../../utils/pagination'
 
@@ -98,7 +101,6 @@ import { useUiStateStore } from '../../store/uiState'
 import { buildOrgTreeData, collectOrgSubtree } from '../../utils/orgTree'
 import {
   formatPartyScoreTotal,
-  formatPartyScoreTotalDecimal,
   getPartyScoreGrade,
   PARTY_GRADE_LABEL_KEYS,
   PARTY_GRADE_TAG_COLORS,
@@ -159,6 +161,12 @@ interface OrgAdminViewProps {
    * 党委学校端「组织成员管理」不再提供该筛选，传 false 隐藏。
    */
   showCreatedDateFilter?: boolean
+  /**
+   * 组织 / 身份名称后是否附带编码（可选，默认 true）。
+   * 党委学校端「组织成员管理」传 false：组织树节点、成员面板标题与「身份」列只显示名称，
+   * 不显示「护理学院党委（HLXY）」「副书记（FSJ）」这类编码。
+   */
+  showCodes?: boolean
 }
 
 /**
@@ -226,6 +234,7 @@ export default function OrgAdminView({
   showBulkAdd = false,
   exportMemberInfo = false,
   showCreatedDateFilter = true,
+  showCodes = true,
 }: OrgAdminViewProps) {
   const t = useT()
   const { message, modal } = AntdApp.useApp()
@@ -276,9 +285,11 @@ export default function OrgAdminView({
   const [filterOrgId, setFilterOrgId] = useState<number | null>(null)
   const needsAllMembers = partyScoreColumns && filterOrgId === selectedId && (positionFilterOpened || positionFilter.length > 0 || scoreSort !== null)
   const [refreshVersion, setRefreshVersion] = useState(0)
-  /** 当前组织平均成绩（后端 DecimalText；仅党委学校端展示） */
-  const [orgAverageScore, setOrgAverageScore] = useState<string | null>(null)
-  const [orgAverageLoading, setOrgAverageLoading] = useState(false)
+  /**
+   * 成员表上方「先锋指数概览」是否统计下级组织数据（仅党委学校端展示）。
+   * 默认包含全部下级组织，与工作台总览口径一致；关闭后只统计当前组织本身。
+   */
+  const [overviewIncludeChildren, setOverviewIncludeChildren] = useState(true)
 
   const [orgModal, setOrgModal] = useState<OrganizationEditTarget | null>(null)
 
@@ -409,8 +420,9 @@ export default function OrgAdminView({
   const memberRows = useMemo(() => groupOrganizationMembers(membersOrgId === selectedId ? members : []), [members, membersOrgId, selectedId])
   // 全量成员用户 ID（按展示行去重）→ 先锋等级（排序需覆盖全部成员）
   const allMemberIds = useMemo(() => memberRows.map((m) => m.user_id), [memberRows])
-  // 职位编码 → 职位名称（成员接口只返回编码，展示时映射为名称，管理员附带编号）
-  const positionLabel = usePositionLabel(memberRows.length > 0)
+  // 职位编码 → 职位名称（成员接口只返回编码，展示时映射为名称；管理员默认附带编号，
+  // 党委学校端「组织成员管理」传 showCodes=false 时只显示名称）
+  const positionLabel = usePositionLabel(memberRows.length > 0, showCodes)
   const positionNameMap = usePositionNames(addModalOpen)
   // 添加成员弹窗选中的是学生职位时，「工作地点」改称「宿舍」
   const addingStudent = isStudentPosition(positionNameMap.get(newMember.position))
@@ -483,34 +495,6 @@ export default function OrgAdminView({
     setScoreSort(null)
   }, [selectedId])
 
-  // 当前组织平均成绩：随选中组织切换重新查询（仅党委学校端展示）
-  useEffect(() => {
-    if (!partyScoreColumns || selectedId === null) {
-      setOrgAverageScore(null)
-      setOrgAverageLoading(false)
-      return
-    }
-    let cancelled = false
-    setOrgAverageLoading(true)
-    // 手动刷新（或成员增删后）必须绕过会话缓存，否则平均分会一直沿用旧的 null
-    getPartyScoreOrganizationAverage(
-      { organization_id: selectedId, recursive: true },
-      refreshVersion > 0,
-    )
-      .then((res) => {
-        if (!cancelled) setOrgAverageScore(res.average_score)
-      })
-      .catch(() => {
-        if (!cancelled) setOrgAverageScore(null)
-      })
-      .finally(() => {
-        if (!cancelled) setOrgAverageLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [partyScoreColumns, selectedId, refreshVersion])
-
   // 筛选后总页数变少时把页码收敛到末页（加载中不收敛，避免覆盖搜索目标页）
   useEffect(() => {
     if (!needsAllMembers || membersLoading) return
@@ -544,6 +528,17 @@ export default function OrgAdminView({
     persistKey: uiKey,
   })
   const { consumePendingPage } = search
+
+  /**
+   * 成员表上方的先锋指数概览统计（仅党委学校端开启 partyScoreColumns）。
+   * 「单独查看匹配人员」时成员表不再属于某个组织，概览一并隐藏且不再统计。
+   */
+  const pioneerOverview = useOrgPioneerOverview({
+    orgId: selectedId,
+    recursive: overviewIncludeChildren,
+    enabled: partyScoreColumns && !search.matchOnly,
+    refreshKey: refreshVersion,
+  })
 
   // 「单独查看匹配人员」模式下成员表不切换所属组织，但组织树的高亮组织要跟随当前命中成员，
   // 否则点「上一个 / 下一个」推进匹配人员时，树会一直停在最初命中的组织上。
@@ -583,10 +578,11 @@ export default function OrgAdminView({
     return () => { memberRequestRef.current += 1 }
   }, [selectedId, loadMembers, consumePendingPage, uiKey, setMemberPage])
 
-  // parent_id -> children 组树：搜索关键词仅前端过滤名称/编码（见 utils/orgTree）
+  // parent_id -> children 组树：搜索关键词仅前端过滤名称/编码（见 utils/orgTree）；
+  // showCodes=false 时节点标题只显示组织名称
   const treeData = useMemo(
-    () => buildOrgTreeData(orgsInTree, orgSearch, rootOrgId),
-    [orgsInTree, orgSearch, rootOrgId],
+    () => buildOrgTreeData(orgsInTree, orgSearch, rootOrgId, showCodes),
+    [orgsInTree, orgSearch, rootOrgId, showCodes],
   )
 
   // 搜索定位到成员后，组织树自动滚动到该组织节点（树很长时也能直接看到定位结果）。
@@ -936,13 +932,17 @@ export default function OrgAdminView({
         title: 'UID',
         dataIndex: 'user_id',
         key: 'user_id',
-        width: 80,
+        // 10 位 UID 需要约 110px 才能整行显示（代码要求 37）
+        width: 110,
+        ellipsis: true,
       },
       {
-        // 批量解析姓名，缺失项保留占位符
+        // 批量解析姓名，缺失项保留占位符；
+        // ellipsis：姓名单元格不逐字换行，列被压缩时以省略号收尾（悬停可看全名）
         title: t('profile.name'),
         key: 'user_name',
         width: 130,
+        ellipsis: true,
         render: (_, record) =>
           memberNames.has(record.user_id)
             ? (memberNames.get(record.user_id) ?? '—')
@@ -1184,21 +1184,9 @@ export default function OrgAdminView({
               {search.matchOnly
                 ? t('orgExplorer.matchOnlyTitle')
                 : selectedOrg
-                  ? `${selectedOrg.name}（${selectedOrg.code}）`
+                  ? (showCodes ? `${selectedOrg.name}（${selectedOrg.code}）` : selectedOrg.name)
                   : t('adminOrg.detailTitle')}
             </h3>
-            {/* 当前组织的平均成绩（含下级组织） */}
-            {partyScoreColumns && selectedId !== null && !search.matchOnly && (
-              <span className="org-average-score">
-                {t('orgExplorer.orgAverageScore')}
-                <strong>
-                  {orgAverageLoading
-                    ? '—'
-                    : formatPartyScoreTotalDecimal(orgAverageScore)}
-                </strong>
-                <em>{t('party.scoreUnit')}</em>
-              </span>
-            )}
           </div>
           {/* 「单独查看匹配人员」模式下表格不再属于某个组织，隐藏组织维度的操作按钮 */}
           {selectedOrg && !search.matchOnly && (
@@ -1325,11 +1313,33 @@ export default function OrgAdminView({
               hitUid={search.hitUid}
               loading={search.searching || search.matchesLoading}
               onOpenMember={openMemberDetail}
+              showCodes={showCodes}
             />
           ) : !selectedOrg ? (
             <Alert type="info" showIcon title={t('adminOrg.selectHint')} />
           ) : (
             <>
+              {/* 先锋指数概览：与二级党委端工作台一致（左侧数据统计 + 右侧等级占比饼图），
+                  右上角开关控制是否统计下级组织数据（没有下级组织时不展示该开关） */}
+              {partyScoreColumns && (
+                <PartyPioneerOverview
+                  title={t('orgExplorer.pioneerOverviewTitle')}
+                  stats={pioneerOverview.stats}
+                  loading={pioneerOverview.loading}
+                  extra={hasChildOrgs ? (
+                    <HoverTooltip title={t('orgExplorer.includeChildrenHint')}>
+                      <label className="org-pioneer-overview-toggle">
+                        <Switch
+                          size="small"
+                          checked={overviewIncludeChildren}
+                          onChange={setOverviewIncludeChildren}
+                        />
+                        <span>{t('orgExplorer.includeChildren')}</span>
+                      </label>
+                    </HoverTooltip>
+                  ) : undefined}
+                />
+              )}
               <Table<UserMemberRow>
                 rowKey={(r: UserMemberRow) => String(r.user_id)}
                 loading={membersLoading}
@@ -1401,7 +1411,7 @@ export default function OrgAdminView({
       {/* 添加成员弹窗：UID + 职位 + 工作地点，成功提交后关闭并刷新成员列表 */}
       <Modal
         open={addModalOpen}
-        title={`${t('adminOrg.addMember')}${selectedOrg ? ` · ${selectedOrg.name}（${selectedOrg.code}）` : ''}`}
+        title={`${t('adminOrg.addMember')}${selectedOrg ? ` · ${showCodes ? `${selectedOrg.name}（${selectedOrg.code}）` : selectedOrg.name}` : ''}`}
         okText={t('adminOrg.addMember')}
         cancelText={t('approval.cancel')}
         confirmLoading={addingMember}
@@ -1450,6 +1460,7 @@ export default function OrgAdminView({
               placeholder={t('adminOrg.positionPlaceholder')}
               value={newMember.position}
               onChange={(v: string) => setNewMember((s) => ({ ...s, position: v ?? '' }))}
+              showCode={showCodes}
               allowClear
             />
           </Form.Item>

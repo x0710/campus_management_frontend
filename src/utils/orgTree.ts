@@ -72,12 +72,14 @@ export function collectOrgSubtree(
  * @param orgsInTree 展示范围内的组织集合（必填，通常为 collectOrgSubtree 的结果）
  * @param keyword 搜索关键词（可选，空串表示不过滤；仅前端按名称/编码模糊匹配）
  * @param rootOrgId 固定根节点 ID（可选）；不传时以 parent_id=null 的组织为根
- * @returns antd Tree 的 treeData（节点标题为「名称（编码）」）
+ * @param showCode 节点标题是否附带组织编码（可选，默认 true；false 时只显示组织名称）
+ * @returns antd Tree 的 treeData（节点标题为「名称（编码）」或「名称」）
  */
 export function buildOrgTreeData(
   orgsInTree: OrganizationInfo[],
   keyword: string,
   rootOrgId?: number,
+  showCode = true,
 ): TreeProps['treeData'] {
   const kw = keyword.trim().toLowerCase()
   const filtered = kw
@@ -107,7 +109,7 @@ export function buildOrgTreeData(
   const build = (list?: OrganizationInfo[]): NonNullable<TreeProps['treeData']> =>
     (list ?? []).map((o) => ({
       key: o.id,
-      title: `${o.name}（${o.code}）`,
+      title: showCode ? `${o.name}（${o.code}）` : o.name,
       children: build(byParent.get(o.id)),
     }))
 

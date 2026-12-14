@@ -1234,6 +1234,9 @@ h3 {
   font-weight: 650;
   background: #f7f1ed;
   border-bottom-color: #e4d7ce;
+  /* 表头文字不逐字换行（代码要求 37）：中文可在任意字符间断行，列被压缩时
+     会出现「一排一个字」，统一禁止换行，列宽不足由表格横向滚动承担 */
+  white-space: nowrap;
 }
 
 .workspace-content .ant-table-wrapper .ant-table-tbody > tr > td {
@@ -1950,6 +1953,11 @@ a.applicant-profile-link:active {
   display: flex;
   flex-direction: column;
   min-height: 0;
+}
+
+/* 成员表：列被压缩到放不下时改为横向滚动，避免表头/单元格逐字换行（代码要求 37） */
+.org-members-card .ant-table-content {
+  overflow-x: auto;
 }
 
 /* 卡片头部固定不滚动；卡片体撑满剩余高度并各自滚动：
@@ -4014,8 +4022,58 @@ a.applicant-profile-link:active {
   min-width: 0;
 }
 
-/* 统计网格在左右布局中不再需要底部间距（学院端原为与下方区域留白） */
-.party-overview-layout .academy-overview {
+/*
+ * 组织先锋指数概览（学校党委端「组织成员管理」成员表上方）：
+ * 与工作台总览共用同一套统计网格与饼图，这里只补外层留白与「统计下级组织」开关。
+ * 左右不留额外内边距：外层 .panel-card-body 已统一提供 20px 留白，
+ * 统计卡片与饼图卡片的左右边缘才能和下方成员表严格对齐。
+ */
+.party-pioneer-overview {
+  padding: 12px 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.party-pioneer-overview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 14px;
+}
+
+/* 标题在概览头部内不再单独留白，由头部统一控制与下方统计区的间距 */
+.party-pioneer-overview-header .academy-section-title {
+  margin: 0;
+}
+
+/* 「统计下级组织数据」开关：与标题同一行靠右，整块可点击 */
+.org-pioneer-overview-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/*
+ * 左右两侧等高：统计区撑满布局高度，统计网格再铺满统计区，
+ * 使左侧数据区与右侧饼图卡片的上下边缘严格对齐（统计项保持自然行高，多余空间留在网格底部）。
+ */
+.party-overview-layout .party-overview-stats {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 统计网格在左右布局中不再需要底部间距（学院端原为与下方区域留白），
+   并撑满统计区高度 */
+.party-overview-layout .branch-overview,
+.party-overview-layout .academy-overview,
+.party-overview-layout .school-overview {
+  flex: 1 1 auto;
+  align-content: start;
   margin-bottom: 0;
 }
 
