@@ -11,7 +11,6 @@ import type {
   ApprovalTemplateOptionsPage,
   ApprovalTemplateOptionsQuery,
   ApprovalTodoQuery,
-  UserApprovalQuery,
 } from './types/approvals'
 
 /** 按步骤 ID 查找审批步骤时单页拉取条数（后端允许的最大值） */
@@ -150,27 +149,6 @@ export function queryApprovalTemplateOptions(
 ) {
   return cachedGet<ApprovalTemplateOptionsPage>(
     '/approvals/templates/options',
-    params as Record<string, unknown>,
-    { force },
-  )
-}
-
-/**
- * GET /api/users/{uid}/approvals 查看指定申请人发起的审批步骤（人员详情页用，需 approval.read）。
- * 申请人固定取路径 uid，查询中的 applicant_id / approver_id 会被后端忽略；
- * 返回裸数组（无分页 total），同一审批实例可能有多个步骤，可按 instance_id 归组。
- * @param uid 类型：number；默认值：无；是否必填：必填（申请人用户 ID）
- * @param params 类型：UserApprovalQuery；默认值：{}；是否必填：可选
- * @param force 类型：boolean；默认值：无；是否必填：可选（true 时绕过会话缓存）
- * @returns 类型：Promise<ApprovalInstanceStep[]>
- */
-export function queryUserApprovals(
-  uid: number,
-  params: UserApprovalQuery = {},
-  force?: boolean,
-) {
-  return cachedGet<ApprovalInstanceStep[]>(
-    `/users/${uid}/approvals`,
     params as Record<string, unknown>,
     { force },
   )

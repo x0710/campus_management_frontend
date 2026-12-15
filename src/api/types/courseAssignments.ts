@@ -10,6 +10,12 @@ import type { PageQuery } from './common'
 export interface AssignmentInfo {
   /** 作业 ID */
   id: number
+  /** 所属教学班 ID */
+  offering_id: number
+  /** 学期标识 */
+  semester: string
+  /** 课程名称 */
+  course_name: string
   /** 作业标题 */
   title: string
   /** 作业说明 */

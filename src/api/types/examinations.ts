@@ -43,7 +43,8 @@ export interface CourseScoreCreateRequest {
   score: string
   is_pass: boolean
   exam_type: ExamType
-  remark?: string
+  /** 备注（后端必传，可传空字符串） */
+  remark: string
 }
 
 /**

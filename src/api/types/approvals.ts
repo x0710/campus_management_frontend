@@ -3,7 +3,7 @@
  * 供 api/approvals.ts 的请求函数与各视图复用。
  */
 
-import type { CreatedDateQuery, PageQuery } from './common'
+import type { CreatedDateQuery } from './common'
 
 /** 审批步骤状态（api.json: ApprovalInstanceStepStatus；DB enum waiting/pending/approved/rejected/skipped） */
 export type ApprovalStepStatus = 'waiting' | 'pending' | 'approved' | 'rejected' | 'skipped'
@@ -99,14 +99,4 @@ export interface ApprovalTemplateOptionsQuery {
   /** 上一页返回的 next_before_id，作为本次游标 */
   before_id?: number
   limit?: number
-}
-
-/**
- * GET /api/users/{uid}/approvals 查询参数。
- * 申请人固定取路径 uid，查询中的 applicant_id / approver_id 会被后端忽略。
- */
-export interface UserApprovalQuery extends PageQuery, CreatedDateQuery {
-  /** 按审批步骤所属组织 ID 筛选 */
-  organization_id?: number
-  status?: ApprovalStepStatus
 }

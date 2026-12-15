@@ -3,7 +3,8 @@
  *
  * 职责：
  * 1. 学生信息 Tab：按姓名/学号关键词与学习状态分页查询学生（queryStudents），
- *    行点击调用 getStudent(student_no) 打开详情弹窗；
+ *    双击行打开学生档案弹窗（基本信息 + 8 类档案记录，见 StudentArchiveModal），
+ *    右上角「批量导入」进入独立的学生档案批量导入页；
  * 2. 日常记录 Tab：按关键词、记录性质、发生时间范围分页查询记录（queryRecords），
  *    行点击调用 getRecord(id) 打开详情弹窗，并支持新建、编辑、删除；
  *    写操作成功后强制刷新列表（refresh）与已打开的详情（force=true）。
@@ -14,6 +15,7 @@
 import {
   DeleteOutlined,
   EditOutlined,
+  ImportOutlined,
   PlusOutlined,
   ReloadOutlined,
 } from '@ant-design/icons'
@@ -32,11 +34,13 @@ import {
   Table,
   Tabs,
   Tag,
+  Tooltip,
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import dayjs from 'dayjs'
 import type { Dayjs } from 'dayjs'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router'
 import { extractErrorReason } from '../../api/common'
 import {
   createRecord,
@@ -45,7 +49,7 @@ import {
   queryRecords,
   updateRecord,
 } from '../../api/records'
-import { getStudent, queryStudents } from '../../api/students'
+import { queryStudents } from '../../api/students'
 import type {
   DailyRecordDetail,
   DailyRecordInfo,
@@ -53,12 +57,14 @@ import type {
   RecordType,
 } from '../../api/types/records'
 import type {
-  StudentDetail,
   StudentInfo,
   StudentQuery,
   StudentStatus,
 } from '../../api/types/students'
 import ErrorState from '../../components/ErrorState'
+import StudentArchiveModal from '../../components/studentArchive/StudentArchiveModal'
+import { STUDENT_IMPORT_ROUTE } from '../../config/studentImport'
+import { getPortalPath } from '../../config/routes'
 import {
   RECORD_CONTENT_MAX_LENGTH,
   RECORD_KEYWORD_MAX_LENGTH,
@@ -73,6 +79,7 @@ import {
 } from '../../config/studentRecords'
 import { useErrorFeedback } from '../../composables/useErrorFeedback'
 import { usePaginated } from '../../hooks/usePaginated'
+import { usePortalParams } from '../../hooks/usePortalParams'
 import type { TranslateFn } from '../../i18n'
 import { useT } from '../../i18n'
 import { useSettingsStore } from '../../store/settings'
@@ -118,6 +125,8 @@ export default function StudentRecordsView() {
   const locale = useSettingsStore((state) => state.locale)
   const { message } = AntdApp.useApp()
   const reportError = useErrorFeedback()
+  const navigate = useNavigate()
+  const { portalKey } = usePortalParams<{ portalKey: string }>()
 
   // ============ Tab 切换 ============
   const [activeTab, setActiveTab] = useState('students')
@@ -131,13 +140,8 @@ export default function StudentRecordsView() {
     ...(studentStatus === 'all' ? {} : { status: studentStatus }),
   })
 
-  // 学生详情弹窗
-  const [studentDetailOpen, setStudentDetailOpen] = useState(false)
-  const [studentDetail, setStudentDetail] = useState<StudentDetail | null>(null)
+  // 学生档案弹窗：null 表示关闭
   const [studentDetailNo, setStudentDetailNo] = useState<string | null>(null)
-  const [studentDetailLoading, setStudentDetailLoading] = useState(false)
-  const [studentDetailError, setStudentDetailError] = useState<string | null>(null)
-  const studentDetailReq = useRef(0)
 
   // ============ 日常记录 Tab ============
   const [recordKeyword, setRecordKeyword] = useState('')
@@ -170,49 +174,12 @@ export default function StudentRecordsView() {
   const [recordForm] = Form.useForm<RecordFormValues>()
 
   /**
-   * 加载学生详情（内部先自增请求序号，过期响应直接丢弃）。
-   * @param studentNo 类型：string；默认值：无；是否必填：必填
-   * @param force 类型：boolean；默认值：false；是否必填：可选；true 时绕过会话缓存
-   * @returns 类型：Promise<void>
-   */
-  const loadStudentDetail = useCallback(
-    async (studentNo: string, force = false) => {
-      const seq = ++studentDetailReq.current
-      setStudentDetailNo(studentNo)
-      setStudentDetailLoading(true)
-      setStudentDetailError(null)
-      try {
-        const detail = await getStudent(studentNo, force)
-        if (seq !== studentDetailReq.current) return
-        setStudentDetail(detail)
-      } catch (err) {
-        if (seq !== studentDetailReq.current) return
-        setStudentDetailError(extractErrorReason(err, t))
-      } finally {
-        if (seq === studentDetailReq.current) setStudentDetailLoading(false)
-      }
-    },
-    [t],
-  )
-
-  /**
    * 打开学生详情弹窗并按学号拉取详情。
    * @param studentNo 类型：string；默认值：无；是否必填：必填
    * @returns 类型：void
    */
   const openStudentDetail = (studentNo: string) => {
-    setStudentDetail(null)
-    setStudentDetailOpen(true)
-    void loadStudentDetail(studentNo)
-  }
-
-  /**
-   * 关闭学生详情弹窗，并使在途请求失效。
-   * @returns 类型：void
-   */
-  const closeStudentDetail = () => {
-    studentDetailReq.current += 1
-    setStudentDetailOpen(false)
+    setStudentDetailNo(studentNo)
   }
 
   /**
@@ -610,6 +577,17 @@ export default function StudentRecordsView() {
           options={studentStatusOptions}
           onChange={applyStudentStatus}
         />
+        <Tooltip title={t('studentImport.entryHint')}>
+          <Button
+            type="primary"
+            icon={<ImportOutlined />}
+            onClick={() =>
+              navigate(`${getPortalPath(portalKey)}/${STUDENT_IMPORT_ROUTE}?from=archive_m7`)
+            }
+          >
+            {t('studentImport.entry')}
+          </Button>
+        </Tooltip>
       </div>
       <div className="data-scroll">
         {studentList.error ? (
@@ -770,79 +748,11 @@ export default function StudentRecordsView() {
         </div>
       </section>
 
-      {/* 学生详情：行点击打开，展示学号、姓名、性别、入学年份、状态、用户 ID、创建时间 */}
-      <Modal
-        open={studentDetailOpen}
-        title={t('studentRecords.studentDetailTitle')}
-        width={560}
-        footer={<Button onClick={closeStudentDetail}>{t('common.close')}</Button>}
-        onCancel={closeStudentDetail}
-        destroyOnHidden
-      >
-        {studentDetailError ? (
-          <ErrorState
-            message={studentDetailError}
-            onRetry={() => {
-              if (studentDetailNo) void loadStudentDetail(studentDetailNo, true)
-            }}
-          />
-        ) : (
-          <Spin spinning={studentDetailLoading}>
-            <Descriptions
-              bordered
-              column={1}
-              size="small"
-              items={[
-                {
-                  key: 'student_no',
-                  label: t('studentRecords.studentNo'),
-                  children: studentDetail?.student_no ?? '—',
-                },
-                {
-                  key: 'name',
-                  label: t('studentRecords.name'),
-                  children: studentDetail?.name || '—',
-                },
-                {
-                  key: 'gender',
-                  label: t('studentRecords.gender'),
-                  children: studentDetail
-                    ? renderGender(studentDetail.gender, t)
-                    : '—',
-                },
-                {
-                  key: 'enrollment_year',
-                  label: t('studentRecords.enrollmentYear'),
-                  children: studentDetail?.enrollment_year ?? '—',
-                },
-                {
-                  key: 'status',
-                  label: t('studentRecords.status'),
-                  children: studentDetail ? (
-                    <Tag color={STUDENT_STATUS_COLOR[studentDetail.status] ?? 'default'}>
-                      {getStudentStatusLabel(studentDetail.status, t)}
-                    </Tag>
-                  ) : (
-                    '—'
-                  ),
-                },
-                {
-                  key: 'user_id',
-                  label: t('studentRecords.userId'),
-                  children: studentDetail?.user_id ?? '—',
-                },
-                {
-                  key: 'created_at',
-                  label: t('studentRecords.createdAt'),
-                  children: studentDetail
-                    ? formatDateTime(studentDetail.created_at, locale)
-                    : '—',
-                },
-              ]}
-            />
-          </Spin>
-        )}
-      </Modal>
+      {/* 学生档案：行双击打开；基本信息 + 8 类档案记录页签 */}
+      <StudentArchiveModal
+        studentNo={studentDetailNo}
+        onClose={() => setStudentDetailNo(null)}
+      />
 
       {/* 日常记录详情：行点击打开；底部提供编辑/删除（删除需 Popconfirm 确认） */}
       <Modal
@@ -1028,6 +938,7 @@ export default function StudentRecordsView() {
           </Form.Item>
         </Form>
       </Modal>
+
     </div>
   )
 }

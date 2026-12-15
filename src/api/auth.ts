@@ -10,6 +10,7 @@ import type {
   AccountStatus,
   AdminUpdateStatusRequest,
   CredentialQuery,
+  ImpersonateResponse,
   LoginRequest,
   LoginResponse,
   UpdateCredentialRequest,
@@ -25,9 +26,19 @@ export function login(data: LoginRequest) {
   return http.post<LoginResponse>('/login', data).then((res) => res.data)
 }
 
-/** 仅超级管理员可签发目标用户令牌，不更新目标账户登录时间。 */
-export function impersonateUser(uid: number, administratorToken?: string) {
-  return http.post<LoginResponse>(`/credentials/${uid}/impersonate`, undefined,
+/**
+ * POST /api/credentials/{uid}/impersonate 超级管理员签发目标用户令牌（切换账号）。
+ * 不更新目标账户登录时间；线上 OpenAPI 未收录该接口，响应按登录响应同构处理。
+ * @param uid 类型：number；默认值：无；是否必填：必填（目标用户 ID）
+ * @param administratorToken 类型：string；默认值：无；是否必填：可选
+ *   （切换账号后当前令牌已换成目标用户，需显式传管理员原令牌）
+ * @returns 类型：Promise<ImpersonateResponse>（目标用户的新令牌与其登录信息）
+ */
+export function impersonateUser(
+  uid: number,
+  administratorToken?: string,
+): Promise<ImpersonateResponse> {
+  return http.post<ImpersonateResponse>(`/credentials/${uid}/impersonate`, undefined,
     administratorToken ? { headers: { Authorization: `Bearer ${administratorToken}` } } : undefined,
   ).then((res) => res.data)
 }

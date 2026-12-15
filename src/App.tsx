@@ -11,6 +11,7 @@ import ForcePasswordChangeModal from './components/ForcePasswordChangeModal'
 import { CAS_CALLBACK_PATH } from './config/auth'
 import { CAMPUS_PATH, ENABLED_PORTAL_PATHS, LOGIN_PATH, PORTAL_PATHS, migrateLegacyPath } from './config/routes'
 import { BULK_ADD_MEMBERS_ROUTE } from './config/bulkMembers'
+import { STUDENT_IMPORT_ROUTE } from './config/studentImport'
 import LoginPage from './pages/LoginPage'
 import CasCallbackPage from './pages/CasCallbackPage'
 import PortalModuleRoute from './pages/main/PortalModuleRoute'
@@ -37,6 +38,7 @@ const ApprovalTemplateDetailPage = lazy(
 )
 const MemberDetailPage = lazy(() => import('./pages/leader/MemberDetailPage'))
 const BulkAddMembersView = lazy(() => import('./pages/admin/BulkAddMembersView'))
+const StudentImportView = lazy(() => import('./pages/archive/StudentImportView'))
 const StudentDailyTopicView = lazy(() => import('./pages/student/StudentDailyTopicView'))
 const StudentApplicationDetailPage = lazy(
   () => import('./pages/student/StudentApplicationDetailPage'),
@@ -149,6 +151,9 @@ export default function App() {
               {/* 批量添加新成员：组织成员管理左侧组织树「新建组织」旁按钮进入，
                   页内同时查看组织 / 身份 / 系统角色三张对照表与样表（?from=<moduleKey>） */}
               <Route path={BULK_ADD_MEMBERS_ROUTE} element={<BulkAddMembersView />} />
+              {/* 学生档案批量导入：从资料端「综合查询」的「批量导入」按钮进入，
+                  页内查看填写说明 / 枚举对照、下载模板、上传分析、预检并提交（?from=<moduleKey>） */}
+              <Route path={STUDENT_IMPORT_ROUTE} element={<StudentImportView />} />
               <Route path="*" element={<Navigate to={path} replace />} />
             </Route>
           ))}

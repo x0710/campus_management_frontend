@@ -23,6 +23,30 @@ export interface XlsxColumn {
   headerStyle?: 'danger'
 }
 
+/** 下拉选项校验（Excel 数据验证 / 序列） */
+export interface XlsxListValidation {
+  /** 应用范围（A1 表示法），如 C5:C1000 */
+  sqref: string
+  /**
+   * 下拉选项值（不能包含英文逗号；按 Excel 限制总长度不超过 255 字符）。
+   * 与 formula 二选一；选项较多或含长文本时改用 formula 引用隐藏工作表区域。
+   */
+  values?: string[]
+  /**
+   * 引用工作表区域的下拉来源公式（如 `'组织列表'!$A$2:$A$100`），
+   * 与 values 二选一；用于组织名称 / 班级职务这类长列表。
+   */
+  formula?: string
+  /** 选中单元格时的提示标题（可选） */
+  promptTitle?: string
+  /** 选中单元格时的提示内容（可选） */
+  prompt?: string
+  /** 输入非法值时的错误标题（可选） */
+  errorTitle?: string
+  /** 输入非法值时的错误内容（可选） */
+  error?: string
+}
+
 /** 一张工作表 */
 export interface XlsxSheet {
   /** 工作表名称（必填；非法字符会被替换，超长会截断到 31 字符） */
@@ -33,6 +57,10 @@ export interface XlsxSheet {
   rows: (string | number | null | undefined)[][]
   /** 需要指定行高的行（可选；键为 1 基行号，值为磅值），如较长的填写说明行 */
   rowHeights?: Record<number, number>
+  /** 下拉选项校验（可选；如学籍状态列从固定选项中选择） */
+  dataValidations?: XlsxListValidation[]
+  /** 是否隐藏工作表（可选；如供下拉选项引用的组织 / 班级职务列表） */
+  hidden?: boolean
 }
 
 /** CRC32 查表（zip 每个条目都需要校验值） */
@@ -61,8 +89,12 @@ function crc32(bytes: Uint8Array): number {
   return (crc ^ 0xffffffff) >>> 0
 }
 
-/** 把 0 基列序号转成 Excel 列名（0 → A，26 → AA） */
-function columnName(index: number): string {
+/**
+ * 把 0 基列序号转成 Excel 列名（0 → A，26 → AA）。
+ * @param index 列序号（必填，0 基）
+ * @returns string Excel 列名
+ */
+export function xlsxColumnName(index: number): string {
   let value = index + 1
   let name = ''
   while (value > 0) {
@@ -72,6 +104,9 @@ function columnName(index: number): string {
   }
   return name
 }
+
+/** 把 0 基列序号转成 Excel 列名（内部旧名，保持调用处简洁） */
+const columnName = xlsxColumnName
 
 /** XML 文本转义（& < > " 以及控制字符） */
 function escapeXml(text: string): string {
@@ -128,9 +163,41 @@ function sheetXml(sheet: XlsxSheet, index: number): string {
     rows.push(`<row r="${rowNumber}"${heightAttr}>${cells}</row>`)
   })
 
+  const validations = (sheet.dataValidations ?? [])
+    .filter(
+      (validation) =>
+        (validation.values !== undefined && validation.values.length > 0) ||
+        Boolean(validation.formula),
+    )
+    .map((validation) => {
+      // Excel 内联下拉选项上限 255 字符，超长时截断避免生成无效工作簿
+      const formula =
+        validation.formula ??
+        `"${(validation.values ?? []).join(',').slice(0, 255)}"`
+      const attrs = [
+        'type="list"',
+        'allowBlank="1"',
+        'showInputMessage="1"',
+        'showErrorMessage="1"',
+        'errorStyle="stop"',
+        `sqref="${escapeXml(validation.sqref)}"`,
+        validation.promptTitle ? `promptTitle="${escapeXml(validation.promptTitle)}"` : '',
+        validation.prompt ? `prompt="${escapeXml(validation.prompt)}"` : '',
+        validation.errorTitle ? `errorTitle="${escapeXml(validation.errorTitle)}"` : '',
+        validation.error ? `error="${escapeXml(validation.error)}"` : '',
+      ]
+        .filter(Boolean)
+        .join(' ')
+      return `<dataValidation ${attrs}><formula1>${escapeXml(formula)}</formula1></dataValidation>`
+    })
+  const validationsXml =
+    validations.length > 0
+      ? `<dataValidations count="${validations.length}">${validations.join('')}</dataValidations>`
+      : ''
+
   const tabSelected = index === 0 ? ' tabSelected="1"' : ''
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"${tabSelected}><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${cols}</cols><sheetData>${rows.join('')}</sheetData></worksheet>`
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"${tabSelected}><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${cols}</cols><sheetData>${rows.join('')}</sheetData>${validationsXml}</worksheet>`
 }
 
 /** 固定样式表：0 普通、1 表头、2 正文（自动换行、顶端对齐）、3 红色表头（必填强调） */
@@ -201,7 +268,7 @@ export function buildXlsxBytes(sheets: XlsxSheet[]): Uint8Array<ArrayBuffer> {
 <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${normalized
       .map(
         (item, i) =>
-          `<sheet name="${escapeXml(item.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`,
+          `<sheet name="${escapeXml(item.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"${item.sheet.hidden ? ' state="hidden"' : ''}/>`,
       )
       .join('')}</sheets></workbook>`,
   )

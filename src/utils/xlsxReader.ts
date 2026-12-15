@@ -135,16 +135,21 @@ function columnIndexFromRef(ref: string): number {
   return Math.max(0, index - 1)
 }
 
+/** 工作簿解析所需的共享信息 */
+interface WorkbookParts {
+  readEntry: (name: string) => Promise<Uint8Array | null>
+  sheetNodes: Element[]
+  relationships: Map<string, string>
+  sharedStrings: string[]
+  dateStyles: boolean[]
+}
+
 /**
- * 读取 .xlsx 的工作表数据。
+ * 打开工作簿并预读共享数据（解析一次，供单表 / 多表读取复用）。
  * @param file 浏览器选择的文件（必填，需为 .xlsx）
- * @param preferredSheetName 优先读取的工作表名（可选，默认「新成员」；找不到则用第一张表）
- * @returns Promise<ReadXlsxResult> 工作表名与二维数据（下标 0 = Excel 第 1 行）
+ * @returns Promise<WorkbookParts> 工作表节点与共享字符串 / 日期样式等
  */
-export async function readXlsx(
-  file: File,
-  preferredSheetName: string = BULK_MEMBER_SHEET_NAME,
-): Promise<ReadXlsxResult> {
+async function openWorkbook(file: File): Promise<WorkbookParts> {
   const readEntry = createZipReader(await file.arrayBuffer())
 
   const workbookBytes = await readEntry('xl/workbook.xml')
@@ -157,17 +162,6 @@ export async function readXlsx(
 
   const sheetNodes = Array.from(workbookDoc.getElementsByTagName('sheet'))
   if (sheetNodes.length === 0) throw new Error('工作簿里没有工作表')
-
-  const picked =
-    sheetNodes.find((node) => node.getAttribute('name') === preferredSheetName) ?? sheetNodes[0]
-  const sheetName = picked.getAttribute('name') ?? 'Sheet1'
-  const relId = getRelationshipId(picked)
-  const target = relId ? relationships.get(relId) : undefined
-  const sheetPath = target
-    ? target.startsWith('/')
-      ? target.slice(1)
-      : `xl/${target.replace(/^\.\//, '')}`
-    : 'xl/worksheets/sheet1.xml'
 
   const sharedStrings: string[] = []
   const sharedBytes = await readEntry('xl/sharedStrings.xml')
@@ -184,7 +178,37 @@ export async function readXlsx(
     dateStyles = readDateStyles(parseXml(textDecoder.decode(styleBytes), 'styles.xml'))
   }
 
-  const sheetBytes = await readEntry(sheetPath)
+  return { readEntry, sheetNodes, relationships, sharedStrings, dateStyles }
+}
+
+/**
+ * 解析工作表节点对应的 XML 路径。
+ * @param node 工作表节点（必填）
+ * @param relationships 关系表映射（必填）
+ * @returns string 工作簿内的 XML 路径
+ */
+function sheetPathOf(node: Element, relationships: Map<string, string>): string {
+  const relId = getRelationshipId(node)
+  const target = relId ? relationships.get(relId) : undefined
+  return target
+    ? target.startsWith('/')
+      ? target.slice(1)
+      : `xl/${target.replace(/^\.\//, '')}`
+    : 'xl/worksheets/sheet1.xml'
+}
+
+/**
+ * 读取单张工作表的全部行。
+ * @param parts 工作簿共享信息（必填）
+ * @param node 工作表节点（必填）
+ * @returns Promise<XlsxCellValue[][]> 二维数据（下标 0 = Excel 第 1 行）
+ */
+async function readSheetRows(
+  parts: WorkbookParts,
+  node: Element,
+): Promise<XlsxCellValue[][]> {
+  const sheetPath = sheetPathOf(node, parts.relationships)
+  const sheetBytes = await parts.readEntry(sheetPath)
   if (!sheetBytes) throw new Error(`找不到工作表数据（${sheetPath}）`)
   const sheetDoc = parseXml(textDecoder.decode(sheetBytes), sheetPath)
 
@@ -206,7 +230,7 @@ export async function readXlsx(
 
       if (type === 's') {
         const index = Number(rawValue)
-        value = Number.isFinite(index) ? (sharedStrings[index] ?? '') : ''
+        value = Number.isFinite(index) ? (parts.sharedStrings[index] ?? '') : ''
       } else if (type === 'inlineStr') {
         value = joinTextNodes(cell)
       } else if (type === 'str' || type === 'd') {
@@ -219,7 +243,7 @@ export async function readXlsx(
         const numeric = Number(rawValue)
         if (!Number.isFinite(numeric)) {
           value = rawValue
-        } else if (dateStyles[styleIndex]) {
+        } else if (parts.dateStyles[styleIndex]) {
           value = serialToDateString(numeric)
         } else {
           value = numeric
@@ -234,5 +258,58 @@ export async function readXlsx(
     rows[targetRow] = values
   }
 
-  return { sheetName, rows }
+  return rows
+}
+
+/**
+ * 读取 .xlsx 的工作表数据。
+ * @param file 浏览器选择的文件（必填，需为 .xlsx）
+ * @param preferredSheetName 优先读取的工作表名（可选，默认「新成员」；找不到则用第一张表）
+ * @returns Promise<ReadXlsxResult> 工作表名与二维数据（下标 0 = Excel 第 1 行）
+ */
+export async function readXlsx(
+  file: File,
+  preferredSheetName: string = BULK_MEMBER_SHEET_NAME,
+): Promise<ReadXlsxResult> {
+  const parts = await openWorkbook(file)
+  const picked =
+    parts.sheetNodes.find((node) => node.getAttribute('name') === preferredSheetName) ??
+    parts.sheetNodes[0]
+  const sheetName = picked.getAttribute('name') ?? 'Sheet1'
+  return { sheetName, rows: await readSheetRows(parts, picked) }
+}
+
+/** 多工作表读取结果 */
+export interface ReadXlsxWorkbookResult {
+  /** 实际读取的工作表名称（按工作簿中的顺序） */
+  sheetNames: string[]
+  /** 工作表名 → 二维数据（下标 0 = Excel 第 1 行） */
+  sheets: Record<string, XlsxCellValue[][]>
+}
+
+/**
+ * 读取 .xlsx 中的指定工作表（不传则读取全部工作表）。
+ * 用于需要按多张工作表分别填写不同数据的学生档案批量导入模板。
+ * @param file 浏览器选择的文件（必填，需为 .xlsx）
+ * @param preferredSheetNames 需要读取的工作表名（可选；缺省读取全部）
+ * @returns Promise<ReadXlsxWorkbookResult> 工作表名列表与各表二维数据
+ */
+export async function readXlsxSheets(
+  file: File,
+  preferredSheetNames?: string[],
+): Promise<ReadXlsxWorkbookResult> {
+  const parts = await openWorkbook(file)
+  const wanted = preferredSheetNames
+    ? parts.sheetNodes.filter((node) =>
+        preferredSheetNames.includes(node.getAttribute('name') ?? ''),
+      )
+    : parts.sheetNodes
+
+  const result: ReadXlsxWorkbookResult = { sheetNames: [], sheets: {} }
+  for (const node of wanted) {
+    const name = node.getAttribute('name') ?? `Sheet${result.sheetNames.length + 1}`
+    result.sheetNames.push(name)
+    result.sheets[name] = await readSheetRows(parts, node)
+  }
+  return result
 }

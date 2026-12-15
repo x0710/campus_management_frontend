@@ -52,6 +52,48 @@ export const STUDENT_RECORDS_PAGE_SIZE = DEFAULT_TABLE_PAGE_SIZE
 /** 每页条数可选项（上限 100，代码要求 12） */
 export const STUDENT_RECORDS_PAGE_SIZE_OPTIONS = [20, 50, 100]
 
+/** 学年筛选下拉展示的学年数量（含当前学年，向前逐学年递减） */
+export const STUDENT_ACADEMIC_YEAR_COUNT = 8
+
+/** 学号批量查档单次最多提交的学号数量（后端 POST /students/batch/lookup 上限） */
+export const STUDENT_BATCH_LOOKUP_MAX = 500
+
+/** 批量预检 / 提交单次最多包含的操作项数量（后端 StudentBatch 上限） */
+export const STUDENT_BATCH_MAX_OPERATIONS = 500
+
+/** 批量登记可选的档案记录类型（均为 StudentRecord 判别字段 type） */
+export type StudentBatchRecordKind =
+  | 'status'
+  | 'academic'
+  | 'assessment'
+  | 'hardship'
+  | 'aid'
+  | 'volunteer'
+  | 'reward'
+  | 'violation'
+  | 'check_in'
+  | 'check_out'
+
+/** 批量登记记录类型顺序（表单下拉与类型标签共用） */
+export const STUDENT_BATCH_RECORD_KINDS: StudentBatchRecordKind[] = [
+  'status',
+  'academic',
+  'assessment',
+  'hardship',
+  'aid',
+  'volunteer',
+  'reward',
+  'violation',
+  'check_in',
+  'check_out',
+]
+
+/** 奖励及奖学金来源 → Tag 配色（来源需与 id 组合识别唯一记录） */
+export const STUDENT_REWARD_SOURCE_COLOR: Record<'rewarding' | 'financial_aid', string> = {
+  rewarding: 'green',
+  financial_aid: 'blue',
+}
+
 /** 记录内容最大长度（与表单输入限制保持一致） */
 export const RECORD_CONTENT_MAX_LENGTH = 2000
 

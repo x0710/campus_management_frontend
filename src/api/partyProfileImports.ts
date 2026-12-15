@@ -6,7 +6,7 @@ import { BATCH_REQUEST_TIMEOUT_MS } from '../config/http'
 import type { UserCreateRequest, UserUpdateRequest } from './types/users'
 import type { ProfileDetailCreateRequest } from './types/profileDetails'
 import type { PartyProfileUpdateRequest } from './types/partyProfiles'
-import type { MemberBatchCreate } from './types/organizations'
+import type { MemberBatchCreate, MemberBatchDelete } from './types/organizations'
 
 export type ImportRoleMode = 'merge' | 'replace'
 
@@ -19,6 +19,8 @@ export interface PartyProfileImportItem {
   role_mode?: ImportRoleMode
   role_ids?: number[]
   members?: MemberBatchCreate[]
+  /** 显式删除的本用户任职 */
+  remove_members?: MemberBatchDelete[] | null
 }
 
 export interface PartyProfileImportResult {

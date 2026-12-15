@@ -23,6 +23,13 @@ export interface LoginResponse {
 /** 账户状态（后端枚举序列化为 snake_case） */
 export type AccountStatus = 'enabled' | 'disabled'
 
+/**
+ * POST /api/credentials/{uid}/impersonate 响应体。
+ * 线上 OpenAPI 未收录该接口（仅超级管理员可调用），返回结构与登录响应同构：
+ * 目标用户的新令牌 + 其账户名 + 该账户上次登录时间。
+ */
+export type ImpersonateResponse = LoginResponse
+
 /** GET /api/credentials/me 响应体 用来获取当前登录用户信息 */
 export interface UserInfo {
   uid: number
