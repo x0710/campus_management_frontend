@@ -17,7 +17,32 @@ import type { RoleInfo } from '../api/types/rbac'
 import { BULK_TEMPLATE_COLUMNS } from '../config/bulkMembers'
 import messages from '../i18n/messages'
 import type { TranslateFn } from '../i18n'
+import {
+  buildOrgOptions,
+  buildPositionOptions,
+  buildRoleOptions,
+  resolveBulkOption,
+} from './bulkMemberOptions'
 import type { XlsxCellValue } from './xlsxReader'
+
+/** 旧版十五列布局（组织:身份 / 系统角色为单列）的列顺序 */
+const OLD_TEMPLATE_COLUMNS = [
+  'uid',
+  'username',
+  'name',
+  'orgIdentity',
+  'roles',
+  'partyNo',
+  'joinTime',
+  'phone',
+  'email',
+  'birthday',
+  'ethnic',
+  'nativePlace',
+  'householdLocation',
+  'householdType',
+  'gender',
+]
 
 /** 一条校验问题 */
 export interface MemberCheckIssue {
@@ -250,21 +275,34 @@ export function analyzeMemberRows(params: {
   const separateUsername = Object.values(messages).some((locale) => firstHeader === locale.bulkMembers.col.uid)
   const legacyPasswordColumn = /密码|password/i.test(normalizeCellText(rows[0]?.[1] ?? null))
   const fourthHeader = normalizeCellText(rows[0]?.[3] ?? null)
-  const currentLayout = separateUsername && Object.values(messages).some((locale) =>
+  const newLayout = separateUsername && Object.values(messages).some((locale) =>
+    fourthHeader === locale.bulkMembers.col.org1)
+  const oldLayout = separateUsername && Object.values(messages).some((locale) =>
     fourthHeader === locale.bulkMembers.col.orgIdentity)
-  const columns = currentLayout ? BULK_TEMPLATE_COLUMNS.map((column) => column.key) : [
-    'uid', ...(separateUsername ? ['username'] : legacyPasswordColumn ? ['password'] : []),
-    'name', 'gender', 'orgIdentity', 'partyNo', 'joinTime', 'phone', 'email', 'birthday',
-    'roles', 'ethnic', 'nativePlace', 'householdLocation', 'householdType',
-  ]
+  const columns = newLayout
+    ? BULK_TEMPLATE_COLUMNS.map((column) => column.key)
+    : oldLayout
+      ? OLD_TEMPLATE_COLUMNS
+      : [
+          'uid',
+          ...(separateUsername ? ['username'] : legacyPasswordColumn ? ['password'] : []),
+          'name', 'gender', 'orgIdentity', 'partyNo', 'joinTime', 'phone', 'email', 'birthday',
+          'roles', 'ethnic', 'nativePlace', 'householdLocation', 'householdType',
+        ]
   const orgColumn = columns.indexOf('orgIdentity')
   // 从第一条非空实际数据判断整表格式，跳过模板说明、示例及空行。
   const firstRow = rows.slice(startRow - 1).find((row) => row.slice(0, columns.length).some((cell) => normalizeCellText(cell) !== ''))
-  const firstSegment = normalizeCellText(firstRow?.[orgColumn] ?? null).split(';')[0] ?? ''
-  const firstOrg = stripParenthetical(firstSegment.split(':')[0] ?? '').trim()
-  // 纯数字同时命中 ID 和 code 时优先 ID；仅命中 code 时支持纯数字组织编码。
-  const orgMode: 'id' | 'code' = /^[1-9]\d*$/.test(firstOrg) &&
-    (orgIdSet.has(Number(firstOrg)) || !orgIdByCode.has(firstOrg)) ? 'id' : 'code'
+  let orgMode: 'id' | 'code' = 'id'
+  if (orgColumn >= 0) {
+    const firstSegment = normalizeCellText(firstRow?.[orgColumn] ?? null).split(';')[0] ?? ''
+    const firstOrg = stripParenthetical(firstSegment.split(':')[0] ?? '').trim()
+    // 纯数字同时命中 ID 和 code 时优先 ID；仅命中 code 时支持纯数字组织编码。
+    orgMode = /^[1-9]\d*$/.test(firstOrg) &&
+      (orgIdSet.has(Number(firstOrg)) || !orgIdByCode.has(firstOrg)) ? 'id' : 'code'
+  }
+  const orgOptions = buildOrgOptions(orgs)
+  const positionOptions = buildPositionOptions(positions)
+  const roleOptions = buildRoleOptions(roles)
   const positionByCode = new Map(positions.map((pos) => [pos.code.toUpperCase(), pos]))
   const roleIdSet = new Set(roles.map((role) => role.id))
 
@@ -285,10 +323,13 @@ export function analyzeMemberRows(params: {
     const uid = Number(uidText)
     const suppliedUsername = separateUsername ? String(row[1] ?? '').trim() : ''
     const username = suppliedUsername || uidText
+    const values: Record<string, string> = Object.fromEntries(
+      columns.map((key, index) => [key, cells[index]]),
+    )
     const {
-      name, gender, orgIdentity, partyNo, joinTime, phone, email, birthday, roles: roleText,
+      name, gender, partyNo, joinTime, phone, email, birthday,
       ethnic, nativePlace, householdLocation, householdType,
-    } = Object.fromEntries(columns.map((key, index) => [key, cells[index]]))
+    } = values
 
     const rowIssues: MemberCheckIssue[] = []
     const addIssue = (field: string, message: string) => {
@@ -328,63 +369,129 @@ export function analyzeMemberRows(params: {
       addIssue(t('adminUsers.fieldGender'), t('bulkMembers.check.gender', { value: gender }))
     }
 
-    // 组织:身份
+    // 组织与身份
     const orgEntries: { orgId: number; positions: string[] }[] = []
-    if (!orgIdentity) {
-      addIssue(t('bulkMembers.col.orgIdentity'), t('bulkMembers.check.orgIdentityEmpty'))
-    } else {
-      const parsed = parseOrgIdentities(orgIdentity, orgMode, orgIdByCode)
-      for (const problem of parsed.problems) {
-        if (problem.kind === 'segment') {
-          addIssue(
-            t('bulkMembers.col.orgIdentity'),
-            t('bulkMembers.check.orgSegment', { value: problem.value }),
-          )
-        } else if (problem.kind === 'mode') {
-          addIssue(t('bulkMembers.col.orgIdentity'), t('bulkMembers.check.orgFormatMismatch', { value: problem.value }))
-        } else if (problem.kind === 'org') {
-          addIssue(t('bulkMembers.col.orgIdentity'), t('bulkMembers.check.orgInvalid', { value: problem.value }))
-        } else {
-          addIssue(
-            t('bulkMembers.col.orgIdentity'),
-            t('bulkMembers.check.identityEmpty', { value: problem.value }),
-          )
-        }
+    /** 按组织合并身份，避免同一组织占多个槽位时产生重复任职项 */
+    const pushOrgIdentity = (orgId: number, positionCode: string) => {
+      const existing = orgEntries.find((entry) => entry.orgId === orgId)
+      if (existing) {
+        if (!existing.positions.includes(positionCode)) existing.positions.push(positionCode)
+      } else {
+        orgEntries.push({ orgId, positions: [positionCode] })
       }
-      for (const entry of parsed.entries) {
-        if (orgIdSet.has(entry.orgId) && params.allowedOrgIds && !params.allowedOrgIds.has(entry.orgId)) {
-          addIssue(t('bulkMembers.col.orgIdentity'), t('bulkMembers.check.orgOutOfScope', { value: String(entry.orgId) }))
+    }
+
+    if (newLayout) {
+      const slots = [
+        { org: 'org1', identity: 'identity1' },
+        { org: 'org2', identity: 'identity2' },
+        { org: 'org3', identity: 'identity3' },
+      ] as const
+      let pairCount = 0
+      for (const slot of slots) {
+        const orgText = (values[slot.org] ?? '').trim()
+        const identityText = (values[slot.identity] ?? '').trim()
+        if (!orgText && !identityText) continue
+        pairCount += 1
+        const orgField = t(`bulkMembers.col.${slot.org}`)
+        const identityField = t(`bulkMembers.col.${slot.identity}`)
+        if (!orgText) {
+          addIssue(orgField, t('bulkMembers.check.orgSlotEmpty'))
           continue
         }
-        if (!orgIdSet.has(entry.orgId)) {
+        if (!identityText) {
+          addIssue(identityField, t('bulkMembers.check.identitySlotEmpty'))
+          continue
+        }
+        const orgOption = resolveBulkOption(orgText, orgOptions)
+        if (!orgOption) {
+          addIssue(orgField, t('bulkMembers.check.orgNotFound', { value: orgText }))
+          continue
+        }
+        if (params.allowedOrgIds && !params.allowedOrgIds.has(orgOption.id)) {
+          addIssue(orgField, t('bulkMembers.check.orgOutOfScope', { value: orgOption.name }))
+          continue
+        }
+        const positionOption = resolveBulkOption(identityText, positionOptions)
+        const position = positionOption
+          ? positionByCode.get(positionOption.code.toUpperCase())
+          : undefined
+        if (!position) {
           addIssue(
-            t('bulkMembers.col.orgIdentity'),
-            t('bulkMembers.check.orgNotFound', { value: String(entry.orgId) }),
+            identityField,
+            t('bulkMembers.check.identityNotFound', { value: identityText }),
           )
           continue
         }
-        const positionsValid: string[] = []
-        for (const code of entry.codes) {
-          const position = positionByCode.get(code.toUpperCase())
-          if (!position) {
+        if (!isPositionUsableInOrganization(position, orgOption.id, orgs)) {
+          addIssue(
+            identityField,
+            t('bulkMembers.check.identityNotUsable', {
+              code: position.code,
+              org: orgOption.name,
+            }),
+          )
+          continue
+        }
+        pushOrgIdentity(orgOption.id, position.code)
+      }
+      if (pairCount === 0) {
+        addIssue(t('bulkMembers.col.org1'), t('bulkMembers.check.orgSlotRequired'))
+      }
+    } else {
+      const orgIdentity = values.orgIdentity ?? ''
+      if (!orgIdentity) {
+        addIssue(t('bulkMembers.col.orgIdentity'), t('bulkMembers.check.orgIdentityEmpty'))
+      } else {
+        const parsed = parseOrgIdentities(orgIdentity, orgMode, orgIdByCode)
+        for (const problem of parsed.problems) {
+          if (problem.kind === 'segment') {
             addIssue(
               t('bulkMembers.col.orgIdentity'),
-              t('bulkMembers.check.identityNotFound', { value: code }),
+              t('bulkMembers.check.orgSegment', { value: problem.value }),
             )
-          } else if (!isPositionUsableInOrganization(position, entry.orgId, orgs)) {
-            addIssue(
-              t('bulkMembers.col.orgIdentity'),
-              t('bulkMembers.check.identityNotUsable', {
-                code: position.code,
-                org: orgById.get(entry.orgId)?.name ?? String(entry.orgId),
-              }),
-            )
+          } else if (problem.kind === 'mode') {
+            addIssue(t('bulkMembers.col.orgIdentity'), t('bulkMembers.check.orgFormatMismatch', { value: problem.value }))
+          } else if (problem.kind === 'org') {
+            addIssue(t('bulkMembers.col.orgIdentity'), t('bulkMembers.check.orgInvalid', { value: problem.value }))
           } else {
-            positionsValid.push(position.code)
+            addIssue(
+              t('bulkMembers.col.orgIdentity'),
+              t('bulkMembers.check.identityEmpty', { value: problem.value }),
+            )
           }
         }
-        if (positionsValid.length > 0) {
-          orgEntries.push({ orgId: entry.orgId, positions: positionsValid })
+        for (const entry of parsed.entries) {
+          if (orgIdSet.has(entry.orgId) && params.allowedOrgIds && !params.allowedOrgIds.has(entry.orgId)) {
+            addIssue(t('bulkMembers.col.orgIdentity'), t('bulkMembers.check.orgOutOfScope', { value: String(entry.orgId) }))
+            continue
+          }
+          if (!orgIdSet.has(entry.orgId)) {
+            addIssue(
+              t('bulkMembers.col.orgIdentity'),
+              t('bulkMembers.check.orgNotFound', { value: String(entry.orgId) }),
+            )
+            continue
+          }
+          for (const code of entry.codes) {
+            const position = positionByCode.get(code.toUpperCase())
+            if (!position) {
+              addIssue(
+                t('bulkMembers.col.orgIdentity'),
+                t('bulkMembers.check.identityNotFound', { value: code }),
+              )
+            } else if (!isPositionUsableInOrganization(position, entry.orgId, orgs)) {
+              addIssue(
+                t('bulkMembers.col.orgIdentity'),
+                t('bulkMembers.check.identityNotUsable', {
+                  code: position.code,
+                  org: orgById.get(entry.orgId)?.name ?? String(entry.orgId),
+                }),
+              )
+            } else {
+              pushOrgIdentity(entry.orgId, position.code)
+            }
+          }
         }
       }
     }
@@ -417,21 +524,42 @@ export function analyzeMemberRows(params: {
       addIssue(t('adminUsers.fieldBirthday'), t('bulkMembers.check.birthday', { value: birthday }))
     }
 
-    // 系统角色（可空；写角色 ID 数字）
+    // 系统角色（可空）
     const roleIds: number[] = []
-    if (roleText) {
-      for (const part of roleText.split(/[/,、，]/)) {
-        const code = stripParenthetical(part.trim())
-        if (!code) continue
-        if (!/^\d+$/.test(code)) {
-          addIssue(t('bulkMembers.col.roles'), t('bulkMembers.check.roleInvalid', { value: code }))
+    if (newLayout) {
+      for (const slot of ['role1', 'role2', 'role3'] as const) {
+        const raw = (values[slot] ?? '').trim()
+        if (!raw) continue
+        const field = t(`bulkMembers.col.${slot}`)
+        const option = resolveBulkOption(raw, roleOptions)
+        if (option) {
+          if (!roleIds.includes(option.id)) roleIds.push(option.id)
           continue
         }
-        const roleId = Number(code)
-        if (!roleIdSet.has(roleId)) {
-          addIssue(t('bulkMembers.col.roles'), t('bulkMembers.check.roleNotFound', { value: code }))
+        // 兼容旧数据：允许继续填写角色 ID 数字
+        if (/^\d+$/.test(raw) && roleIdSet.has(Number(raw))) {
+          const roleId = Number(raw)
+          if (!roleIds.includes(roleId)) roleIds.push(roleId)
         } else {
-          roleIds.push(roleId)
+          addIssue(field, t('bulkMembers.check.roleNotFound', { value: raw }))
+        }
+      }
+    } else {
+      const roleText = values.roles ?? ''
+      if (roleText) {
+        for (const part of roleText.split(/[/,、，]/)) {
+          const code = stripParenthetical(part.trim())
+          if (!code) continue
+          if (!/^\d+$/.test(code)) {
+            addIssue(t('bulkMembers.col.roles'), t('bulkMembers.check.roleInvalid', { value: code }))
+            continue
+          }
+          const roleId = Number(code)
+          if (!roleIdSet.has(roleId)) {
+            addIssue(t('bulkMembers.col.roles'), t('bulkMembers.check.roleNotFound', { value: code }))
+          } else if (!roleIds.includes(roleId)) {
+            roleIds.push(roleId)
+          }
         }
       }
     }

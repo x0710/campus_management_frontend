@@ -4,14 +4,12 @@
  * 入口：组织成员管理左侧组织树「新建组织」旁的「批量添加新成员」按钮
  *       → <门户路径>/bulk-add-members?from=<moduleKey>
  *
- * 页面结构（整个页面只有一张表格，靠表头切换查看内容）：
- *   1. 组织与 ID 对应表：填写「组织:身份」列时，冒号前填这里的组织 ID；
- *   2. 身份（职位）与编码对应表：冒号后填这里的身份编码；
- *   3. 系统角色与 ID 对应表：填写「系统角色」列时使用这里的角色 ID（只填数字）；
- *   4. 样表说明：样表十五列的含义、是否必填与两行示例。
+ * 页面结构（只展示样表说明，不再展示编码对照表）：
+ *   1. 样表说明：二十二列样表的含义、是否必填与两行示例；
+ *   2. 组织 / 身份 / 角色名称通过下载的 Excel 下拉列表选择，解析时再转换为内部编码。
  *
  * 下载的样表是一份 Excel：第 1 张工作表是「新成员」填写模板（第 5 行起填数据），
- * 之后是「填写说明」与组织 / 身份 / 系统角色三张对照表，可直接在 Excel 里查编码。
+ * 之后是「填写说明」，另含隐藏的组织 / 身份 / 角色列表工作表供下拉选项引用。
  *
  * 「导入表格并分析」只接受 .xlsx：读取后从第 5 行开始逐行校验组织、身份、角色、
  * 手机号、生日与入党时间；有问题弹窗逐条列出并可导出报错日志，全部通过后
@@ -46,15 +44,13 @@ import { listAllRoles } from '../../api/rbac'
 import type { OrganizationInfo } from '../../api/types/organizations'
 import type { PositionDetail } from '../../api/types/positions'
 import type { RoleInfo } from '../../api/types/rbac'
-import LookupTableCard, { LookupRefreshButton } from '../../components/LookupTableCard'
+import LookupTableCard from '../../components/LookupTableCard'
 import {
   BULK_DATA_START_ROW,
   BULK_IMPORT_EXTENSION,
   BULK_MEMBER_TEMPLATE_FILE_NAME,
   BULK_ORG_IDENTITY_EXAMPLE,
   BULK_ROLE_EXAMPLE,
-  POSITION_USAGE_SCOPE_LABEL_KEYS,
-  type BulkLookupKey,
 } from '../../config/bulkMembers'
 import { getBulkImportProfile } from '../../config/bulkImportProfile'
 import { ACADEMY_ANCESTOR_DEPTHS, BRANCH_ANCESTOR_DEPTHS } from '../../config/organization'
@@ -80,9 +76,6 @@ import MemberImportProgress from '../../components/MemberImportProgress'
 import { downloadTextFile } from '../../utils/download'
 import { downloadXlsx } from '../../utils/xlsx'
 import { readXlsx } from '../../utils/xlsxReader'
-
-/** 页内可切换的表格：三张对照表 + 样表说明 */
-type BulkTableKey = BulkLookupKey | 'template'
 
 /**
  * 汇总导入结果：新增 / 更新 / 部分成功 / 失败的数量。
@@ -139,9 +132,6 @@ export default function BulkAddMembersView() {
   // 返回时回到来源模块（缺省值由项目配置决定：党建为 school_m2，校园领导端为 leader_m3）
   const fromModuleKey =
     new URLSearchParams(location.search).get('from') ?? importProfile.defaultModuleKey
-
-  // ---- 当前查看的表格 ----
-  const [activeTable, setActiveTable] = useState<BulkTableKey>('orgs')
 
   // ---- 三张对照表的数据与状态（各自独立，单表失败不影响其他表） ----
   const [orgs, setOrgs] = useState<OrganizationInfo[]>([])
@@ -254,7 +244,7 @@ export default function BulkAddMembersView() {
     [t],
   )
 
-  // 三张表并行加载（互不阻塞；切换查看时无需重新请求）
+  // 组织 / 身份 / 角色数据并行加载（用于表格下拉选项与导入校验）
   useEffect(() => {
     void loadOrgs()
     void loadPositions()
@@ -263,165 +253,6 @@ export default function BulkAddMembersView() {
 
   /** 组织 ID → 名称，用于展示「上级组织」与职位的「所属组织」 */
   const orgNameById = useMemo(() => new Map(allOrgs.map((o) => [o.id, o.name])), [allOrgs])
-
-  // ============ 组织与 ID 对应表 ============
-  const orgColumns = useMemo<ColumnsType<OrganizationInfo>>(
-    () => [
-      {
-        title: t('bulkMembers.col.orgId'),
-        dataIndex: 'id',
-        key: 'id',
-        width: 110,
-        sorter: (a, b) => a.id - b.id,
-      },
-      {
-        title: t('bulkMembers.col.orgCode'),
-        dataIndex: 'code',
-        key: 'code',
-        width: 200,
-        render: (value: string) => <span className="bulk-code">{value}</span>,
-      },
-      {
-        title: t('bulkMembers.col.orgName'),
-        dataIndex: 'name',
-        key: 'name',
-      },
-      {
-        title: t('bulkMembers.col.orgParent'),
-        key: 'parent',
-        width: 240,
-        render: (_, record) => {
-          if (record.parent_id === null) return '—'
-          const parentName = orgNameById.get(record.parent_id) ?? String(record.parent_id)
-          return (
-            <Tooltip title={parentName}>
-              <span className="bulk-desc-cell">{parentName}</span>
-            </Tooltip>
-          )
-        },
-      },
-    ],
-    [t, orgNameById],
-  )
-
-  /** 组织表前端筛选：ID 精确、编码/名称模糊（大小写不敏感） */
-  const filterOrg = useCallback((row: OrganizationInfo, keyword: string) => {
-    const k = keyword.toLowerCase()
-    return (
-      String(row.id) === keyword ||
-      row.code.toLowerCase().includes(k) ||
-      row.name.toLowerCase().includes(k)
-    )
-  }, [])
-
-  // ============ 身份（职位）与编码对应表 ============
-  const positionColumns = useMemo<ColumnsType<PositionDetail>>(
-    () => [
-      {
-        title: t('bulkMembers.col.posCode'),
-        dataIndex: 'code',
-        key: 'code',
-        width: 200,
-        render: (value: string) => <span className="bulk-code">{value}</span>,
-      },
-      {
-        title: t('bulkMembers.col.posName'),
-        dataIndex: 'name',
-        key: 'name',
-        width: 200,
-      },
-      {
-        title: t('bulkMembers.col.posOrg'),
-        dataIndex: 'organization_id',
-        key: 'organization_id',
-        width: 240,
-        render: (value: number) => orgNameById.get(value) ?? value,
-      },
-      {
-        title: t('bulkMembers.col.posScope'),
-        dataIndex: 'usage_scope',
-        key: 'usage_scope',
-        width: 180,
-        render: (value: PositionDetail['usage_scope']) =>
-          t(POSITION_USAGE_SCOPE_LABEL_KEYS[value] ?? 'bulkMembers.scopeSelfOnly'),
-      },
-      {
-        title: t('bulkMembers.col.posDesc'),
-        dataIndex: 'description',
-        key: 'description',
-        render: (value: string | null) =>
-          value ? (
-            <Tooltip title={value}>
-              <span className="bulk-desc-cell">{value}</span>
-            </Tooltip>
-          ) : (
-            '—'
-          ),
-      },
-    ],
-    [t, orgNameById],
-  )
-
-  /** 身份表前端筛选：编码/名称/说明模糊匹配 */
-  const filterPosition = useCallback((row: PositionDetail, keyword: string) => {
-    const k = keyword.toLowerCase()
-    return (
-      row.code.toLowerCase().includes(k) ||
-      row.name.toLowerCase().includes(k) ||
-      (row.description ?? '').toLowerCase().includes(k)
-    )
-  }, [])
-
-  // ============ 系统角色与 ID 对应表 ============
-  const roleColumns = useMemo<ColumnsType<RoleInfo>>(
-    () => [
-      {
-        title: t('bulkMembers.col.roleId'),
-        dataIndex: 'id',
-        key: 'id',
-        width: 110,
-        sorter: (a, b) => a.id - b.id,
-      },
-      {
-        title: t('bulkMembers.col.roleName'),
-        dataIndex: 'name',
-        key: 'name',
-        width: 220,
-      },
-      {
-        title: t('bulkMembers.col.roleCode'),
-        dataIndex: 'code',
-        key: 'code',
-        width: 240,
-        render: (value: string) => <span className="bulk-code">{value}</span>,
-      },
-      {
-        title: t('bulkMembers.col.roleDesc'),
-        dataIndex: 'description',
-        key: 'description',
-        render: (value: string) =>
-          value ? (
-            <Tooltip title={value}>
-              <span className="bulk-desc-cell">{value}</span>
-            </Tooltip>
-          ) : (
-            '—'
-          ),
-      },
-    ],
-    [t],
-  )
-
-  /** 角色表前端筛选：ID 精确、编码/名称/说明模糊匹配 */
-  const filterRole = useCallback((row: RoleInfo, keyword: string) => {
-    const k = keyword.toLowerCase()
-    return (
-      String(row.id) === keyword ||
-      row.code.toLowerCase().includes(k) ||
-      row.name.toLowerCase().includes(k) ||
-      (row.description ?? '').toLowerCase().includes(k)
-    )
-  }, [])
 
   // ============ 样表说明 ============
   const templateRows = useMemo<TemplateColumnRow[]>(
@@ -708,21 +539,6 @@ export default function BulkAddMembersView() {
     if (await retry() === 0) message.success(t('bulkMembers.retryDone'))
   }
 
-  /** 表头切换控件：选择查看哪一张表（含样表说明） */
-  const tableSwitcher = (
-    <Segmented<BulkTableKey>
-      size="small"
-      value={activeTable}
-      onChange={setActiveTable}
-      options={[
-        { value: 'orgs', label: t('bulkMembers.tabOrgs') },
-        { value: 'positions', label: t('bulkMembers.tabPositions') },
-        { value: 'roles', label: t('bulkMembers.tabRoles') },
-        { value: 'template', label: t('bulkMembers.tabTemplate') },
-      ]}
-    />
-  )
-
   const analysisPassed = analysis !== null && analysis.result.issues.length === 0
 
   const startPreview = async () => {
@@ -826,74 +642,19 @@ export default function BulkAddMembersView() {
         </Space>
       </section>
 
-      {/* 只有一张表格：表头切换组织 / 身份 / 角色 / 样表说明 */}
-      {activeTable === 'orgs' && (
-        <LookupTableCard<OrganizationInfo>
-          className="bulk-lookup-main"
-          switcher={tableSwitcher}
-          hint={t('bulkMembers.orgHint')}
-          columns={orgColumns}
-          rows={orgs}
-          rowKey={(row) => row.id}
-          loading={orgsLoading}
-          error={orgsError}
-          searchPlaceholder={t('bulkMembers.searchOrg')}
-          filter={filterOrg}
-          onRetry={() => void loadOrgs(true)}
-          extra={
-            <LookupRefreshButton
-              hint={t('bulkMembers.refreshHint')}
-              onRefresh={() => void loadOrgs(true)}
-            />
-          }
+      {(orgsError || positionsError || rolesError) && (
+        <Alert
+          type="error"
+          showIcon
+          title={orgsError || positionsError || rolesError}
+          style={{ flex: 'none' }}
         />
       )}
-      {activeTable === 'positions' && (
-        <LookupTableCard<PositionDetail>
+
+      {/* 样表说明：组织 / 身份 / 角色已改为表格下拉选项，不再展示编码对照表 */}
+      <LookupTableCard<TemplateColumnRow>
           className="bulk-lookup-main"
-          switcher={tableSwitcher}
-          hint={t('bulkMembers.posHint')}
-          columns={positionColumns}
-          rows={positions}
-          rowKey={(row) => row.code}
-          loading={positionsLoading}
-          error={positionsError}
-          searchPlaceholder={t('bulkMembers.searchPos')}
-          filter={filterPosition}
-          onRetry={() => void loadPositions(true)}
-          extra={
-            <LookupRefreshButton
-              hint={t('bulkMembers.refreshHint')}
-              onRefresh={() => void loadPositions(true)}
-            />
-          }
-        />
-      )}
-      {activeTable === 'roles' && (
-        <LookupTableCard<RoleInfo>
-          className="bulk-lookup-main"
-          switcher={tableSwitcher}
-          hint={t('bulkMembers.roleHint')}
-          columns={roleColumns}
-          rows={roles}
-          rowKey={(row) => row.id}
-          loading={rolesLoading}
-          error={rolesError}
-          searchPlaceholder={t('bulkMembers.searchRole')}
-          filter={filterRole}
-          onRetry={() => void loadRoles(true)}
-          extra={
-            <LookupRefreshButton
-              hint={t('bulkMembers.refreshHint')}
-              onRefresh={() => void loadRoles(true)}
-            />
-          }
-        />
-      )}
-      {activeTable === 'template' && (
-        <LookupTableCard<TemplateColumnRow>
-          className="bulk-lookup-main"
-          switcher={tableSwitcher}
+          title={t('bulkMembers.sampleTitle')}
           hint={t('bulkMembers.sampleHint')}
           count={templateRows.length}
           columns={templateColumns}
@@ -923,7 +684,6 @@ export default function BulkAddMembersView() {
             </ul>
           }
         />
-      )}
 
       {/* 隐藏的文件选择框：只接受 .xlsx */}
       <input

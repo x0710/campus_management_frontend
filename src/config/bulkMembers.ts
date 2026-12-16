@@ -88,14 +88,17 @@ export const BULK_DATA_START_ROW = 5
 /** 导入分析只接受 .xlsx 文件 */
 export const BULK_IMPORT_EXTENSION = '.xlsx'
 
-/** 导出时三张对照表各自的工作表名称（Excel 工作表名限制 31 字符） */
+/** 模板内隐藏的下拉选项来源工作表名（不再展示为可见对照表） */
 export const BULK_LOOKUP_SHEET_NAMES = {
-  orgs: '组织与ID对应表',
-  positions: '身份与编码对应表',
-  roles: '系统角色与ID对应表',
+  orgs: '组织列表',
+  positions: '身份列表',
+  roles: '角色列表',
 } as const
 
-/** 对照表页签标识 */
+/** 模板下拉选项作用到的最后一行（1 基） */
+export const BULK_TEMPLATE_VALIDATION_LAST_ROW = 1000
+
+/** 对照表页签标识（保留给旧页面引用） */
 export type BulkLookupKey = 'orgs' | 'positions' | 'roles'
 
 /** 样表列定义（顺序即 Excel 从左到右的列顺序） */
@@ -119,8 +122,8 @@ export interface BulkTemplateColumn {
 }
 
 /**
- * 样表十五列：与「添加新成员列表.xlsx」表头逐列对应。
- * 示例值取自样表本身，便于用户照抄格式；「系统角色」只写角色 ID 数字，不写角色名称。
+ * 样表二十二列：组织与身份拆成 3 组、系统角色拆成 3 列，
+ * 每列都通过 Excel 下拉列表选择名称；解析时再转换为组织 ID / 身份编码 / 角色 ID。
  * 前两列分别填写内部 ID 和登录用户名。
  * 民族 / 籍贯 / 户口所在地 / 户口性质为可选项，导入时写入该账号的个人档案（没有档案会自动创建）。
  */
@@ -153,22 +156,85 @@ export const BULK_TEMPLATE_COLUMNS: BulkTemplateColumn[] = [
     excelWidth: 12,
   },
   {
-    key: 'orgIdentity',
-    labelKey: 'bulkMembers.col.orgIdentity',
-    descKey: 'bulkMembers.colDesc.orgIdentity',
+    key: 'org1',
+    labelKey: 'bulkMembers.col.org1',
+    descKey: 'bulkMembers.colDesc.orgSlot',
     required: true,
-    sampleA: '1198：ZGDY',
-    sampleB: '1198：ZGDY/ZBSJ；1067：SJ',
-    excelWidth: 34,
+    sampleA: '学生第一党支部',
+    sampleB: '学生第二党支部',
+    excelWidth: 26,
   },
   {
-    key: 'roles',
-    labelKey: 'adminUsers.fieldRoles',
-    descKey: 'bulkMembers.colDesc.roles',
+    key: 'identity1',
+    labelKey: 'bulkMembers.col.identity1',
+    descKey: 'bulkMembers.colDesc.identitySlot',
+    required: true,
+    sampleA: '党员',
+    sampleB: '党员',
+    excelWidth: 16,
+  },
+  {
+    key: 'org2',
+    labelKey: 'bulkMembers.col.org2',
+    descKey: 'bulkMembers.colDesc.orgSlotOptional',
+    required: false,
+    sampleA: '数理学院党委',
+    sampleB: '',
+    excelWidth: 26,
+  },
+  {
+    key: 'identity2',
+    labelKey: 'bulkMembers.col.identity2',
+    descKey: 'bulkMembers.colDesc.identitySlotOptional',
+    required: false,
+    sampleA: '党委委员',
+    sampleB: '',
+    excelWidth: 16,
+  },
+  {
+    key: 'org3',
+    labelKey: 'bulkMembers.col.org3',
+    descKey: 'bulkMembers.colDesc.orgSlotOptional',
+    required: false,
+    sampleA: '',
+    sampleB: '',
+    excelWidth: 26,
+  },
+  {
+    key: 'identity3',
+    labelKey: 'bulkMembers.col.identity3',
+    descKey: 'bulkMembers.colDesc.identitySlotOptional',
+    required: false,
+    sampleA: '',
+    sampleB: '',
+    excelWidth: 16,
+  },
+  {
+    key: 'role1',
+    labelKey: 'bulkMembers.col.role1',
+    descKey: 'bulkMembers.colDesc.roleSlot',
     required: true,
     highlight: true,
-    sampleA: '15/14',
-    sampleB: '15',
+    sampleA: '党组织成员',
+    sampleB: '党组织成员',
+    excelWidth: 18,
+  },
+  {
+    key: 'role2',
+    labelKey: 'bulkMembers.col.role2',
+    descKey: 'bulkMembers.colDesc.roleSlotOptional',
+    required: false,
+    sampleA: '党组织审查员',
+    sampleB: '',
+    excelWidth: 18,
+  },
+  {
+    key: 'role3',
+    labelKey: 'bulkMembers.col.role3',
+    descKey: 'bulkMembers.colDesc.roleSlotOptional',
+    required: false,
+    sampleA: '',
+    sampleB: '',
     excelWidth: 18,
   },
   {
@@ -263,11 +329,8 @@ export const BULK_TEMPLATE_COLUMNS: BulkTemplateColumn[] = [
   },
 ]
 
-/**
- * 样表填写规则的示例文案（「组织:身份」列的多身份 / 多组织写法）。
- * 与样表第 2 行说明一致，抽取为常量便于页面与模板复用。
- */
-export const BULK_ORG_IDENTITY_EXAMPLE = '1198：ZGDY/ZBSJ；1067：SJ'
+/** 样表填写规则的示例文案（组织与身份分列填写） */
+export const BULK_ORG_IDENTITY_EXAMPLE = '组织1：学生第一党支部，身份1：党员'
 
-/** 样表中「系统角色」列的多角色写法示例（只写角色 ID 数字） */
-export const BULK_ROLE_EXAMPLE = '15/14'
+/** 样表中「系统角色」列的下拉示例 */
+export const BULK_ROLE_EXAMPLE = '角色1：党组织成员'

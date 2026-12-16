@@ -1,16 +1,15 @@
 /**
- * 「批量添加新成员」样表与对照表的 Excel 组装逻辑（可复用，代码要求 1）。
+ * 「批量添加新成员」样表与下拉选项的 Excel 组装逻辑（可复用，代码要求 1）。
  *
  * 抽成纯函数便于复用与验证：页面只负责拉数据、调用本函数、触发下载，
  * 工作表结构（哪几张表、每张表的列与数据）全部收敛在这里。
  *
  * 输出结构：
- *   1. 新成员：十五列表头 + 第 2 行填写说明 + 两行示例（从第 5 行起填真实数据）；
- *   2. 填写说明：数据起始行、密码由后端生成等通用规则；
- *   3. 组织与ID对应表；
- *   4. 身份与编码对应表；
- *   5. 系统角色与ID对应表。
- * 加载失败的表不会写入工作表，由调用方根据 missing 提示用户。
+ *   1. 新成员：二十二列表头 + 第 2 行填写说明 + 两行示例（从第 5 行起填真实数据）；
+ *      组织1/身份1、组织2/身份2、组织3/身份3、角色1/角色2/角色3 均带下拉选项；
+ *   2. 填写说明：数据起始行、组织与身份分组、角色下拉等通用规则；
+ *   3. 隐藏的「组织列表」「身份列表」「角色列表」：作为下拉选项来源，不再展示名称与编码对照表。
+ * 加载失败的数据不会写入隐藏列表，由调用方根据 missing 提示用户。
  */
 import type { OrganizationInfo } from '../api/types/organizations'
 import type { PositionDetail } from '../api/types/positions'
@@ -20,16 +19,21 @@ import {
   BULK_MEMBER_SHEET_NAME,
   BULK_TEMPLATE_COLUMNS,
   BULK_TEMPLATE_GUIDE_SHEET_NAME,
-  POSITION_USAGE_SCOPE_LABEL_KEYS,
+  BULK_TEMPLATE_VALIDATION_LAST_ROW,
+  BULK_DATA_START_ROW,
   type BulkTemplateColumn,
 } from '../config/bulkMembers'
 import type { TranslateFn } from '../i18n'
-import type { XlsxSheet } from './xlsx'
+import {
+  buildOrgOptions,
+  buildPositionOptions,
+  buildRoleOptions,
+  type BulkMemberOrgOption,
+} from './bulkMemberOptions'
+import { isPositionUsableInOrganization } from './bulkMemberCheck'
+import { xlsxColumnName, type XlsxListValidation, type XlsxSheet } from './xlsx'
 
-/**
- * 「填写说明」工作表的行：左列为项目、右列为说明。
- * 文案走 i18n，保证中英文导出都有对应说明。
- */
+/** 「填写说明」工作表的行：左列为项目、右列为说明 */
 const GUIDE_ROWS: { labelKey: string; descKey: string }[] = [
   { labelKey: 'bulkMembers.guide.startRowItem', descKey: 'bulkMembers.guide.startRow' },
   { labelKey: 'bulkMembers.guide.exampleItem', descKey: 'bulkMembers.guide.example' },
@@ -50,14 +54,14 @@ export interface MemberTemplateInput {
   t: TranslateFn
   /** 组织全量数据（必填，可为空数组） */
   orgs: OrganizationInfo[]
-  /** 组织 ID → 名称（必填，用于「上级组织」「所属组织」列） */
-  orgNameById: Map<number, string>
+  /** 组织 ID → 名称（保留兼容旧调用方） */
+  orgNameById?: Map<number, string>
   /** 身份（职位）全量数据（必填，可为空数组） */
   positions: PositionDetail[]
   /** 系统角色全量数据（必填，可为空数组） */
   roles: RoleInfo[]
   /**
-   * 样表列定义（可选，默认党建项目 14 列）。
+   * 样表列定义（可选，默认当前二十二列）。
    * 项目差异由调用方传入 config/bulkImportProfile 中对应项目的 columns。
    */
   columns?: BulkTemplateColumn[]
@@ -67,18 +71,147 @@ export interface MemberTemplateInput {
 export interface MemberTemplateResult {
   /** 交给 downloadXlsx 的工作表数组（必填，至少含「新成员」） */
   sheets: XlsxSheet[]
-  /** 因数据未加载而未写入的对照表名称（必填，空数组表示全部写入） */
+  /** 因数据未加载而未写入下拉选项的数据名称（必填，空数组表示全部写入） */
   missing: string[]
 }
 
 /**
- * 组装「新成员 + 填写说明 + 三张对照表」的工作表数组。
+ * 为某列生成下拉校验：引用隐藏工作表区域。
+ * @param columns 样表列定义（必填）
+ * @param columnKey 列标识（必填）
+ * @param formula 下拉来源公式（必填）
+ * @param label 该列名称（必填，用于提示文案）
+ * @param t 翻译函数（必填）
+ * @returns XlsxListValidation | null 列不存在时返回 null
+ */
+function buildListValidation(
+  columns: BulkTemplateColumn[],
+  columnKey: string,
+  formula: string,
+  label: string,
+  t: TranslateFn,
+): XlsxListValidation | null {
+  const index = columns.findIndex((column) => column.key === columnKey)
+  if (index < 0) return null
+  const letter = xlsxColumnName(index)
+  return {
+    sqref: `${letter}${BULK_DATA_START_ROW}:${letter}${BULK_TEMPLATE_VALIDATION_LAST_ROW}`,
+    formula,
+    promptTitle: t('bulkMembers.validation.promptTitle'),
+    prompt: t('bulkMembers.validation.prompt', { field: label }),
+    errorTitle: t('bulkMembers.validation.errorTitle'),
+    error: t('bulkMembers.validation.error', { field: label }),
+  }
+}
+
+/**
+ * 在某个组织下找一个可用的身份示例。
+ * @param org 组织选项（必填）
+ * @param positions 身份全量（必填）
+ * @param positionOptions 身份下拉选项（必填）
+ * @param orgs 组织全量（必填）
+ * @param offset 取第几个可用身份（必填，按可用列表下标取模）
+ * @returns string 身份展示文本；没有可用身份时返回空串
+ */
+function samplePositionLabel(
+  org: BulkMemberOrgOption | undefined,
+  positions: PositionDetail[],
+  positionOptions: { label: string; code: string }[],
+  orgs: OrganizationInfo[],
+  offset: number,
+): string {
+  if (!org) return ''
+  const usable = positions.filter((position) =>
+    isPositionUsableInOrganization(position, org.id, orgs),
+  )
+  if (usable.length === 0) return ''
+  const picked = usable[offset % usable.length]
+  return positionOptions.find((option) => option.code === picked.code)?.label ?? picked.name
+}
+
+/**
+ * 组装「新成员 + 填写说明 + 隐藏下拉来源表」的工作表数组。
  * @param input 见 MemberTemplateInput（必填）
- * @returns MemberTemplateResult 工作表与缺失表名
+ * @returns MemberTemplateResult 工作表与缺失数据名称
  */
 export function buildMemberTemplateSheets(input: MemberTemplateInput): MemberTemplateResult {
-  const { t, orgs, orgNameById, positions, roles } = input
+  const { t, orgs, positions, roles } = input
   const columns = input.columns ?? BULK_TEMPLATE_COLUMNS
+
+  const orgOptions = buildOrgOptions(orgs)
+  const positionOptions = buildPositionOptions(positions)
+  const roleOptions = buildRoleOptions(roles)
+
+  const firstOrg = orgOptions[0]
+  const secondOrg = orgOptions[1] ?? orgOptions[0]
+  const secondOrgExisting = orgOptions[1]
+  const firstRole = roleOptions[0]
+  const secondRole = roleOptions[1]
+
+  /** 按列标识生成两行示例值；组织 / 身份 / 角色使用真实下拉选项 */
+  const sampleFor = (key: string, row: 0 | 1): string => {
+    switch (key) {
+      case 'org1':
+        return row === 0 ? (firstOrg?.label ?? '') : (secondOrg?.label ?? '')
+      case 'identity1':
+        return row === 0
+          ? samplePositionLabel(firstOrg, positions, positionOptions, orgs, 0)
+          : samplePositionLabel(secondOrg, positions, positionOptions, orgs, 0)
+      case 'org2':
+        return row === 0 ? (secondOrgExisting?.label ?? '') : ''
+      case 'identity2':
+        return row === 0
+          ? samplePositionLabel(secondOrgExisting, positions, positionOptions, orgs, 0)
+          : ''
+      case 'role1':
+        return firstRole?.label ?? ''
+      case 'role2':
+        return row === 0 ? (secondRole?.label ?? '') : ''
+      default: {
+        const column = columns.find((item) => item.key === key)
+        if (!column) return ''
+        return row === 0 ? column.sampleA : column.sampleB
+      }
+    }
+  }
+
+  const orgFormula =
+    orgOptions.length > 0
+      ? `'${BULK_LOOKUP_SHEET_NAMES.orgs}'!$A$2:$A$${orgOptions.length + 1}`
+      : ''
+  const positionFormula =
+    positionOptions.length > 0
+      ? `'${BULK_LOOKUP_SHEET_NAMES.positions}'!$A$2:$A$${positionOptions.length + 1}`
+      : ''
+  const roleFormula =
+    roleOptions.length > 0
+      ? `'${BULK_LOOKUP_SHEET_NAMES.roles}'!$A$2:$A$${roleOptions.length + 1}`
+      : ''
+
+  const validationKeyMap: { key: string; formula: string }[] = [
+    { key: 'org1', formula: orgFormula },
+    { key: 'identity1', formula: positionFormula },
+    { key: 'org2', formula: orgFormula },
+    { key: 'identity2', formula: positionFormula },
+    { key: 'org3', formula: orgFormula },
+    { key: 'identity3', formula: positionFormula },
+    { key: 'role1', formula: roleFormula },
+    { key: 'role2', formula: roleFormula },
+    { key: 'role3', formula: roleFormula },
+  ]
+  const dataValidations = validationKeyMap.flatMap((item) => {
+    if (!item.formula) return []
+    const column = columns.find((col) => col.key === item.key)
+    if (!column) return []
+    const validation = buildListValidation(
+      columns,
+      item.key,
+      item.formula,
+      t(column.labelKey),
+      t,
+    )
+    return validation ? [validation] : []
+  })
 
   const sheets: XlsxSheet[] = [
     {
@@ -86,22 +219,22 @@ export function buildMemberTemplateSheets(input: MemberTemplateInput): MemberTem
       columns: columns.map((col) => ({
         header: t(col.labelKey),
         width: col.excelWidth,
-        // 需按规则必填的列（系统角色）表头标红，与页面样表说明保持一致
         ...(col.highlight ? { headerStyle: 'danger' as const } : {}),
       })),
       rows: [
         // 第 2 行为填写说明，与第 3–4 行示例一起由导入程序自动跳过
         columns.map((col) => t(col.descKey)),
-        columns.map((col) => col.sampleA),
-        columns.map((col) => col.sampleB),
+        columns.map((col) => sampleFor(col.key, 0)),
+        columns.map((col) => sampleFor(col.key, 1)),
       ],
       rowHeights: { 2: 96 },
+      ...(dataValidations.length > 0 ? { dataValidations } : {}),
     },
     {
       // 通用填写规则（第 5 行起填、密码由后端生成等），放在第 2 张表便于用户先看到
       name: BULK_TEMPLATE_GUIDE_SHEET_NAME,
       columns: [
-        { header: t('bulkMembers.guide.colItem'), width: 18 },
+        { header: t('bulkMembers.guide.colItem'), width: 20 },
         { header: t('bulkMembers.guide.colDesc'), width: 96 },
       ],
       rows: GUIDE_ROWS.map((row) => [t(row.labelKey), t(row.descKey)]),
@@ -110,63 +243,34 @@ export function buildMemberTemplateSheets(input: MemberTemplateInput): MemberTem
 
   const missing: string[] = []
 
-  if (orgs.length > 0) {
+  if (orgOptions.length > 0) {
     sheets.push({
       name: BULK_LOOKUP_SHEET_NAMES.orgs,
-      columns: [
-        { header: t('bulkMembers.col.orgId'), width: 10 },
-        { header: t('bulkMembers.col.orgCode'), width: 22 },
-        { header: t('bulkMembers.col.orgName'), width: 34 },
-        { header: t('bulkMembers.col.orgParentId'), width: 16 },
-        { header: t('bulkMembers.col.orgParentName'), width: 30 },
-      ],
-      rows: orgs.map((org) => [
-        org.id,
-        org.code,
-        org.name,
-        org.parent_id ?? '',
-        org.parent_id == null ? '' : (orgNameById.get(org.parent_id) ?? ''),
-      ]),
+      hidden: true,
+      columns: [{ header: t('bulkMembers.col.orgName'), width: 44 }],
+      rows: orgOptions.map((option) => [option.label]),
     })
   } else {
     missing.push(t('bulkMembers.orgTitle'))
   }
 
-  if (positions.length > 0) {
+  if (positionOptions.length > 0) {
     sheets.push({
       name: BULK_LOOKUP_SHEET_NAMES.positions,
-      columns: [
-        { header: t('bulkMembers.col.posCode'), width: 24 },
-        { header: t('bulkMembers.col.posName'), width: 22 },
-        { header: t('bulkMembers.col.posOrg'), width: 30 },
-        { header: t('bulkMembers.col.posScope'), width: 22 },
-        { header: t('bulkMembers.col.posDesc'), width: 46 },
-      ],
-      rows: positions.map((position) => [
-        position.code,
-        position.name,
-        orgNameById.get(position.organization_id) ?? position.organization_id,
-        t(
-          POSITION_USAGE_SCOPE_LABEL_KEYS[position.usage_scope] ??
-            'bulkMembers.scopeSelfOnly',
-        ),
-        position.description ?? '',
-      ]),
+      hidden: true,
+      columns: [{ header: t('bulkMembers.col.posName'), width: 44 }],
+      rows: positionOptions.map((option) => [option.label]),
     })
   } else {
     missing.push(t('bulkMembers.posTitle'))
   }
 
-  if (roles.length > 0) {
+  if (roleOptions.length > 0) {
     sheets.push({
       name: BULK_LOOKUP_SHEET_NAMES.roles,
-      columns: [
-        { header: t('bulkMembers.col.roleId'), width: 10 },
-        { header: t('bulkMembers.col.roleName'), width: 22 },
-        { header: t('bulkMembers.col.roleCode'), width: 26 },
-        { header: t('bulkMembers.col.roleDesc'), width: 40 },
-      ],
-      rows: roles.map((role) => [role.id, role.name, role.code, role.description ?? '']),
+      hidden: true,
+      columns: [{ header: t('bulkMembers.col.roleName'), width: 44 }],
+      rows: roleOptions.map((option) => [option.label]),
     })
   } else {
     missing.push(t('bulkMembers.roleTitle'))
