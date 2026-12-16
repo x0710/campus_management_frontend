@@ -60,11 +60,6 @@ export interface StudentImportReferenceData {
   organizations: StudentImportRefItem[]
   /** 全部岗位（用于把班级职务名称转换为 membership 的 position 编码） */
   positions: StudentImportRefItem[]
-  /**
-   * 自动生成的业务唯一键前缀（同一文件重复上传时保持一致）。
-   * 资助 / 获奖 / 违纪记录的后端 source_key 必填，但不应由用户填写。
-   */
-  sourceKeyPrefix?: string
 }
 
 /** 下拉选项：展示文本 + 实际提交编码 + 原始名称 */
@@ -113,23 +108,12 @@ function resolveNameCodeOption(
 }
 
 /**
- * 生成同一文件重复上传时保持稳定的 source_key 前缀。
- * @param fileName 文件名（必填）
- * @param size 文件字节数（必填）
- * @param lastModified 文件最后修改时间戳（必填）
- * @returns string 形如 student-import-xxxx 的前缀
+ * 生成业务名称中的日期文本（如 2026年11月11号）。
+ * @param date 日期（必填）
+ * @returns string 日期文本
  */
-export function buildImportSourceKeyPrefix(
-  fileName: string,
-  size: number,
-  lastModified: number,
-): string {
-  let hash = 5381
-  const text = `${fileName}:${size}:${lastModified}`
-  for (let index = 0; index < text.length; index += 1) {
-    hash = ((hash << 5) + hash + text.charCodeAt(index)) >>> 0
-  }
-  return `student-import-${hash.toString(36)}`
+function formatBusinessDate(date: Date): string {
+  return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}号`
 }
 
 /** 枚举字段的可选值与可接受文案 */
@@ -254,7 +238,7 @@ function parseDateTimeValue(raw: string): string | null {
  *   由 readXlsxSheets 读取的全部工作表（缺某张表视为该表无数据）
  * @param t 类型：TranslateFn；默认值：无；是否必填：必填；用于生成问题文案
  * @param references 类型：StudentImportReferenceData；默认值：空列表；是否必填：可选；
- *   组织 / 岗位列表与 source_key 前缀（由页面加载后传入）
+ *   组织 / 岗位列表（由页面加载后传入）
  * @returns StudentImportResult 操作数组与逐行问题
  */
 export function parseStudentImportSheets(
@@ -266,7 +250,18 @@ export function parseStudentImportSheets(
   let totalRows = 0
   const orgOptions = buildNameCodeOptions(references.organizations)
   const positionOptions = buildNameCodeOptions(references.positions)
-  const sourceKeyPrefix = references.sourceKeyPrefix ?? 'student-import'
+  /** 业务名称（source_key）：日期 + 业务名称；同一批次内重名时追加序号 */
+  const usedSourceKeys = new Set<string>()
+  const businessSourceKey = (base: string): string => {
+    let key = base
+    let suffix = 2
+    while (usedSourceKeys.has(key)) {
+      key = `${base}（${suffix}）`
+      suffix += 1
+    }
+    usedSourceKeys.add(key)
+    return key
+  }
 
   /** 操作分桶：最后按固定顺序拼接 */
   const buckets = {
@@ -740,7 +735,7 @@ export function parseStudentImportSheets(
   })
 
   // ==================== 资助发放（record: aid） ====================
-  processSheet('aid', (row, push, rowNumber) => {
+  processSheet('aid', (row, push) => {
     const studentNo = textField(row, 'aid', 'studentNo', push, true)
     const academicYear = numberField(row, 'aid', 'academicYear', push, {
       required: true,
@@ -760,7 +755,7 @@ export function parseStudentImportSheets(
         record: {
           type: 'aid',
           academic_year: academicYear,
-          source_key: `${sourceKeyPrefix}:aid:${rowNumber}:${studentNo}`,
+          source_key: businessSourceKey(`${formatBusinessDate(new Date())}${project}`),
           project,
           amount_cents: yuanToCents(amountYuan),
         },
@@ -795,7 +790,7 @@ export function parseStudentImportSheets(
   })
 
   // ==================== 获奖记录（record: reward） ====================
-  processSheet('reward', (row, push, rowNumber) => {
+  processSheet('reward', (row, push) => {
     const studentNo = textField(row, 'reward', 'studentNo', push, true)
     const academicYear = numberField(row, 'reward', 'academicYear', push, {
       required: true,
@@ -823,7 +818,7 @@ export function parseStudentImportSheets(
         record: {
           type: 'reward',
           academic_year: academicYear,
-          source_key: `${sourceKeyPrefix}:reward:${rowNumber}:${studentNo}`,
+          source_key: businessSourceKey(`${formatBusinessDate(new Date())}${project}`),
           project,
           category,
           amount_cents: yuanToCents(amountYuan),
@@ -834,7 +829,7 @@ export function parseStudentImportSheets(
   })
 
   // ==================== 违纪记录（record: violation） ====================
-  processSheet('violation', (row, push, rowNumber) => {
+  processSheet('violation', (row, push) => {
     const studentNo = textField(row, 'violation', 'studentNo', push, true)
     const category = textField(row, 'violation', 'category', push, true)
     const title = textField(row, 'violation', 'title', push, true)
@@ -858,7 +853,9 @@ export function parseStudentImportSheets(
         student_no: studentNo,
         record: {
           type: 'violation',
-          source_key: `${sourceKeyPrefix}:violation:${rowNumber}:${studentNo}`,
+          source_key: businessSourceKey(
+            `${formatBusinessDate(new Date(occurredAt))}${title}`,
+          ),
           category,
           title,
           severity,

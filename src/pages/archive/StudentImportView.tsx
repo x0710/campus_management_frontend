@@ -54,7 +54,6 @@ import { usePortalParams } from '../../hooks/usePortalParams'
 import { useT } from '../../i18n'
 import { downloadTextFile } from '../../utils/download'
 import {
-  buildImportSourceKeyPrefix,
   parseStudentImportSheets,
   type StudentImportIssue,
   type StudentImportResult,
@@ -233,7 +232,6 @@ export default function StudentImportView() {
       const result = parseStudentImportSheets(sheets, t, {
         organizations: references.organizations,
         positions: references.positions,
-        sourceKeyPrefix: buildImportSourceKeyPrefix(file.name, file.size, file.lastModified),
       })
       if (result.totalRows === 0 && result.issues.length === 0) {
         message.warning(

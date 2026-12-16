@@ -173,6 +173,7 @@ export const STUDENT_IMPORT_SHEET_DEFS: StudentImportSheetDef[] = [
     columns: [
       col('orgName', 'studentImport.field.orgName', 'studentImport.desc.orgName', true, '计算机2301班', '计算机2302班', 28),
       col('userId', 'studentImport.field.userId', 'studentImport.desc.userId', true, '1001', '1002', 12),
+      col('name', 'studentRecords.name', 'studentImport.desc.name', false, '李同学', '王同学', 12),
       col('position', 'studentImport.field.position', 'studentImport.desc.position', true, '班长', '团支书', 18),
       col('active', 'studentImport.field.active', 'studentImport.desc.active', true, '是', '是', 12),
     ],
@@ -187,6 +188,7 @@ export const STUDENT_IMPORT_SHEET_DEFS: StudentImportSheetDef[] = [
       col('building', 'studentRecords.building', 'studentImport.desc.building', false, '1号楼', '1号楼', 12),
       col('roomNo', 'studentRecords.roomNo', 'studentImport.desc.roomNo', false, '101', '101', 12),
       col('studentNo', 'studentRecords.batchRecordStudentNo', 'studentImport.desc.studentNo', false, '2023001', '2023001', 18),
+      col('name', 'studentRecords.name', 'studentImport.desc.name', false, '李同学', '李同学', 12),
       col('bedNo', 'studentRecords.bedNo', 'studentImport.desc.bedNo', false, '1', '', 10),
       col('date', 'studentImport.field.date', 'studentImport.desc.date', false, '2023-09-01', '2024-06-30', 14),
     ],
@@ -198,6 +200,7 @@ export const STUDENT_IMPORT_SHEET_DEFS: StudentImportSheetDef[] = [
     descKey: 'studentImport.sheetDesc.status',
     columns: [
       col('studentNo', 'studentRecords.batchRecordStudentNo', 'studentImport.desc.studentNo', true, '2023001', '2023002', 18),
+      col('name', 'studentRecords.name', 'studentImport.desc.name', false, '李同学', '王同学', 12),
       col('status', 'studentRecords.status', 'studentImport.desc.status', true, 'suspended', 'enrolled', 14),
       col('statusRemark', 'studentRecords.batchRecordStatusRemark', 'studentImport.desc.statusRemark', false, '因病休学', '复学', 24),
     ],
@@ -209,6 +212,7 @@ export const STUDENT_IMPORT_SHEET_DEFS: StudentImportSheetDef[] = [
     descKey: 'studentImport.sheetDesc.profile',
     columns: [
       col('studentNo', 'studentRecords.batchRecordStudentNo', 'studentImport.desc.studentNo', true, '2023001', '2023002', 18),
+      col('name', 'studentRecords.name', 'studentImport.desc.name', false, '李同学', '王同学', 12),
       col('gender', 'studentRecords.gender', 'studentImport.desc.gender', false, '男', '女', 8),
       col('birthday', 'profile.birthday', 'studentImport.desc.birthday', false, '2005-06-01', '2005-08-15', 14),
       col('phone', 'profile.phone', 'studentImport.desc.phone', false, '13800000000', '13900000000', 16),
@@ -234,6 +238,7 @@ export const STUDENT_IMPORT_SHEET_DEFS: StudentImportSheetDef[] = [
     descKey: 'studentImport.sheetDesc.academic',
     columns: [
       col('studentNo', 'studentRecords.batchRecordStudentNo', 'studentImport.desc.studentNo', true, '2023001', '2023002', 18),
+      col('name', 'studentRecords.name', 'studentImport.desc.name', false, '李同学', '王同学', 12),
       col('academicYear', 'studentRecords.academicYear', 'studentImport.desc.academicYear', true, '2023', '2023', 12),
       col('semester', 'studentRecords.semester', 'studentImport.desc.semester', true, '2023-2024-1', '2023-2024-2', 18),
       col('gpa', 'studentRecords.gpa', 'studentImport.desc.gpa', false, '3.6', '3.8', 10),
@@ -248,6 +253,7 @@ export const STUDENT_IMPORT_SHEET_DEFS: StudentImportSheetDef[] = [
     descKey: 'studentImport.sheetDesc.assessment',
     columns: [
       col('studentNo', 'studentRecords.batchRecordStudentNo', 'studentImport.desc.studentNo', true, '2023001', '2023002', 18),
+      col('name', 'studentRecords.name', 'studentImport.desc.name', false, '李同学', '王同学', 12),
       col('academicYear', 'studentRecords.academicYear', 'studentImport.desc.academicYear', true, '2023', '2023', 12),
       col('score', 'studentRecords.score', 'studentImport.desc.score', false, '86.5', '90', 10),
       col('ranking', 'studentRecords.ranking', 'studentImport.desc.ranking', false, '15', '6', 10),
@@ -260,6 +266,7 @@ export const STUDENT_IMPORT_SHEET_DEFS: StudentImportSheetDef[] = [
     descKey: 'studentImport.sheetDesc.hardship',
     columns: [
       col('studentNo', 'studentRecords.batchRecordStudentNo', 'studentImport.desc.studentNo', true, '2023001', '2023002', 18),
+      col('name', 'studentRecords.name', 'studentImport.desc.name', false, '李同学', '王同学', 12),
       col('academicYear', 'studentRecords.academicYear', 'studentImport.desc.academicYear', true, '2023', '2023', 12),
       col('hardshipLevel', 'studentRecords.hardshipLevel', 'studentImport.desc.hardshipLevel', true, '一般困难', '特别困难', 14),
       col('prioritySupport', 'studentRecords.prioritySupport', 'studentImport.desc.prioritySupport', false, '否', '是', 12),
@@ -272,6 +279,7 @@ export const STUDENT_IMPORT_SHEET_DEFS: StudentImportSheetDef[] = [
     descKey: 'studentImport.sheetDesc.aid',
     columns: [
       col('studentNo', 'studentRecords.batchRecordStudentNo', 'studentImport.desc.studentNo', true, '2023001', '2023002', 18),
+      col('name', 'studentRecords.name', 'studentImport.desc.name', false, '李同学', '王同学', 12),
       col('academicYear', 'studentRecords.academicYear', 'studentImport.desc.academicYear', true, '2023', '2023', 12),
       col('project', 'studentRecords.project', 'studentImport.desc.project', true, '国家助学金', '国家助学金', 20),
       col('amountYuan', 'studentImport.field.amountYuan', 'studentImport.desc.amountYuan', true, '3300', '3300', 14),
@@ -284,6 +292,7 @@ export const STUDENT_IMPORT_SHEET_DEFS: StudentImportSheetDef[] = [
     descKey: 'studentImport.sheetDesc.volunteer',
     columns: [
       col('studentNo', 'studentRecords.batchRecordStudentNo', 'studentImport.desc.studentNo', true, '2023001', '2023002', 18),
+      col('name', 'studentRecords.name', 'studentImport.desc.name', false, '李同学', '王同学', 12),
       col('academicYear', 'studentRecords.academicYear', 'studentImport.desc.academicYear', true, '2023', '2023', 12),
       col('minutes', 'studentRecords.minutes', 'studentImport.desc.minutes', false, '120', '60', 16),
       col('completed', 'studentRecords.completed', 'studentImport.desc.completed', false, '是', '否', 12),
@@ -296,6 +305,7 @@ export const STUDENT_IMPORT_SHEET_DEFS: StudentImportSheetDef[] = [
     descKey: 'studentImport.sheetDesc.reward',
     columns: [
       col('studentNo', 'studentRecords.batchRecordStudentNo', 'studentImport.desc.studentNo', true, '2023001', '2023002', 18),
+      col('name', 'studentRecords.name', 'studentImport.desc.name', false, '李同学', '王同学', 12),
       col('academicYear', 'studentRecords.academicYear', 'studentImport.desc.academicYear', true, '2023', '2023', 12),
       col('project', 'studentRecords.project', 'studentImport.desc.project', true, '国家励志奖学金', '校级一等奖学金', 22),
       col('category', 'studentRecords.category', 'studentImport.desc.category', true, '奖学金', '奖学金', 14),
@@ -310,6 +320,7 @@ export const STUDENT_IMPORT_SHEET_DEFS: StudentImportSheetDef[] = [
     descKey: 'studentImport.sheetDesc.violation',
     columns: [
       col('studentNo', 'studentRecords.batchRecordStudentNo', 'studentImport.desc.studentNo', true, '2023001', '2023002', 18),
+      col('name', 'studentRecords.name', 'studentImport.desc.name', false, '李同学', '王同学', 12),
       col('category', 'studentRecords.category', 'studentImport.desc.category', true, '迟到', '旷课', 14),
       col('title', 'studentRecords.recordTitle', 'studentImport.desc.title', true, '迟到通报', '旷课警告', 22),
       col('severity', 'studentRecords.severity', 'studentImport.desc.severity', true, 'low', 'medium', 14),
@@ -325,6 +336,7 @@ export const STUDENT_IMPORT_SHEET_DEFS: StudentImportSheetDef[] = [
     descKey: 'studentImport.sheetDesc.release',
     columns: [
       col('studentNo', 'studentRecords.batchRecordStudentNo', 'studentImport.desc.studentNo', true, '2023001', '2023002', 18),
+      col('name', 'studentRecords.name', 'studentImport.desc.name', false, '李同学', '王同学', 12),
       col('violationId', 'studentImport.field.violationId', 'studentImport.desc.violationId', true, '1', '2', 14),
       col('releasedAt', 'studentRecords.releasedAt', 'studentImport.desc.releasedAt', true, '2024-01-01 00:00', '2024-02-01 00:00', 20),
     ],

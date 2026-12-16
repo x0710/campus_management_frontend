@@ -91,7 +91,7 @@ export interface StudentFinancialAid {
   project: string
   /** 金额，单位分 */
   amount_cents: number
-  /** 业务唯一键（同项目去重用） */
+  /** 业务名称（日期 + 项目名称） */
   source_key: string
 }
 
@@ -126,7 +126,7 @@ export interface StudentReward {
   category: string | null
   /** 获奖等级 */
   award_level: string | null
-  /** 业务唯一键（资助来源时有值） */
+  /** 业务名称（日期 + 项目名称；资助来源时有值） */
   source_key: string | null
 }
 
@@ -154,6 +154,6 @@ export interface StudentViolation {
   attachment: number | null
   /** 解除时间（RFC3339）；未解除为 null */
   released_at: string | null
-  /** 业务唯一键 */
+  /** 业务名称（日期 + 事项名称） */
   source_key: string | null
 }
