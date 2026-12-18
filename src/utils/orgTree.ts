@@ -3,13 +3,16 @@
  * - collectOrgSubtree：按固定根节点裁剪出「该节点 + 全部下级」的组织集合；
  * - buildOrgTreeData：按名称/编码关键词过滤并构建 antd Tree 的 treeData（保留匹配节点的祖先链）；
  * - listOrgDescendantIds：列出某个组织的全部下级组织 ID（不含自身），用于递归统计人数；
- * - listOrgChainIds：列出某个组织的祖先链（含自身），用于展开到指定组织节点。
+ * - listOrgChainIds：列出某个组织的祖先链（含自身），用于展开到指定组织节点；
+ * - excludePartyOrgTree：校园侧组织树过滤掉「学院党委」容器及其全部下级（党建门户根组织在其子树内时不过滤）；
+ * - isPartyOrgTreeMember：判断组织是否位于「学院党委」子树内。
  *
  * 说明：这些函数均为纯函数，不发起请求；组织数据统一由调用方通过
  * listAllOrganizations() 拉取后传入（代码要求 1、5）。
  */
 import type { TreeProps } from 'antd/es/tree'
 import type { OrganizationInfo } from '../api/types/organizations'
+import { SCHOOL_COLLEGE_PARENT_ORG_ID } from '../config/organization'
 
 /** 组织链查询所需的最小字段（OrganizationInfo / 任职组织等均可直接传入） */
 export interface OrgChainNode {
@@ -144,4 +147,45 @@ export function listOrgDescendantIds(orgs: OrgChainNode[], orgId: number): numbe
   }
   walk(orgId)
   return result
+}
+
+/**
+ * 判断组织是否位于「学院党委」子树内（含该容器本身）。
+ * @param orgs 全部组织（必填；需包含 parent_id 以便向上追溯）
+ * @param orgId 目标组织 ID（必填）
+ * @returns 类型：boolean；位于「学院党委」子树内返回 true
+ */
+export function isPartyOrgTreeMember(orgs: OrgChainNode[], orgId: number): boolean {
+  const byId = new Map(orgs.map((org) => [org.id, org]))
+  const seen = new Set<number>()
+  let current: number | null = orgId
+  while (current !== null && !seen.has(current)) {
+    if (current === SCHOOL_COLLEGE_PARENT_ORG_ID) return true
+    seen.add(current)
+    current = byId.get(current)?.parent_id ?? null
+  }
+  return false
+}
+
+/**
+ * 过滤掉「学院党委」容器及其全部下级组织（校园侧组织树不展示党建组织）。
+ * 若 keepRootId 本身位于该子树内（党建门户），则原样返回，避免破坏党建页面。
+ * @param orgs 全部组织（必填）
+ * @param keepRootId 固定根组织 ID（可选）；传入党建门户根组织时不做过滤
+ * @returns 类型：OrganizationInfo[]；可直接传给 collectOrgSubtree / buildOrgTreeData
+ */
+export function excludePartyOrgTree(
+  orgs: OrganizationInfo[],
+  keepRootId?: number | null,
+): OrganizationInfo[] {
+  if (keepRootId != null && isPartyOrgTreeMember(orgs, keepRootId)) return orgs
+  // 兜底：除固定容器外，名称以「党委」结尾的组织也连同下级一起隐藏
+  const excluded = new Set<number>([SCHOOL_COLLEGE_PARENT_ORG_ID])
+  for (const id of listOrgDescendantIds(orgs, SCHOOL_COLLEGE_PARENT_ORG_ID)) excluded.add(id)
+  for (const org of orgs) {
+    if (!org.name.trim().endsWith('党委')) continue
+    excluded.add(org.id)
+    for (const id of listOrgDescendantIds(orgs, org.id)) excluded.add(id)
+  }
+  return orgs.filter((org) => !excluded.has(org.id))
 }

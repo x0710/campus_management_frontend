@@ -98,7 +98,7 @@ import { formatPaginationTotal } from '../../utils/pagination'
 import { BULK_ADD_MEMBERS_ROUTE } from '../../config/bulkMembers'
 import { useAuthStore } from '../../store/auth'
 import { useUiStateStore } from '../../store/uiState'
-import { buildOrgTreeData, collectOrgSubtree } from '../../utils/orgTree'
+import { buildOrgTreeData, collectOrgSubtree, excludePartyOrgTree } from '../../utils/orgTree'
 import {
   formatPartyScoreTotal,
   getPartyScoreGrade,
@@ -342,7 +342,8 @@ export default function OrgAdminView({
 
   /** 左侧组织树实际展示的组织范围；传入 rootOrgId 时只保留该节点及其全部下级（见 utils/orgTree） */
   const orgsInTree = useMemo(
-    () => collectOrgSubtree(orgs, rootOrgId),
+    // 校园侧不展示「学院党委」子树；党建门户根组织位于该子树内时保持原样
+    () => collectOrgSubtree(excludePartyOrgTree(orgs, rootOrgId), rootOrgId),
     [orgs, rootOrgId],
   )
 

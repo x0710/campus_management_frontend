@@ -41,6 +41,7 @@ import type { ColumnsType } from 'antd/es/table'
 import axios from 'axios'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
+import { excludePartyOrgTree } from '../../utils/orgTree'
 import {
   createUsers,
   deleteUser,
@@ -278,7 +279,11 @@ export default function UsersAdminView() {
   }
 
   const orgOptions = useMemo(
-    () => organizations.map((o) => ({ value: o.id, title: `${o.name}（${o.code}）` })),
+    () =>
+      excludePartyOrgTree(organizations).map((o) => ({
+        value: o.id,
+        title: `${o.name}（${o.code}）`,
+      })),
     [organizations],
   )
 

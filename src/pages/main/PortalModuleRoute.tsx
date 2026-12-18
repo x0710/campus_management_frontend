@@ -43,6 +43,12 @@ const CourseSelectionView = lazy(() => import('../student/CourseSelectionView'))
 const LearningCenterView = lazy(() => import('../student/LearningCenterView'))
 const RepairRequestView = lazy(() => import('../student/RepairRequestView'))
 const StudentRecordsView = lazy(() => import('../archive/StudentRecordsView'))
+const StudentArchiveSectionView = lazy(() => import('../archive/StudentArchiveSectionView'))
+const ProfileArchiveView = lazy(() => import('../archive/ProfileArchiveView'))
+const OrgMembershipView = lazy(() => import('../archive/OrgMembershipView'))
+const ViolationArchiveView = lazy(() => import('../archive/ViolationArchiveView'))
+const AidArchiveView = lazy(() => import('../archive/AidArchiveView'))
+const HardshipArchiveView = lazy(() => import('../archive/HardshipArchiveView'))
 const RepairQueueView = lazy(() => import('../archive/RepairQueueView'))
 const TeachingOfferingView = lazy(() => import('../teacher/TeachingOfferingView'))
 const CourseAttendanceView = lazy(() => import('../teacher/CourseAttendanceView'))
@@ -75,6 +81,17 @@ const SchoolOverviewView = lazy(() => import('../school/SchoolOverviewView'))
  * 提取为模块级常量，保证组件引用稳定，避免每次渲染都重新挂载列表。
  */
 const LeaderAnnouncementManageView = () => <AnnouncementsView manage />
+
+// 学生档案各分类独立管理页（从综合导入/综合查询中拆出，保留综合入口）
+// 学籍信息管理与学籍状态变更合并为同一页（状态变更作为页面内操作）
+const EnrollmentManageView = () => <StudentArchiveSectionView category="enrollment" />
+const AcademicManageView = () => <StudentArchiveSectionView category="academic" />
+const AssessmentManageView = () => <StudentArchiveSectionView category="assessment" />
+const VolunteerManageView = () => <StudentArchiveSectionView category="volunteer" />
+const RewardRecordManageView = () => <StudentArchiveSectionView category="reward" />
+const ReleaseManageView = () => <StudentArchiveSectionView category="release" />
+const RoomManageView = () => <StudentArchiveSectionView category="room" />
+const OrganizationCreateManageView = () => <StudentArchiveSectionView category="organization" />
 
 /**
  * 管理端「组织架构」：组织树 + 组织 CRUD + 成员任职管理，接真实组织/成员接口。
@@ -188,6 +205,21 @@ const MODULE_VIEWS: Partial<Record<`${PortalKey}:${string}`, ComponentType>> = {
   'teacher:teacher_attendance': CourseAttendanceView,
   // 资料端「综合查询」：学生信息与日常记录
   'archive:archive_m7': StudentRecordsView,
+  // 学生档案各分类独立管理页
+  'archive:archive_m4': AcademicManageView,
+  'archive:archive_m5': ViolationArchiveView,
+  'archive:archive_m14': AidArchiveView,
+  'archive:archive_m16': RewardRecordManageView,
+  'archive:archive_m17': EnrollmentManageView,
+  'archive:archive_m18': EnrollmentManageView,
+  'archive:archive_m19': ProfileArchiveView,
+  'archive:archive_m20': AssessmentManageView,
+  'archive:archive_m21': OrgMembershipView,
+  'archive:archive_m22': HardshipArchiveView,
+  'archive:archive_m23': VolunteerManageView,
+  'archive:archive_m24': ReleaseManageView,
+  'archive:archive_m25': OrgMembershipView,
+  'archive:archive_m26': RoomManageView,
   // 资料端「宿舍管理」：报修受理队列
   'archive:archive_m8': RepairQueueView,
   // 资料端「奖学金及补助」：复用领导端同一页面，接口为真实的 /api/rewardings
@@ -204,6 +236,7 @@ const MODULE_VIEWS: Partial<Record<`${PortalKey}:${string}`, ComponentType>> = {
   'admin:admin_m1': UsersAdminView,
   'admin:admin_m2': RolesAdminView,
   'admin:admin_m3': AdminOrgAdminView,
+  'admin:admin_m4': OrganizationCreateManageView,
   'admin:admin_m5': PositionsAdminView,
 }
 

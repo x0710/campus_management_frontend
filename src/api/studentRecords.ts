@@ -14,6 +14,10 @@
 import { cachedGet } from './cache'
 import type { PaginatedResponse } from './types/common'
 import type {
+  FinancialAidListQuery,
+  FinancialAidRow,
+  HardshipListQuery,
+  HardshipRow,
   StudentAcademicQuery,
   StudentAcademicSummary,
   StudentAccommodation,
@@ -25,6 +29,42 @@ import type {
   StudentViolation,
   StudentVolunteer,
 } from './types/studentRecords'
+
+/**
+ * GET /api/financial-aids 分页查询权限范围内的资助记录（每条附带学生信息）。
+ * 支持学年、姓名/学号关键词、资助项目与组织（含下级组织）筛选。
+ * @param params 类型：FinancialAidListQuery；默认值：{}；是否必填：可选
+ * @param force 类型：boolean；默认值：无；是否必填：可选
+ * @returns 类型：Promise<PaginatedResponse<FinancialAidRow>>
+ */
+export function queryFinancialAidRecords(
+  params: FinancialAidListQuery = {},
+  force?: boolean,
+): Promise<PaginatedResponse<FinancialAidRow>> {
+  return cachedGet<PaginatedResponse<FinancialAidRow>>(
+    '/financial-aids',
+    params as Record<string, unknown>,
+    { force },
+  )
+}
+
+/**
+ * GET /api/hardships 分页查询权限范围内的困难认定记录（每条附带学生信息）。
+ * 支持学年、姓名/学号关键词、困难等级、是否重点保障与组织（含下级组织）筛选。
+ * @param params 类型：HardshipListQuery；默认值：{}；是否必填：可选
+ * @param force 类型：boolean；默认值：无；是否必填：可选
+ * @returns 类型：Promise<PaginatedResponse<HardshipRow>>
+ */
+export function queryHardshipRecords(
+  params: HardshipListQuery = {},
+  force?: boolean,
+): Promise<PaginatedResponse<HardshipRow>> {
+  return cachedGet<PaginatedResponse<HardshipRow>>(
+    '/hardships',
+    params as Record<string, unknown>,
+    { force },
+  )
+}
 
 /**
  * GET /api/students/{uid}/academic 分页查询学业统计（按学期 / 学年筛选）。

@@ -35,6 +35,7 @@ import UsablePositionSelect from '../../components/UsablePositionSelect'
 import OrganizationName from '../../components/OrganizationName'
 import { assignUserRoles, queryUserRoleRelations } from '../../api/rbac'
 import { getUser, updateUser } from '../../api/users'
+import { excludePartyOrgTree } from '../../utils/orgTree'
 import type { UserDetail, Gender } from '../../api/types/users'
 import { useErrorFeedback } from '../../composables/useErrorFeedback'
 import { usePositionLabel } from '../../composables/usePositionLabel'
@@ -145,9 +146,9 @@ export default function UserEditPanel({
     if (showRoles) void loadRoleRelations()
   }, [load, loadRoleRelations, showRoles])
 
-  // 组织下拉只展示名称，不拼接组织编码
+  // 组织下拉只展示名称，不拼接组织编码；校园侧不展示「学院党委」及其下级组织
   const orgOptions = useMemo(
-    () => organizations.map((o) => ({ value: o.id, title: o.name })),
+    () => excludePartyOrgTree(organizations).map((o) => ({ value: o.id, title: o.name })),
     [organizations],
   )
 

@@ -40,6 +40,22 @@ export function queryStudents(
 }
 
 /**
+ * 拉取全部学生（分页接口循环取完），供按组织过滤学生等前端筛选场景使用。
+ * @param force 类型：boolean；默认值：无；是否必填：可选
+ * @returns 类型：Promise<StudentInfo[]>
+ */
+export async function listAllStudents(force?: boolean): Promise<StudentInfo[]> {
+  const pageSize = 100
+  const all: StudentInfo[] = []
+  for (let page = 1; ; page += 1) {
+    const res = await queryStudents({ page, page_size: pageSize }, force)
+    all.push(...res.data)
+    if (page >= res.total_pages) break
+  }
+  return all
+}
+
+/**
  * GET /api/students/{no} 按学号查询学生详情（force=true 绕过会话缓存）
  * @param studentNo 类型：string；默认值：无；是否必填：必填
  * @param force 类型：boolean；默认值：无；是否必填：可选
@@ -106,7 +122,17 @@ export async function applyStudentBatch(
     signal,
     timeout: BATCH_REQUEST_TIMEOUT_MS,
   })
-  for (const prefix of ['/students', '/users', '/organizations', '/organization-members', '/profile-details']) {
+  for (const prefix of [
+    '/students',
+    '/users',
+    '/organizations',
+    '/organization-members',
+    '/profile-details',
+    // 批量登记可写入处分 / 获奖 / 日常记录，这些独立列表接口缓存同样需要失效
+    '/violations',
+    '/rewardings',
+    '/records',
+  ]) {
     invalidate(`GET ${prefix}`)
   }
   return res.data
