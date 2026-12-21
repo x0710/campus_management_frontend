@@ -83,13 +83,6 @@
  * Shared components apply to every module; the V1 structure and business rules remain.
  * Small control corners and a gold navigation rule echo the approved game references.
  */
-@font-face {
-  font-family: 'Campus Sans';
-  src: url('/fonts/campus-sans-sc.woff') format('woff');
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-}
 /* Shell: a stable three-column forum with a single shared pair of outer edges. */
 /* The same control language in publishing, management, settings and all modules. */
 /* Feed: quiet containers, comfortable typesetting, one readable action row. */

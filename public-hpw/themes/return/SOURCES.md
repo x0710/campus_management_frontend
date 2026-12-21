@@ -51,6 +51,6 @@ CSS 已按总纲 §5 的双层写法写好（`background-image: url(licensed/…
 
 ## 字体
 
-`public/fonts/themes/return-serif.woff2`（1.29 MB）：由本机已安装的 **NotoSerifSC-VF.ttf** 子集化，覆盖 GB2312 一级字 3755 + ASCII + 中文标点 + 工程内全部用字，共 3938 字符，保留 200–900 可变字重轴。
+`public-hpw/fonts/return-serif-*.woff2`（按字符分组的 WOFF2 文件）：由本机已安装的 **NotoSerifSC-VF.ttf** 子集化，覆盖 GB2312 一级字 3755 + ASCII + 中文标点 + 工程内全部用字，共 3937 字符，保留 200–900 可变字重轴。
 
 未下载 Cormorant Garamond 与 Pinyon Script（网络不可用），拉丁斜体改用系统 `Garamond`，花体改用系统 `Edwardian Script ITC`，均在 CSS 变量 `--r-latin` / `--r-script` 里留了原字体名作为首选，装了会自动启用。

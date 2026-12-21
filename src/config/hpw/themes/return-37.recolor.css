@@ -5,7 +5,6 @@
 
 /* Reference-led rebuild: 1999 reference 107 (character controls), 105 (action),
    183 (task rows). No game/background/character imagery is installed. */
-@font-face{font-family:'R Serif';src:url('/fonts/themes/return-serif.woff2') format('woff2');font-weight:400 900;font-display:swap}
 [data-theme="return"][data-return-variant="37"]{
  --font:'Campus Sans','Noto Sans SC','Microsoft YaHei',sans-serif;
  --font-display:'R Serif','Noto Serif SC',serif;

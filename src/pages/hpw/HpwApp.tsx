@@ -41,7 +41,6 @@ import TsukuyomiPublish from '../../components/hpw/TsukuyomiPublish'
 import TsukuyomiMasthead from '../../components/hpw/TsukuyomiMasthead'
 import DailyCheckIn from '../../components/hpw/DailyCheckIn'
 import UserAvatar from '../../components/hpw/UserAvatar'
-import PublicProfileView from './PublicProfileView'
 import { publicProfileId } from '../../composables/hpw/useSocial'
 import { themeId } from '../../config/hpw/themes'
 import FloatingPlayer from '../../components/hpw/music/FloatingPlayer'
@@ -51,11 +50,6 @@ import {
   togglePlayerVisible,
 } from '../../components/hpw/music/player'
 import WallView from './WallView'
-import MineView from './MineView'
-import TopicsView from './TopicsView'
-import BottlesView from './BottlesView'
-import CapsulesView from './CapsulesView'
-import SettingsView from './SettingsView'
 import PostDetailView from './PostDetailView'
 import {
   db,
@@ -117,11 +111,38 @@ import {
 } from '../../config/hpw/themes/labels'
 import { readDraft, writeDraft, clearDraft } from '../../composables/hpw/useDraft'
 import type { View, Category, BottleKind } from '../../types/hpw'
-import { useRef, useEffect, Fragment, createElement } from 'react'
+import { type ComponentType, lazy, Suspense, useRef, useEffect, Fragment, createElement } from 'react'
 import { reaction, toJS } from 'mobx'
 import { clsx } from 'clsx'
 import { useField, derived, afterPaint } from '../../store/hpw/state'
 import { observer } from 'mobx-react-lite'
+
+function lazyView<P extends object>(load: () => Promise<{ default: ComponentType<P> }>) {
+  return lazy(() => load().catch(viewLoadFailed))
+}
+
+function viewLoadFailed(error: unknown) {
+  console.error('校园墙页面加载失败', error)
+  return {
+    default: function LoadError() {
+      return (
+        <section className="empty-state" role="alert">
+          <p>页面加载失败，请检查网络后刷新。</p>
+          <button className="button primary" onClick={() => location.reload()}>
+            刷新页面
+          </button>
+        </section>
+      )
+    },
+  }
+}
+
+const PublicProfileView = lazyView(() => import('./PublicProfileView'))
+const MineView = lazyView(() => import('./MineView'))
+const TopicsView = lazyView(() => import('./TopicsView'))
+const BottlesView = lazyView(() => import('./BottlesView'))
+const CapsulesView = lazyView(() => import('./CapsulesView'))
+const SettingsView = lazyView(() => import('./SettingsView'))
 
 const HpwApp = observer(function HpwApp() {
   useEffect(() => {
@@ -1091,95 +1112,103 @@ const HpwApp = observer(function HpwApp() {
                 </button>
               ) : null}
             </header>
-            {view.value === 'wall' ? (
-              <WallView
-                ref={wallView}
-                category={category.value}
-                onCategoryChange={(value) => {
-                  category.value = value
-                }}
-                sort={sort.value}
-                onSortChange={(value) => {
-                  sort.value = value
-                }}
-                pageSize={pageSize.value}
-                onPageSizeChange={(value) => {
-                  pageSize.value = value
-                }}
-                search={search.value}
-                onOpenPost={openPost}
-                onCompose={compose}
-                onQuickPost={quickPost}
-                onClearSearch={() => {
-                  search.value = ''
-                }}
-                onToast={toast}
-                onActivity={() => {
-                  go('mine')
-                }}
-              />
-            ) : view.value === 'profile' ? (
-              <PublicProfileView userId={publicProfileId.value} onOpenPost={openPost} onToast={toast} />
-            ) : view.value === 'mine' && me.value ? (
-              <MineView
-                mineFilter={mineFilter.value}
-                onMineFilterChange={(value) => {
-                  mineFilter.value = value
-                }}
-                pageSize={pageSize.value}
-                onPageSizeChange={(value) => {
-                  pageSize.value = value
-                }}
-                sort={sort.value}
-                search={search.value}
-                onOpenPost={openPost}
-                onCompose={compose}
-                onClearSearch={() => {
-                  search.value = ''
-                }}
-                onGo={go}
-                onToast={toast}
-              />
-            ) : view.value === 'topics' ? (
-              <TopicsView
-                selectedTopicId={selectedTopicId.value}
-                onSelectedTopicIdChange={(value) => {
-                  selectedTopicId.value = value
-                }}
-                onOpenTopic={() => {
-                  go('topics')
-                }}
-                onToast={toast}
-              />
-            ) : view.value === 'bottles' ? (
-              <BottlesView
-                bottleTab={bottleTab.value}
-                onBottleTabChange={(value) => {
-                  bottleTab.value = value
-                }}
-                onOpenBottle={inspectBottle}
-                onCatchBottle={catchBottle}
-                onToast={toast}
-              />
-            ) : view.value === 'capsules' && me.value ? (
-              <CapsulesView onOpenCapsule={inspectCapsule} onNewCapsule={newCapsule} />
-            ) : view.value === 'settings' && me.value ? (
-              <SettingsView onLogout={logout} onToast={toast} />
-            ) : (
-              <section className="empty-state">
-                <UserRound size={36} />
-                <h2>登录后，开启你的校园生活</h2>
-                <p>用校园账号登录可连接真实后端；也可以只填账号进入本机演示。</p>
-                <button
-                  className="button primary"
-                  onClick={() => {
-                    openLogin()
+            <Suspense
+              fallback={
+                <p role="status">
+                  <CurveLoader /> 正在加载…
+                </p>
+              }
+            >
+              {view.value === 'wall' ? (
+                <WallView
+                  ref={wallView}
+                  category={category.value}
+                  onCategoryChange={(value) => {
+                    category.value = value
                   }}
-                >
-                  登录 / 体验
-                </button>
-              </section>
-            )}
+                  sort={sort.value}
+                  onSortChange={(value) => {
+                    sort.value = value
+                  }}
+                  pageSize={pageSize.value}
+                  onPageSizeChange={(value) => {
+                    pageSize.value = value
+                  }}
+                  search={search.value}
+                  onOpenPost={openPost}
+                  onCompose={compose}
+                  onQuickPost={quickPost}
+                  onClearSearch={() => {
+                    search.value = ''
+                  }}
+                  onToast={toast}
+                  onActivity={() => {
+                    go('mine')
+                  }}
+                />
+              ) : view.value === 'profile' ? (
+                <PublicProfileView userId={publicProfileId.value} onOpenPost={openPost} onToast={toast} />
+              ) : view.value === 'mine' && me.value ? (
+                <MineView
+                  mineFilter={mineFilter.value}
+                  onMineFilterChange={(value) => {
+                    mineFilter.value = value
+                  }}
+                  pageSize={pageSize.value}
+                  onPageSizeChange={(value) => {
+                    pageSize.value = value
+                  }}
+                  sort={sort.value}
+                  search={search.value}
+                  onOpenPost={openPost}
+                  onCompose={compose}
+                  onClearSearch={() => {
+                    search.value = ''
+                  }}
+                  onGo={go}
+                  onToast={toast}
+                />
+              ) : view.value === 'topics' ? (
+                <TopicsView
+                  selectedTopicId={selectedTopicId.value}
+                  onSelectedTopicIdChange={(value) => {
+                    selectedTopicId.value = value
+                  }}
+                  onOpenTopic={() => {
+                    go('topics')
+                  }}
+                  onToast={toast}
+                />
+              ) : view.value === 'bottles' ? (
+                <BottlesView
+                  bottleTab={bottleTab.value}
+                  onBottleTabChange={(value) => {
+                    bottleTab.value = value
+                  }}
+                  onOpenBottle={inspectBottle}
+                  onCatchBottle={catchBottle}
+                  onToast={toast}
+                />
+              ) : view.value === 'capsules' && me.value ? (
+                <CapsulesView onOpenCapsule={inspectCapsule} onNewCapsule={newCapsule} />
+              ) : view.value === 'settings' && me.value ? (
+                <SettingsView onLogout={logout} onToast={toast} />
+              ) : (
+                <section className="empty-state">
+                  <UserRound size={36} />
+                  <h2>登录后，开启你的校园生活</h2>
+                  <p>用校园账号登录可连接真实后端；也可以只填账号进入本机演示。</p>
+                  <button
+                    className="button primary"
+                    onClick={() => {
+                      openLogin()
+                    }}
+                  >
+                    登录 / 体验
+                  </button>
+                </section>
+              )}
+            </Suspense>
             {storageStatus.failed && !apiMode.value ? (
               <p role="alert" className="storage-error">
                 <AlertCircle size={16} />
