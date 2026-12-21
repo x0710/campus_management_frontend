@@ -1,0 +1,215 @@
+/* 月读 · 夜祭变体（夜祭）
+ * 只在 data-theme="orbis" 且 data-orbis-variant="matsuri" 时生效，
+ * 不修改月读空间原版，也不影响其他主题。
+ *
+ * 构成：顶部夜祭图带 + 青灯金调点缀 + 右栏立绘卡，内容区仍用白卡保证可读性。
+ */
+
+[data-theme="orbis"][data-orbis-variant="matsuri"] {
+  --ground: #e8f0fa;
+  --surface: #ffffff;
+  --raised: #f4f9fd;
+  --line: #d5e3f0;
+  --ink: #172b42;
+  --text: #2b4661;
+  --muted: #5c748c;
+  --accent: #d1944a;
+  --accent-hover: #bb7f38;
+  --accent-ink: #2a1a06;
+}
+
+/* 顶部夜祭图带：固定在顶部的装饰层，内容在它上面 */
+[data-theme="orbis"][data-orbis-variant="matsuri"] .theme-stage {
+  /* base.css 用 !important 关掉了主题舞台，这里要同等声明并靠更高特异性覆盖 */
+  display: block !important;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: clip;
+}
+
+[data-theme="orbis"][data-orbis-variant="matsuri"] .theme-stage > i {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+/* 装饰层是内容的兄弟节点：让它沉到内容后面，白卡才不会被蒙上一层图 */
+[data-theme="orbis"][data-orbis-variant="matsuri"] .app-shell {
+  position: relative;
+  isolation: isolate;
+}
+
+[data-theme="orbis"][data-orbis-variant="matsuri"] .theme-stage {
+  z-index: -1 !important;
+}
+
+/* 图带只占顶部一条，不能写 inset:0，否则会被撑满整屏 */
+[data-theme="orbis"][data-orbis-variant="matsuri"] .ts-bg {
+  inset: 0 0 auto 0;
+  background-image: url('/themes/matsuri/hero.avif');
+  background-repeat: no-repeat;
+  background-position: center top;
+  background-size: cover;
+  height: clamp(320px, 40vh, 460px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 58%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 58%, transparent 100%);
+}
+
+/* 压暗上半部，保证白色标题可读 */
+[data-theme="orbis"][data-orbis-variant="matsuri"] .ts-vignette {
+  background:
+    linear-gradient(to bottom, rgba(8, 16, 32, .62) 0%, rgba(10, 20, 38, .34) 42%, rgba(232, 240, 250, 0) 100%),
+    radial-gradient(120% 60% at 50% 0%, rgba(8, 16, 32, .32), transparent 70%);
+}
+
+/* 月读原版的月轮装饰在这个变体里不显示，避免和画面打架 */
+[data-theme="orbis"][data-orbis-variant="matsuri"] .ts-fx,
+[data-theme="orbis"][data-orbis-variant="matsuri"] .ts-figure {
+  display: none;
+}
+
+/* 标题区在图上，改成浅色字 */
+[data-theme="orbis"][data-orbis-variant="matsuri"] .page-title h1 {
+  color: #f6faff;
+  text-shadow: 0 1px 18px rgba(6, 14, 28, .55), 0 1px 2px rgba(6, 14, 28, .5);
+}
+
+[data-theme="orbis"][data-orbis-variant="matsuri"] .page-title p,
+[data-theme="orbis"][data-orbis-variant="matsuri"] .page-title .page-date,
+[data-theme="orbis"][data-orbis-variant="matsuri"] .page-title .page-date span {
+  color: rgba(240, 247, 255, .82);
+  text-shadow: 0 1px 12px rgba(6, 14, 28, .5);
+}
+
+/* 分类横条在图上，给一层浅玻璃保证可读 */
+[data-theme="orbis"][data-orbis-variant="matsuri"] .sidebar {
+  background: rgba(255, 255, 255, .78);
+  border-radius: 16px;
+  padding: 5px;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 6px 24px rgba(9, 20, 38, .16);
+}
+
+/* 右栏顶部加一张立绘卡，让角色素材参与界面而不是只当底图 */
+[data-theme="orbis"][data-orbis-variant="matsuri"] .right-rail::before {
+  content: '';
+  display: block;
+  height: 188px;
+  border-radius: 20px;
+  /* 先叠一层白色渐变再放图：底部自然融进卡片，不会有拦腰切断的硬边 */
+  background-image:
+    linear-gradient(to bottom, rgba(255, 255, 255, 0) 62%, rgba(255, 255, 255, .55) 86%, #fff 100%),
+    url('/themes/matsuri/portrait.avif');
+  background-size: cover, cover;
+  background-position: center top, center top;
+  background-repeat: no-repeat, no-repeat;
+  box-shadow: 0 10px 28px rgba(9, 20, 38, .18);
+  border: 1px solid rgba(255, 255, 255, .6);
+}
+
+/* 金色强调：选中态和主按钮更贴合夜灯 */
+[data-theme="orbis"][data-orbis-variant="matsuri"] .tabs button.active,
+[data-theme="orbis"][data-orbis-variant="matsuri"] .mobile-categories>button.active {
+  color: #8a5a1d;
+  border-color: #e2c08a;
+  background: #fdf3e3;
+}
+
+[data-theme="orbis"][data-orbis-variant="matsuri"] .bottom-nav {
+  background: rgba(255, 255, 255, .94);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+/* 小屏：图带压矮，立绘卡隐藏，避免挤占阅读空间 */
+@media (max-width: 900px) {
+  [data-theme="orbis"][data-orbis-variant="matsuri"] .ts-bg {
+    background-image: url('/themes/matsuri/hero-mobile.avif');
+    background-position: center top;
+    height: 190px;
+  }
+
+  /* 小屏图带压矮后标题落在浅色底上，改回深色字保证对比 */
+  [data-theme="orbis"][data-orbis-variant="matsuri"] .page-title h1 {
+    color: var(--ink);
+    text-shadow: none;
+  }
+
+  [data-theme="orbis"][data-orbis-variant="matsuri"] .page-title p,
+  [data-theme="orbis"][data-orbis-variant="matsuri"] .page-title .page-date,
+  [data-theme="orbis"][data-orbis-variant="matsuri"] .page-title .page-date span {
+    color: var(--muted);
+    text-shadow: none;
+  }
+
+  [data-theme="orbis"][data-orbis-variant="matsuri"] .right-rail::before {
+    height: 132px;
+  }
+}
+
+@media (max-width: 680px) {
+  [data-theme="orbis"][data-orbis-variant="matsuri"] .ts-bg {
+    height: 210px;
+  }
+
+  [data-theme="orbis"][data-orbis-variant="matsuri"] .page-title h1 {
+    font-size: 22px;
+  }
+
+  [data-theme="orbis"][data-orbis-variant="matsuri"] .right-rail::before {
+    display: none;
+  }
+}
+
+/* 变体选择器（设置页） */
+.orbis-variants {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line);
+  flex-wrap: wrap;
+}
+
+.orbis-variants > span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.orbis-variants > button {
+  padding: 7px 13px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.orbis-variants > button.active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* 月读招牌压在图上，文字要能读 */
+[data-theme="orbis"][data-orbis-variant="matsuri"] .ts-community-name,
+[data-theme="orbis"][data-orbis-variant="matsuri"] .ts-community-name strong {
+  color: #f7fbff;
+  text-shadow: 0 1px 16px rgba(6, 14, 28, .55);
+}
+
+[data-theme="orbis"][data-orbis-variant="matsuri"] .ts-community-name small,
+[data-theme="orbis"][data-orbis-variant="matsuri"] .ts-community-name span,
+[data-theme="orbis"][data-orbis-variant="matsuri"] .ts-community-greeting p,
+[data-theme="orbis"][data-orbis-variant="matsuri"] .ts-community-greeting span,
+[data-theme="orbis"][data-orbis-variant="matsuri"] .ts-community-counts span,
+[data-theme="orbis"][data-orbis-variant="matsuri"] .ts-community-counts strong,
+[data-theme="orbis"][data-orbis-variant="matsuri"] .ts-community-counts small {
+  color: rgba(242, 248, 255, .88);
+  text-shadow: 0 1px 12px rgba(6, 14, 28, .55);
+}

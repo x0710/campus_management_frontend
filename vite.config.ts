@@ -1,13 +1,15 @@
+import { APPLICATIONS } from './src/projects/applications.ts'
 import { portalHtml, projectBases } from './scripts/portal.ts'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
 import type { Plugin } from 'vite'
 import { DEFAULT_APP_BASE, adminBaseOf, normalizeAppBase } from './src/config/deployment.ts'
 
-// 双项目开发时先按基路径选择实例，再进入对应项目的 React 路由。
-function projectPortal(mode: string, peerPort: string): Plugin {
+// 联合开发时先按基路径选择实例，再进入对应项目的 React 路由。
+function projectPortal(mode: string, firstPort: number): Plugin {
   const bases = projectBases()
-  const peerBase = mode === 'party' ? bases.school : bases.party
+  const peers = APPLICATIONS.map((key, offset) => ({ key, base: bases[key], port: firstPort + offset }))
+    .filter(peer => peer.key !== mode)
   return {
     name: 'project-portal',
     configureServer(server) {
@@ -18,11 +20,12 @@ function projectPortal(mode: string, peerPort: string): Plugin {
           res.end(portalHtml(bases))
           return
         }
-        if (url.pathname === peerBase || url.pathname.startsWith(peerBase + '/')) {
+        const peer = peers.find(({ base }) => url.pathname === base || url.pathname.startsWith(base + '/'))
+        if (peer) {
           const location = new URL(server.config.server.https ? 'https://localhost' : 'http://localhost')
           location.host = req.headers.host ?? 'localhost'
-          location.port = peerPort
-          location.pathname = url.pathname
+          location.port = String(peer.port)
+          location.pathname = url.pathname === peer.base ? peer.base + '/' : url.pathname
           location.search = url.search
           res.writeHead(307, { Location: location.href })
           res.end()
@@ -67,16 +70,36 @@ export default defineConfig(({ mode }) => {
   const appBase = normalizeAppBase(env.VITE_APP_BASE || DEFAULT_APP_BASE)
   const adminBase = adminBaseOf(appBase)
   const apiBase = (env.VITE_API_BASE?.trim() || `${appBase}/api`).replace(/\/+$/, '')
-  const proxyTarget = env.VITE_PROXY_TARGET?.trim() || 'http://localhost:8000'
-  // 校园平台与党建项目基路径不同，产物分开输出，避免两者互相覆盖
-  const isCampus = env.VITE_PROJECT === 'campus'
+  const isHpw = env.VITE_PROJECT === 'hpw'
+  const proxyTarget = (isHpw ? env.VITE_API_ORIGIN : env.VITE_PROXY_TARGET)?.trim() || 'http://localhost:8000'
+  const apiProxy = {
+    target: proxyTarget,
+    changeOrigin: true,
+    // 仅校园墙的内网开发服务使用自签名证书。
+    secure: !isHpw,
+    rewrite: (path: string) => `/api${path.slice(apiBase.length)}`,
+  }
+  // 每个应用单独缓存和打包。
+  const app = APPLICATIONS.find(key => key === env.VITE_PROJECT) ?? 'party'
   return {
     base: `${appBase}/`,
-    cacheDir: `node_modules/.vite/${isCampus ? 'campus' : 'party'}`,
-    build: { outDir: isCampus ? 'dist/campus' : 'dist' },
+    publicDir: isHpw ? 'public-hpw' : 'public',
+    cacheDir: `node_modules/.vite/${app}`,
+    preview: isHpw ? { proxy: { [apiBase]: apiProxy } } : undefined,
+    build: { outDir: app === 'party' ? 'dist' : `dist/${app}` },
     plugins: [
-      process.env.CAMPUS_PEER_PORT ? projectPortal(mode, process.env.CAMPUS_PEER_PORT) : undefined,
-      react(), adminBasePlugin(adminBase, appBase),
+      process.env.CAMPUS_FIRST_PORT ? projectPortal(mode, Number(process.env.CAMPUS_FIRST_PORT)) : undefined,
+      react(),
+      isHpw ? {
+        name: 'hpw-entry',
+        transformIndexHtml: {
+          order: 'pre',
+          handler: (html: string) => html
+            .replace('/src/main.tsx', '/src/main.hpw.tsx')
+            .replace('lang="en"', 'lang="zh-CN"')
+            .replace(/<link rel="icon"[^>]*>/, '<link rel="icon" href="data:," /><meta name="theme-color" content="#edf1f6" />'),
+        },
+      } : adminBasePlugin(adminBase, appBase),
     ],
     resolve: {
       // react / react-dom 安装在 campus-ts/node_modules，antd 等安装在 frontend/node_modules，
@@ -86,15 +109,8 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173,
       proxy: {
-        ...(apiBase.startsWith('/') ? { [apiBase]: {
-          target: proxyTarget,
-          changeOrigin: true,
-          rewrite: (path: string) => `/api${path.slice(apiBase.length)}`,
-        } } : {}),
-        '/api': {
-          target: proxyTarget,
-          changeOrigin: true,
-        },
+        ...(apiBase.startsWith('/') ? { [apiBase]: apiProxy } : {}),
+        ...(!isHpw ? { '/api': { target: proxyTarget, changeOrigin: true } } : {}),
       },
     },
   }

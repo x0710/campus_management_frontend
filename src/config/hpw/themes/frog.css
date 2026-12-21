@@ -1,0 +1,554 @@
+/* 奶娃广场 · 第五主题
+ * 主题就是奶娃：背景里站着一只巨大的奶娃，页面上到处是不同的奶娃。
+ *
+ * 素材规则（重要）：所有角色都来自用户 PDF / 奶龙 图，必须是**完整全身**的姿态。
+ * 不要拿头部或半身裁切当图标——奶娃没有脖子，裁一半就是一块黄色肉团。
+ * 姿态清单（public-hpw/themes/frog/*.avif，由 .impeccable/_frogppt/build-poses.py 生成）：
+ *   stand 站立 · wave 招手 · wave2 举手 · dance 抬腿蹦 · laugh 捧腹 · laugh2 挠头笑
+ *   sit-read 盘腿看书 · santa-laugh 圣诞帽大笑 · santa-lie 圣诞帽躺平
+ *   angel 天使 · splash 颜料 · statue 石像 · office 办公室
+ *   stand-glance 侧身瞥视（用户给的奶龙图，抠底 + 去水印，做背景用）
+ */
+
+[data-theme="frog"] {
+  --font: 'Campus Sans', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+  --ground: #fff6e2;
+  --surface: #fffdf7;
+  --raised: #fff3d2;
+  --active: #ffe9b0;
+  --ink: #43371f;
+  --text: #56482a;
+  --muted: #8d7c55;
+  --line: #f0e1bd;
+  --card-line: #f2e3c0;
+  --card-hover: #f6d98a;
+  --control: #e3cf9f;
+  --field-bg: #fffdf6;
+  --field-line: #ecd9ae;
+  --field-hover: #f0c766;
+  --accent: #f7c948;
+  --accent-hover: #eeb52f;
+  --accent-ink: #4a3608;
+  --gold: #e0a72c;
+  --nav-rule: #f7c948;
+  --blue: #6aa64f;
+  --focus: #f0b429;
+  --success: #5c9a48;
+  --danger: #c25a3f;
+  --error-bg: #fdeee4;
+  --error-ink: #b04a2f;
+  --header-bg: #fff8e6;
+  --radius: 22px;
+  --radius-sm: 12px;
+  --shadow-pop: 0 14px 34px rgba(120, 92, 34, .16);
+  font-family: var(--font);
+  color: var(--text);
+  background: var(--ground);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- 背景：奶黄的雾 + 一只巨大的奶娃站在右边瞥过来 ---------- */
+[data-theme="frog"] body {
+  background-color: var(--ground);
+  background-image:
+    linear-gradient(180deg, rgba(255, 248, 230, .34) 0%, rgba(255, 246, 226, .48) 42%, rgba(255, 240, 205, .62) 100%),
+    radial-gradient(760px 600px at 0% 92%, rgba(255, 248, 230, .58), transparent 72%),
+    radial-gradient(760px 600px at 100% 92%, rgba(255, 248, 230, .58), transparent 72%),
+    radial-gradient(900px 520px at 50% 8%, rgba(255, 255, 255, .55), transparent 70%),
+    url('/themes/frog/bg-left.avif'),
+    url('/themes/frog/bg-right.avif');
+  background-size: auto, auto, auto, auto, auto 56vh, auto 52vh;
+  background-position: center top, center top, center top, center top, left -40px bottom -14px, right -70px bottom -14px;
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat;
+  background-attachment: fixed, fixed, fixed, fixed, fixed, fixed;
+  color: var(--text);
+}
+
+/* ---------- 页头 ---------- */
+[data-theme="frog"] .site-header {
+  background: rgba(255, 248, 230, .95);
+  border-bottom: 1px solid rgba(240, 225, 189, .9);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 30px rgba(120, 92, 34, .08);
+}
+
+[data-theme="frog"] .brand > svg { color: var(--accent-ink); }
+[data-theme="frog"] .brand > span { color: var(--ink); font-weight: 700; }
+
+/* 品牌字后面招手的那只（全身） */
+[data-theme="frog"] .brand::after {
+  content: '';
+  width: 44px;
+  height: 56px;
+  margin-left: 8px;
+  background-image: url('/themes/frog/wave.avif');
+  background-repeat: no-repeat;
+  background-position: center bottom;
+  background-size: contain;
+  transform: translateY(4px);
+}
+
+[data-theme="frog"] .desktop-nav button { color: var(--muted); }
+[data-theme="frog"] .desktop-nav button.active { color: var(--ink); font-weight: 700; }
+
+[data-theme="frog"] .desktop-nav button.active::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  width: 16px;
+  height: 4px;
+  margin-left: -8px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+[data-theme="frog"] .header-search {
+  background: #fff;
+  border: 1px solid var(--card-line);
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 #fff, 0 2px 10px rgba(120, 92, 34, .06);
+}
+
+/* ---------- 版式：图标竖栏 + 顶部件横条 + 双栏帖子 ---------- */
+[data-theme="frog"] .page-grid {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  gap: 16px 20px;
+  max-width: 1320px;
+  padding: 16px 26px 150px;
+}
+
+/* 左侧图标栏 */
+[data-theme="frog"] .sidebar {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  position: sticky;
+  top: 86px;
+  align-self: start;
+  background: rgba(255, 253, 247, .92);
+  border: 1px solid var(--card-line);
+  border-radius: 26px;
+  padding: 12px 8px;
+  box-shadow: 0 10px 26px rgba(120, 92, 34, .10);
+}
+
+/* 栏顶那只：完整站着，不要头部裁切 */
+[data-theme="frog"] .sidebar::before {
+  content: '';
+  width: 46px;
+  height: 62px;
+  margin-bottom: 2px;
+  background-image: url('/themes/frog/stand.avif');
+  background-repeat: no-repeat;
+  background-position: center bottom;
+  background-size: contain;
+}
+
+[data-theme="frog"] .sidebar-heading { display: none; }
+[data-theme="frog"] .sidebar-footer { display: none; }
+[data-theme="frog"] .side-divider { width: 70%; height: 1px; background: var(--card-line); margin: 6px 0; }
+
+[data-theme="frog"] .sidebar > nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+[data-theme="frog"] .side-link {
+  width: 100%;
+  min-height: 0;
+  padding: 9px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  border: 1px solid transparent;
+  background: transparent;
+}
+
+/* 只留图标 */
+[data-theme="frog"] .side-link > span { display: none; }
+[data-theme="frog"] .side-link .side-arrow { display: none; }
+[data-theme="frog"] .side-link > svg { width: 20px; height: 20px; }
+
+[data-theme="frog"] .side-link:hover { background: rgba(255, 243, 210, .9); }
+
+[data-theme="frog"] .side-link.active {
+  background: #fff3d2;
+  border-color: var(--card-line);
+  color: var(--ink);
+  box-shadow: 0 4px 12px rgba(120, 92, 34, .08);
+}
+
+/* 右侧部件：变成顶部横条 */
+[data-theme="frog"] .right-rail {
+  grid-column: 2;
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  align-items: start;
+  gap: 14px;
+  padding: 0;
+  overflow: visible;
+}
+
+[data-theme="frog"] .right-rail > * { min-width: 0; }
+
+@media (max-width: 1180px) {
+  [data-theme="frog"] .right-rail { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+}
+
+[data-theme="frog"] .right-rail .panel,
+[data-theme="frog"] .checkin-panel,
+[data-theme="frog"] .daily-topic,
+[data-theme="frog"] .activity-panel {
+  background: rgba(255, 253, 247, .88);
+  border: 1px solid rgba(242, 227, 192, .85);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgba(120, 92, 34, .07);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+[data-theme="frog"] .right-rail .panel { padding: 14px 16px; }
+
+/* 顶部件横条里不显示那句话 */
+[data-theme="frog"] .right-rail .rail-footer { display: none; }
+
+[data-theme="frog"] .main-content {
+  grid-column: 2;
+  grid-row: 2;
+  min-width: 0;
+}
+
+/* ---------- 标题：旁边站一只蹦跶的 ---------- */
+[data-theme="frog"] .page-title { border: 0; padding: 0; margin-bottom: 16px; }
+[data-theme="frog"] .page-title h1 { color: var(--ink); font-weight: 760; }
+
+[data-theme="frog"] .page-title h1::after {
+  content: '';
+  display: inline-block;
+  width: 40px;
+  height: 48px;
+  margin-left: 10px;
+  vertical-align: middle;
+  background-image: url('/themes/frog/dance.avif');
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-position: center bottom;
+  transform: translateY(2px);
+}
+
+/* ---------- 卡片 ---------- */
+[data-theme="frog"] .panel,
+[data-theme="frog"] .post-card,
+[data-theme="frog"] .composer {
+  background: rgba(255, 253, 247, .88);
+  border: 1px solid rgba(242, 227, 192, .85);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgba(120, 92, 34, .07);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+/* 帖子：双栏（基础样式是 flex，这里必须先改成 block） */
+[data-theme="frog"] .post-feed {
+  display: block;
+  columns: 2;
+  column-gap: 18px;
+}
+
+[data-theme="frog"] .post-feed > * {
+  break-inside: avoid;
+  margin-bottom: 18px;
+}
+
+/* 空状态 / 加载中 / 页尾这类整块内容要横跨两栏，别被挤成一列 */
+[data-theme="frog"] .post-feed > .empty-state,
+[data-theme="frog"] .post-feed > .quiet-empty,
+[data-theme="frog"] .post-feed > .load-more,
+[data-theme="frog"] .post-feed > .feed-end {
+  column-span: all;
+}
+
+[data-theme="frog"] .post-card {
+  transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+}
+
+[data-theme="frog"] .post-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--card-hover);
+  box-shadow: 0 16px 34px rgba(120, 92, 34, .14);
+}
+
+[data-theme="frog"] .composer {
+  background: linear-gradient(180deg, #fffdf6, #fff7e2);
+}
+
+[data-theme="frog"] .composer {
+  position: relative;
+  overflow: visible;
+}
+
+[data-theme="frog"] .composer-trigger {
+  background: #fff;
+  border: 1px solid var(--card-line);
+  border-radius: 999px;
+  color: var(--muted);
+  padding-left: 18px;
+  position: relative;
+}
+
+/* 坐在发布框上沿看书的那只（全身，屁股贴着卡片边） */
+[data-theme="frog"] .composer::after {
+  content: '';
+  position: absolute;
+  right: 236px;
+  top: -50px;
+  width: 54px;
+  height: 62px;
+  background-image: url('/themes/frog/sit-read.avif');
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-position: center bottom;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 6px rgba(120, 92, 34, .16));
+}
+
+@media (max-width: 980px) {
+  [data-theme="frog"] .composer::after { display: none; }
+}
+
+/* ---------- 标签 / 选项卡 / 按钮 ---------- */
+[data-theme="frog"] .category-label {
+  background: #fff2c9;
+  color: #7a5f14;
+  border: 0;
+  border-radius: 999px;
+  padding: 4px 11px;
+}
+
+[data-theme="frog"] .tabs button.active { color: var(--ink); font-weight: 700; }
+[data-theme="frog"] .tabs button.active::after { content: '呱'; font-size: 11px; color: var(--accent-hover); margin-left: 3px; }
+
+[data-theme="frog"] .button.primary {
+  background: linear-gradient(180deg, #ffd75e, #f5bf3c);
+  color: var(--accent-ink);
+  border: 1px solid #e8b02c;
+  border-radius: 999px;
+  box-shadow: 0 6px 14px rgba(232, 176, 44, .35), inset 0 1px 0 rgba(255, 255, 255, .7);
+  font-weight: 700;
+}
+
+[data-theme="frog"] .button.primary:hover { background: linear-gradient(180deg, #ffdf7c, #f7c74f); }
+[data-theme="frog"] .button.primary:active { transform: translateY(1px); box-shadow: 0 3px 8px rgba(232, 176, 44, .3); }
+
+[data-theme="frog"] .button.secondary {
+  border-radius: 999px;
+  border: 1px solid var(--card-line);
+  background: #fff;
+  color: var(--text);
+}
+
+[data-theme="frog"] .reaction,
+[data-theme="frog"] .comment-action { border-radius: 999px; }
+
+[data-theme="frog"] .reaction.selected {
+  background: #fff3c4;
+  border-color: var(--accent);
+  color: #7a5f14;
+}
+
+/* ---------- 空状态：图标换成奶娃本人 ---------- */
+[data-theme="frog"] .empty-state > svg { display: none; }
+
+[data-theme="frog"] .empty-state::before {
+  content: '';
+  display: block;
+  width: 104px;
+  height: 124px;
+  margin: 0 auto 14px;
+  background-image: url('/themes/frog/laugh.avif');
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-position: center bottom;
+}
+
+/* 帖子到底了：一只张开翅膀的守着页尾 */
+[data-theme="frog"] .feed-end { padding-top: 22px; }
+
+[data-theme="frog"] .feed-end::before {
+  content: '';
+  display: inline-block;
+  width: 92px;
+  height: 100px;
+  margin-right: 12px;
+  vertical-align: middle;
+  background-image: url('/themes/frog/angel.avif');
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-position: center bottom;
+  filter: drop-shadow(0 2px 6px rgba(120, 92, 34, .18));
+}
+
+/* ---------- 底部：三只奶娃站在页脚上（全身，不裁半身） ---------- */
+.frog-cast { display: none; }
+
+[data-theme="frog"] .frog-cast {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  z-index: 6;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0 14px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  overflow: clip;
+}
+
+[data-theme="frog"] .frog-cast > i {
+  display: block;
+  background-repeat: no-repeat;
+  background-position: center bottom;
+  background-size: contain;
+  filter: drop-shadow(0 -3px 9px rgba(120, 92, 34, .18));
+}
+
+[data-theme="frog"] .frog-cast .fc-a {
+  width: 96px;
+  height: 116px;
+  background-image: url('/themes/frog/laugh2.avif');
+}
+
+[data-theme="frog"] .frog-cast .fc-b {
+  width: 208px;
+  height: 108px;
+  background-image: url('/themes/frog/santa-lie.avif');
+  animation: frog-bob 4.6s ease-in-out infinite;
+}
+
+[data-theme="frog"] .frog-cast .fc-c {
+  width: 104px;
+  height: 108px;
+  background-image: url('/themes/frog/wave2.avif');
+}
+
+/* 漂流瓶页是一整块可点的画布，站岗的奶娃先撤 */
+[data-theme="frog"] .app-shell[data-view="bottles"] .frog-cast { display: none; }
+
+/* 空状态页内容少，站岗的奶娃会压到文案，这种情况先撤 */
+[data-theme="frog"] .app-shell:has(.post-feed > .empty-state) .frog-cast { display: none; }
+
+@keyframes frog-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+
+/* 背景层不用 theme-stage：那一整张奶娃就画在 body 背景上，固定不动 */
+[data-theme="frog"] .app-shell { position: relative; isolation: isolate; }
+
+/* ---------- 底栏 / 弹窗 ---------- */
+[data-theme="frog"] .empty-state h2::after { content: ' 呱'; color: var(--accent-hover); }
+
+[data-theme="frog"] .bottom-nav {
+  background: rgba(255, 248, 230, .95);
+  border-top: 1px solid rgba(240, 225, 189, .9);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+[data-theme="frog"] .bottom-nav button.active { color: var(--ink); }
+
+[data-theme="frog"] .modal {
+  border: 1px solid var(--card-line);
+  border-radius: 26px;
+  box-shadow: 0 30px 70px rgba(80, 60, 20, .22);
+}
+
+[data-theme="frog"] .modal-header { background: #fff8e6; }
+
+/* ---------- 中屏 ---------- */
+@media (max-width: 1180px) {
+  [data-theme="frog"] .page-grid { grid-template-columns: 76px minmax(0, 1fr); padding-bottom: 140px; }
+  [data-theme="frog"] .post-feed { columns: 1; }
+  [data-theme="frog"] .frog-cast .fc-a { width: 88px; height: 104px; }
+  [data-theme="frog"] .frog-cast .fc-b { width: 186px; height: 96px; }
+  [data-theme="frog"] .frog-cast .fc-c { width: 96px; height: 100px; }
+}
+
+/* ---------- 窄屏：竖栏收起，部件条横滑，单栏 ---------- */
+@media (max-width: 980px) {
+  /* 手机：背景奶娃缩到 72vh，贴右下角 */
+  [data-theme="frog"] body { background-size: auto, auto, auto, auto, auto 34vh, auto 30vh; background-position: center top, center top, center top, center top, left -70px bottom 46px, right -100px bottom 46px; }
+
+  [data-theme="frog"] .page-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    padding: 14px 16px 132px;
+  }
+
+  [data-theme="frog"] .sidebar { display: none; }
+  [data-theme="frog"] .right-rail { grid-column: 1; grid-row: 1; }
+  [data-theme="frog"] .main-content { grid-column: 1; grid-row: 2; }
+  [data-theme="frog"] .post-feed { columns: 1; }
+
+  /* 中屏只留躺平那只，靠到右下角，别把卡片挡住 */
+  [data-theme="frog"] .frog-cast { padding: 0 10px; justify-content: flex-end; }
+  [data-theme="frog"] .frog-cast .fc-a { display: none; }
+  [data-theme="frog"] .frog-cast .fc-b { width: 150px; height: 78px; }
+  [data-theme="frog"] .frog-cast .fc-c { display: none; }
+}
+
+@media (max-width: 680px) {
+  [data-theme="frog"] .brand::after { width: 30px; height: 38px; }
+  [data-theme="frog"] .page-title h1 { font-size: 23px; }
+  [data-theme="frog"] .page-title h1::after { width: 32px; height: 38px; margin-left: 7px; }
+  [data-theme="frog"] .empty-state::before { width: 84px; height: 100px; }
+}
+
+/* 窄屏部件条改成可横滑的卡片轮播（隐藏滚动条） */
+@media (max-width: 980px) {
+  [data-theme="frog"] .right-rail {
+    display: flex;
+    flex-direction: row;
+    overflow-x: auto;
+    gap: 12px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  [data-theme="frog"] .right-rail::-webkit-scrollbar { display: none; }
+  [data-theme="frog"] .right-rail > * { flex: 0 0 78vw; scroll-snap-align: start; }
+}
+
+/* 手机底部有导航栏，站岗的奶娃往上让一格 */
+/* 手机上不摆站岗的（会压住卡片），改让一只坐在发布框右下角 */
+@media (max-width: 760px) {
+  [data-theme="frog"] .frog-cast { display: none; }
+  [data-theme="frog"] .composer-bottom .composer-more { display: none; }
+  [data-theme="frog"] .composer::after {
+    display: block;
+    top: auto;
+    bottom: 1px;
+    right: 16px;
+    width: 52px;
+    height: 58px;
+    background-image: url('/themes/frog/wave2.avif');
+  }
+}
+
+/* 顶部轮播里已经有签到，帖子页那个移动版签到就不要重复了 */
+[data-theme="frog"] .wall-mobile-checkin { display: none; }

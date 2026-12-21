@@ -1,0 +1,69 @@
+
+.fp-scatter {
+  position: fixed;
+  z-index: 65;
+  /* 用 max-content 定宽：否则 left 靠右时浏览器会按「到右边缘的剩余宽度」折行 */
+  width: max-content;
+  max-width: 64vw;
+  text-align: center;
+  line-height: 1.35;
+  font-weight: 700;
+  color: #fffeef;
+  /* 金色落影：3px / 3px，跟着字号缩放一点 */
+  text-shadow:
+    3px 3px 0 #d8a523,
+    0 1px 2px rgba(28, 20, 6, .55),
+    0 0 14px rgba(28, 20, 6, .45);
+  pointer-events: none;
+  white-space: pre-wrap;
+  word-break: break-word;
+  transition: opacity var(--fade) ease;
+  will-change: opacity;
+}
+
+.fp-scatter.is-exit { opacity: 0; }
+
+.sc-orig { display: inline-block; }
+
+/* 译文：字号约为原文 0.58，整体淡入上浮，不再逐字散落 */
+.sc-trans {
+  display: block;
+  margin-top: .2em;
+  font-size: .58em;
+  font-weight: 600;
+  letter-spacing: .04em;
+  opacity: 0;
+  animation: sc-trans-in .42s ease forwards;
+}
+
+@keyframes sc-trans-in {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: none; }
+}
+
+.sc-char {
+  display: inline-block;
+  animation: sc-pop .44s cubic-bezier(.22, .9, .28, 1.1) both;
+  will-change: transform, opacity;
+}
+
+.sc-char-in { display: inline-block; will-change: transform; }
+
+@keyframes sc-pop {
+  0% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(.55);
+  }
+  62% { opacity: 1; }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* 关闭动效时字幕必须直接可见：译文靠动画落到 opacity 1，
+     一旦动画被禁就会永远透明（系统开了「减少动态效果」时尤其明显） */
+  .sc-char { animation: none; }
+  .sc-trans { animation: none; opacity: 1; transform: none; }
+}

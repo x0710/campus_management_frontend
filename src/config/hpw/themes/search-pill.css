@@ -1,0 +1,70 @@
+/* 搜索框统一：每个主题都只有一个圆角框
+ *
+ * 之前的问题是「双层框」：
+ *   1) 外层 .header-search 有自己的边框/底色；
+ *   2) 里面的 <input> 聚焦时又被 :focus-visible 画了一圈 outline，
+ *      看起来就像框里又套了一个搜索框。
+ * 这里统一成：外层一个胶囊负责底色/边框/聚焦光晕，里面的 input 完全裸奔。
+ *
+ * 这个文件必须最后引入（main.ts 末尾），靠后者覆盖各主题自己的圆角与聚焦样式。
+ */
+
+/* 外层：一个胶囊到底 */
+[data-theme] .header-search {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  height: 40px !important;
+  padding: 0 8px 0 14px !important;
+  border-radius: 999px !important;
+  overflow: hidden;
+  transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
+}
+
+/* 内层输入框：不要背景、不要边框、不要圆角、不要自己的 outline */
+[data-theme] .header-search input,
+[data-theme] .header-search input:focus,
+[data-theme] .header-search input:focus-visible {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  width: auto !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  font-size: 13px !important;
+  line-height: 1.4;
+}
+[data-theme] .header-search input::placeholder { opacity: .85; }
+
+/* 聚焦时只让外层胶囊发光，不再出现第二个框 */
+[data-theme] .header-search:focus-within,
+[data-theme] .header-search.search-open:focus-within {
+  outline: none !important;
+  /* 只加一层很淡的光晕，不要再来一圈硬边 */
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #7aa8b6) 16%, transparent) !important;
+  border-color: color-mix(in srgb, var(--accent, #7aa8b6) 55%, transparent) !important;
+}
+
+/* 快捷键小标签：跟着文字色走，深色主题下不会变成一块白 */
+[data-theme] .header-search kbd {
+  flex: none;
+  border-radius: 6px !important;
+  padding: 0 6px !important;
+  line-height: 18px;
+  background: color-mix(in srgb, currentColor 12%, transparent) !important;
+  border: 1px solid color-mix(in srgb, currentColor 26%, transparent) !important;
+  color: inherit !important;
+  font: 11px/18px Arial, sans-serif;
+}
+
+/* 搜索图标固定宽度，别被压缩 */
+[data-theme] .header-search > svg { flex: none; }
+
+/* 不支持 color-mix 的浏览器：退化成细边框高亮 */
+@supports not (color: color-mix(in srgb, #000 50%, #fff)) {
+  [data-theme] .header-search:focus-within { box-shadow: 0 0 0 2px var(--accent, #7aa8b6) !important; }
+}

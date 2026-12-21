@@ -1,0 +1,128 @@
+@import './return-37.recolor.css';
+
+/* 本文件只放 37 变体的手工补充规则（图带、立绘、文案对比度）。
+   配色映射在 return-37.recolor.css，由 scripts/build-return-37-recolor.py 生成，不要手改那个文件。 */
+
+/* ---------- 37 变体专用：图带与立绘 ---------- */
+
+[data-theme="return"][data-return-variant="37"] .app-shell {
+  position: relative;
+  isolation: isolate;
+}
+
+[data-theme="return"][data-return-variant="37"] .theme-stage {
+  display: block !important;
+  position: fixed;
+  inset: 0;
+  z-index: -1 !important;
+  pointer-events: none;
+  overflow: clip;
+}
+
+[data-theme="return"][data-return-variant="37"] .theme-stage > i {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+[data-theme="return"][data-return-variant="37"] .ts-bg {
+  inset: 0 0 auto 0;
+  height: clamp(320px, 44vh, 480px);
+  background-image: url('/themes/return-37/hero.avif');
+  background-repeat: no-repeat;
+  background-position: center 42%;
+  background-size: cover;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 55%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 55%, transparent 100%);
+}
+
+[data-theme="return"][data-return-variant="37"] .ts-vignette {
+  background:
+    /* 左侧压暗给标题让位，人物留在右半边 */
+    linear-gradient(to right, rgba(6, 14, 24, .88) 0%, rgba(6, 14, 24, .55) 32%, rgba(6, 14, 24, .12) 62%, rgba(6, 14, 24, 0) 80%),
+    linear-gradient(to bottom, rgba(6, 14, 24, .55) 0%, rgba(8, 18, 30, .22) 45%, rgba(10, 20, 32, 0) 100%);
+}
+
+[data-theme="return"][data-return-variant="37"] .ts-fx,
+[data-theme="return"][data-return-variant="37"] .ts-figure {
+  display: none;
+}
+
+/* 侧栏本来就有深色底，但在图带上可能透，补一层同色玻璃 */
+[data-theme="return"][data-return-variant="37"] .sidebar {
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+/* 右栏立绘卡 */
+[data-theme="return"][data-return-variant="37"] .right-rail::before {
+  content: '';
+  display: block;
+  height: 188px;
+  background-image:
+    linear-gradient(to bottom, rgba(10, 20, 32, 0) 62%, rgba(10, 20, 32, .55) 86%, #0a1420 100%),
+    url('/themes/return-37/portrait.avif?v=2');
+  background-size: cover, cover;
+  background-position: center top, center top;
+  background-repeat: no-repeat, no-repeat;
+  border: 1px solid rgba(140, 200, 230, .22);
+  box-shadow: 0 10px 26px rgba(4, 10, 18, .45);
+}
+
+@media (max-width: 900px) {
+  [data-theme="return"][data-return-variant="37"] .ts-bg {
+    height: 190px;
+    background-image: url('/themes/return-37/hero-mobile.avif');
+    background-position: center 34%;
+  }
+
+  [data-theme="return"][data-return-variant="37"] .right-rail::before {
+    height: 132px;
+  }
+}
+
+@media (max-width: 680px) {
+  [data-theme="return"][data-return-variant="37"] .ts-bg {
+    height: 170px;
+  }
+
+  [data-theme="return"][data-return-variant="37"] .right-rail::before {
+    display: none;
+  }
+}
+
+/* 图带取人物面部区域，稍微提亮 */
+[data-theme="return"][data-return-variant="37"] .ts-bg {
+  background-position: 72% 24%;
+  filter: brightness(1.06) saturate(1.02);
+}
+
+/* 原版侧栏的暖金色发布卡是插画素材，整体偏金，给个冷色偏移贴合 37 */
+[data-theme="return"][data-return-variant="37"] .r99-publish-art {
+  filter: hue-rotate(150deg) saturate(.85) brightness(1.05);
+}
+
+/* 发布卡上的拉丁字与票券本来是暖金色，这里直接换成冰白/青 */
+[data-theme="return"][data-return-variant="37"] .r99-publish-latin {
+  color: #bfe6f2;
+  text-shadow: 0 1px 2px #08131d;
+  filter: none;
+}
+
+[data-theme="return"][data-return-variant="37"] .r99-publish-ticket,
+[data-theme="return"][data-return-variant="37"] .r99-publish-ticket em {
+  color: #16333d;
+  filter: none;
+}
+
+/* 标题后面那个半透明斜体大字压在图带上很脏，隐掉 */
+[data-theme="return"][data-return-variant="37"] .page-title:before {
+  display: none;
+}
+
+/* 标题右侧的日期压在图上，原色偏暗，改浅 */
+[data-theme="return"][data-return-variant="37"] .page-title .page-date,
+[data-theme="return"][data-return-variant="37"] .page-title .page-date span {
+  color: rgba(226, 241, 250, .85);
+  text-shadow: 0 1px 12px rgba(6, 14, 24, .6);
+}

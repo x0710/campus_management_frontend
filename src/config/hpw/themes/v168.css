@@ -1,0 +1,431 @@
+/* 月读 · 168
+ * 月读的衍生样式：顶部图带用 Pixiv 148119999（紫发猫耳），整页背景用 144375320（IROHA 横版）。
+ * 代表色取自画面：紫罗兰、和服青绿、耳饰杏金、月白。
+ * 只在 data-theme="orbis" + data-orbis-variant="k168" 生效。
+ */
+
+[data-theme="orbis"][data-orbis-variant="k168"] {
+  --ground: #efeaf6;
+  --surface: #ffffff;
+  --raised: #f7f3fb;
+  --active: #ece4f7;
+  --line: #ddd3ec;
+  --card-line: #e2d9f0;
+  --ink: #241d33;
+  --text: #3a3050;
+  --muted: #6f6685;
+  --blue: #6b5b9a;
+  --accent: #2f8d7c;
+  --accent-hover: #267567;
+  --accent-ink: #ffffff;
+  --focus: #6b5b9a;
+  --danger: #b6405a;
+  --field-bg: rgba(255, 255, 255, .9);
+  --field-line: #e2d9f0;
+  --field-hover: #6b5b9a;
+}
+
+[data-theme="orbis"][data-orbis-variant="k168"] body { background: #efeaf6; color: #3a3050; }
+[data-theme="orbis"][data-orbis-variant="k168"] ::selection { background: #cdbfe8; color: #241d33; }
+
+/* 舞台：整页背景（横版 banner 放大后压淡）+ 顶部图带 */
+[data-theme="orbis"][data-orbis-variant="k168"] .theme-stage {
+  display: block !important;
+  position: fixed;
+  inset: 0;
+  z-index: -1 !important;
+  pointer-events: none;
+  overflow: clip;
+  background-image:
+    linear-gradient(to bottom, rgba(239, 234, 246, .18) 0%, rgba(239, 234, 246, .55) 40%, #efeaf6 78%),
+    url('/themes/168/bg.avif');
+  background-size: cover, cover;
+  background-position: center top, center top;
+  background-repeat: no-repeat, no-repeat;
+}
+
+[data-theme="orbis"][data-orbis-variant="k168"] .app-shell { position: relative; isolation: isolate; }
+[data-theme="orbis"][data-orbis-variant="k168"] .theme-stage > i { position: absolute; inset: 0; display: block; }
+
+[data-theme="orbis"][data-orbis-variant="k168"] .ts-bg {
+  inset: 0 0 auto 0;
+  background-image: url('/themes/168/hero.avif');
+  background-repeat: no-repeat;
+  background-position: center 18%;
+  background-size: cover;
+  height: clamp(320px, 40vh, 460px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 52%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 52%, transparent 100%);
+}
+
+/* 图带是白底插画，压一层淡紫让它和底色接上，同时保标题可读 */
+/* 顶部一条磨砂带：招牌压在浅色插画上也能读，脸只露出下半部 */
+[data-theme="orbis"][data-orbis-variant="k168"] .ts-vignette {
+  background:
+    linear-gradient(to bottom, rgba(248, 245, 252, .95) 0%, rgba(248, 245, 252, .82) 26%, rgba(248, 245, 252, .34) 52%, rgba(248, 245, 252, 0) 70%),
+    linear-gradient(to right, rgba(107, 91, 154, .12) 0%, rgba(107, 91, 154, .04) 45%, transparent 70%);
+}
+
+/* 招牌压在画面上：深紫字 + 白色描边，左半边已经洗白 */
+[data-theme="orbis"][data-orbis-variant="k168"] :is(.ts-community-name, .ts-community-name strong) {
+  color: #2a2040;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .95), 0 8px 22px rgba(255, 255, 255, .7);
+}
+[data-theme="orbis"][data-orbis-variant="k168"] :is(.ts-community-name small, .ts-community-name span, .ts-community-greeting p, .ts-community-greeting span, .ts-community-counts span, .ts-community-counts strong, .ts-community-counts small) {
+  color: #4a3f63;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .9);
+}
+
+[data-theme="orbis"][data-orbis-variant="k168"] .post-feed {
+  background: rgba(255, 255, 255, .62);
+  border-radius: 18px;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+[data-theme="orbis"][data-orbis-variant="k168"] :is(.ts-fx, .ts-figure) { display: none; }
+
+/* 顶部栏 */
+[data-theme="orbis"][data-orbis-variant="k168"] .site-header {
+  background: rgba(255, 255, 255, .82);
+  border-bottom: 1px solid #e2d9f0;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+[data-theme="orbis"][data-orbis-variant="k168"] .brand,
+[data-theme="orbis"][data-orbis-variant="k168"] .brand > span { color: #241d33; }
+[data-theme="orbis"][data-orbis-variant="k168"] .brand > svg { color: #6b5b9a; }
+[data-theme="orbis"][data-orbis-variant="k168"] .brand small { color: #7d7295; }
+[data-theme="orbis"][data-orbis-variant="k168"] .desktop-nav button { color: #6f6685; }
+[data-theme="orbis"][data-orbis-variant="k168"] .desktop-nav button.active { color: #241d33; }
+[data-theme="orbis"][data-orbis-variant="k168"] .desktop-nav button.active:after { background: #2f8d7c; }
+/* 搜索框重绘：整条一个胶囊，图标在左，里面不再套一层输入框 */
+[data-theme="orbis"][data-orbis-variant="k168"] .header-search {
+  background: #f7f3fb;
+  border: 1px solid #e2d9f0;
+  border-radius: 999px;
+  padding: 0 10px 0 14px;
+  gap: 8px;
+  height: 40px;
+  color: #6f6685;
+  transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
+}
+[data-theme="orbis"][data-orbis-variant="k168"] .header-search > svg { color: #8b83a0; flex: none; }
+[data-theme="orbis"][data-orbis-variant="k168"] :is(.header-search input, .header-search input:focus) {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: #3a3050;
+  font-size: 12px;
+}
+[data-theme="orbis"][data-orbis-variant="k168"] .header-search input::placeholder { color: #8b83a0; }
+[data-theme="orbis"][data-orbis-variant="k168"] .header-search kbd {
+  border: 1px solid #e2d9f0;
+  background: #fff;
+  color: #8b83a0;
+  border-radius: 6px;
+  padding: 0 5px;
+}
+/* 聚焦时只让胶囊本身发光，输入框不要再画一圈 outline */
+[data-theme="orbis"][data-orbis-variant="k168"] .header-search input:focus-visible { outline: none; }
+
+[data-theme="orbis"][data-orbis-variant="k168"] .header-search:focus-within {
+  background: #fff;
+  border-color: #6b5b9a;
+  box-shadow: 0 0 0 3px rgba(107, 91, 154, .15);
+}
+[data-theme="orbis"][data-orbis-variant="k168"] :is(.login-button, .account-button) {
+  background: #6b5b9a;
+  border: 1px solid #6b5b9a;
+  border-radius: 999px;
+  color: #fff;
+}
+[data-theme="orbis"][data-orbis-variant="k168"] .account-button > svg { color: rgba(255, 255, 255, .8); }
+[data-theme="orbis"][data-orbis-variant="k168"] .account-button .avatar { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .45); background: #efe8fa; color: #6b5b9a; }
+[data-theme="orbis"][data-orbis-variant="k168"] :is(.login-button:hover, .account-button:hover) { background: #5b4c86; }
+[data-theme="orbis"][data-orbis-variant="k168"] .user-menu { background: #fff; border-color: #ddd3ec; border-radius: 16px; }
+[data-theme="orbis"][data-orbis-variant="k168"] .user-menu button { color: #3a3050; }
+[data-theme="orbis"][data-orbis-variant="k168"] .user-menu button:hover { background: #f5f0fa; }
+
+/* 页头标题压在浅紫画面上：用深紫 + 白描边 */
+[data-theme="orbis"][data-orbis-variant="k168"] .page-title h1 {
+  color: #2a2040;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .85), 0 6px 20px rgba(255, 255, 255, .6);
+}
+[data-theme="orbis"][data-orbis-variant="k168"] .page-title p,
+[data-theme="orbis"][data-orbis-variant="k168"] .page-title .page-date,
+[data-theme="orbis"][data-orbis-variant="k168"] .page-title .page-date span { color: #4a3f63; text-shadow: 0 1px 0 rgba(255, 255, 255, .8); }
+
+/* 左栏与发布框 */
+[data-theme="orbis"][data-orbis-variant="k168"] .sidebar {
+  background: rgba(255, 255, 255, .8);
+  border: 1px solid #e2d9f0;
+  border-radius: 16px;
+  padding: 6px;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+[data-theme="orbis"][data-orbis-variant="k168"] .sidebar button { color: #4a3f63; }
+[data-theme="orbis"][data-orbis-variant="k168"] .sidebar button.active { background: #ece4f7; color: #2a2040; }
+[data-theme="orbis"][data-orbis-variant="k168"] :is(.sidebar-heading, .sidebar-heading > span) { color: #7d7295; }
+[data-theme="orbis"][data-orbis-variant="k168"] .sidebar-footer :is(p, small, button, .mini-mark) { color: #7d7295; }
+
+[data-theme="orbis"][data-orbis-variant="k168"] .composer { background: rgba(255, 255, 255, .92); border: 1px solid #e2d9f0; }
+[data-theme="orbis"][data-orbis-variant="k168"] .composer-trigger { color: #8b83a0; }
+[data-theme="orbis"][data-orbis-variant="k168"] .composer-trigger:not(.composer-input):hover { background: #f5f0fa; color: #3a3050; }
+[data-theme="orbis"][data-orbis-variant="k168"] .composer-input { color: #3a3050; background: #faf7fd; }
+[data-theme="orbis"][data-orbis-variant="k168"] .composer-bottom { color: #6f6685; }
+
+/* 按钮与标签 */
+[data-theme="orbis"][data-orbis-variant="k168"] .button { background: #fff; border: 1px solid #ddd3ec; color: #3a3050; }
+[data-theme="orbis"][data-orbis-variant="k168"] .button.primary { background: #2f8d7c; border-color: #2f8d7c; color: #fff; }
+[data-theme="orbis"][data-orbis-variant="k168"] .button.primary:hover { background: #267567; }
+[data-theme="orbis"][data-orbis-variant="k168"] .button.secondary { background: transparent; border-color: #d3c7e6; color: #4a3f63; }
+
+[data-theme="orbis"][data-orbis-variant="k168"] .tabs button { color: #6f6685; }
+[data-theme="orbis"][data-orbis-variant="k168"] .tabs button.active { color: #241d33; }
+[data-theme="orbis"][data-orbis-variant="k168"] .tabs button.active:after { background: #2f8d7c; }
+[data-theme="orbis"][data-orbis-variant="k168"] .feed-toolbar > span { color: #6f6685; }
+
+/* 卡片 */
+[data-theme="orbis"][data-orbis-variant="k168"] .post-card {
+  background: rgba(255, 255, 255, .95);
+  border: 1px solid #e2d9f0;
+  border-radius: 16px;
+  box-shadow: 0 8px 22px rgba(107, 91, 154, .08);
+}
+[data-theme="orbis"][data-orbis-variant="k168"] .post-card:hover { border-color: #cbb9e6; }
+[data-theme="orbis"][data-orbis-variant="k168"] .post-card:after { display: none; }
+[data-theme="orbis"][data-orbis-variant="k168"] .post-content-link h2 { color: #241d33; }
+[data-theme="orbis"][data-orbis-variant="k168"] .post-content-link:hover h2 { color: #6b5b9a; }
+[data-theme="orbis"][data-orbis-variant="k168"] .post-excerpt { color: #5b5173; }
+[data-theme="orbis"][data-orbis-variant="k168"] .post-actions { border-top-color: #ece4f7; }
+[data-theme="orbis"][data-orbis-variant="k168"] .post-meta > .category-label { background: #f5f0fa; border-color: #e2d9f0; color: #6f6685; }
+[data-theme="orbis"][data-orbis-variant="k168"] .college-badge { color: #6b5b9a; }
+
+/* 右栏 */
+[data-theme="orbis"][data-orbis-variant="k168"] .panel,
+[data-theme="orbis"][data-orbis-variant="k168"] :is(.empty-state, .profile-summary, .list-panel, .settings-panel) {
+  background: rgba(255, 255, 255, .94);
+  border-color: #e2d9f0;
+}
+[data-theme="orbis"][data-orbis-variant="k168"] .right-rail::before {
+  content: '';
+  display: block;
+  height: 188px;
+  border-radius: 20px;
+  background-image:
+    linear-gradient(to bottom, rgba(255, 255, 255, 0) 58%, rgba(255, 255, 255, .7) 84%, #fff 100%),
+    url('/themes/168/portrait.avif');
+  background-size: cover, cover;
+  background-position: center top, center top;
+  background-repeat: no-repeat, no-repeat;
+  border: 1px solid #e2d9f0;
+  box-shadow: 0 10px 26px rgba(107, 91, 154, .14);
+}
+[data-theme="orbis"][data-orbis-variant="k168"] :is(.rail-discover, .rail-notice, .rail-footer) { color: #5b5173; }
+[data-theme="orbis"][data-orbis-variant="k168"] .rail-discover > button { background: #f7f3fb; border-color: #e2d9f0; }
+[data-theme="orbis"][data-orbis-variant="k168"] .rail-discover strong { color: #241d33; }
+[data-theme="orbis"][data-orbis-variant="k168"] .rail-discover small { color: #6f6685; }
+
+/* 底部导航 */
+[data-theme="orbis"][data-orbis-variant="k168"] .bottom-nav {
+  background: rgba(255, 255, 255, .95);
+  border-top: 1px solid #e2d9f0;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+[data-theme="orbis"][data-orbis-variant="k168"] .bottom-nav button { color: #6f6685; }
+[data-theme="orbis"][data-orbis-variant="k168"] .bottom-nav button.active { color: #2f8d7c; }
+
+/* 输入框与弹窗 */
+[data-theme="orbis"][data-orbis-variant="k168"] :is(input, textarea, select) {
+  background: #faf7fd;
+  border-color: #ddd3ec;
+  color: #3a3050;
+}
+[data-theme="orbis"][data-orbis-variant="k168"] :is(input, textarea)::placeholder { color: #8b83a0; }
+[data-theme="orbis"][data-orbis-variant="k168"] dialog[open] { background: #fff; border-color: #ddd3ec; color: #3a3050; }
+[data-theme="orbis"][data-orbis-variant="k168"] ::-webkit-scrollbar-thumb { background: #cbb9e6; }
+
+/* 小屏 */
+@media (max-width: 900px) {
+  [data-theme="orbis"][data-orbis-variant="k168"] .ts-bg {
+    background-image: url('/themes/168/hero-mobile.avif');
+    height: 200px;
+    background-position: center 14%;
+  }
+  [data-theme="orbis"][data-orbis-variant="k168"] .right-rail::before { height: 132px; }
+}
+
+@media (max-width: 680px) {
+  [data-theme="orbis"][data-orbis-variant="k168"] .right-rail::before { display: none; }
+}
+
+/* ---------- 圆角统一：小标签 / 右栏按钮 ---------- */
+[data-theme="orbis"][data-orbis-variant="k168"] .post-meta > .category-label { border-radius: 7px; }
+[data-theme="orbis"][data-orbis-variant="k168"] .college-badge { border-radius: 7px; }
+[data-theme="orbis"][data-orbis-variant="k168"] .rail-discover > button { border-radius: 14px; }
+
+/* ---------- 列表与控件：一张面板 + 分隔线 ---------- */
+[data-theme="orbis"][data-orbis-variant="k168"] .feed-toolbar {
+  background: #fff;
+  border: 1px solid #e6dcf2;
+  border-bottom: 0;
+  border-radius: 20px 20px 0 0;
+  padding: 0 22px;
+  margin-bottom: 0;
+}
+[data-theme="orbis"][data-orbis-variant="k168"] .post-feed {
+  background: #fff;
+  border: 1px solid #e6dcf2;
+  border-top: 0;
+  border-radius: 0 0 20px 20px;
+  box-shadow: 0 10px 26px rgba(107, 91, 154, .08);
+  overflow: hidden;
+}
+[data-theme="orbis"][data-orbis-variant="k168"] .post-card {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 22px 24px;
+}
+[data-theme="orbis"][data-orbis-variant="k168"] .post-card + .post-card { border-top: 1px solid #ece4f7; }
+[data-theme="orbis"][data-orbis-variant="k168"] .post-card:hover { background: #faf7fd; }
+[data-theme="orbis"][data-orbis-variant="k168"] .post-card:after { display: none; }
+[data-theme="orbis"][data-orbis-variant="k168"] .author-meta strong { color: #241d33; }
+[data-theme="orbis"][data-orbis-variant="k168"] .author-meta > span { color: #7d7295; }
+[data-theme="orbis"][data-orbis-variant="k168"] :is(.avatar, .avatar-0, .avatar-1, .avatar-2, .avatar-3) {
+  background: #efe8fa;
+  color: #6b5b9a;
+  box-shadow: inset 0 0 0 1px #e2d9f0;
+}
+[data-theme="orbis"][data-orbis-variant="k168"] .post-meta > .category-label {
+  background: #f1ecfa;
+  border-color: #e2d9f0;
+  color: #6b5b9a;
+}
+[data-theme="orbis"][data-orbis-variant="k168"] :is(.reaction, .comment-action) { color: #6f6685; }
+[data-theme="orbis"][data-orbis-variant="k168"] .reaction:hover { color: #2f8d7c; }
+[data-theme="orbis"][data-orbis-variant="k168"] .reaction.selected { color: #2f8d7c; }
+[data-theme="orbis"][data-orbis-variant="k168"] .reaction.selected > svg { stroke: #2f8d7c; fill: rgba(47, 141, 124, .16); }
+[data-theme="orbis"][data-orbis-variant="k168"] .tabs button { color: #6f6685; }
+[data-theme="orbis"][data-orbis-variant="k168"] .tabs button.active { color: #2f8d7c; background: none; font-weight: 650; }
+[data-theme="orbis"][data-orbis-variant="k168"] .tabs button.active:after { background: #2f8d7c; }
+[data-theme="orbis"][data-orbis-variant="k168"] .post-actions { border-top-color: #ece4f7; }
+[data-theme="orbis"][data-orbis-variant="k168"] .post-content-link h2 { color: #241d33; }
+[data-theme="orbis"][data-orbis-variant="k168"] .post-excerpt { color: #5b5173; }
+[data-theme="orbis"][data-orbis-variant="k168"] .player-toggle { background: #f5f0fa; border-color: #e2d9f0; color: #6b5b9a; }
+[data-theme="orbis"][data-orbis-variant="k168"] .player-toggle:hover { border-color: #6b5b9a; color: #2a2040; }
+[data-theme="orbis"][data-orbis-variant="k168"] .player-toggle.hidden { background: #2f8d7c; border-color: #2f8d7c; color: #fff; }
+
+/* 播放器配色跟着主题走 */
+[data-theme="orbis"][data-orbis-variant="k168"] {
+  --fp-panel: rgba(255, 255, 255, .97);
+  --fp-card: #f7f3fb;
+  --fp-bar: #ffffff;
+  --fp-line: #e2d9f0;
+  --fp-ink: #241d33;
+  --fp-muted: #6f6685;
+  --fp-track: #ece4f7;
+  --fp-tab-active: #f1ecfa;
+  --fp-accent: #2f8d7c;
+  --fp-accent-ink: #ffffff;
+  --fp-shadow: 0 14px 32px rgba(107, 91, 154, .18);
+  --fp-r: 18px;
+}
+
+/* 右栏发布卡：浅紫渐变，跟和服青绿呼应 */
+[data-theme="orbis"][data-orbis-variant="k168"] .tsukuyomi-publish {
+  background: linear-gradient(160deg, #efe8fa, #e6f4f0);
+  border: 1px solid #e2d9f0;
+  box-shadow: 0 10px 24px rgba(107, 91, 154, .12);
+}
+[data-theme="orbis"][data-orbis-variant="k168"] .tsukuyomi-publish :is(h2, h3, strong, p) { color: #241d33; }
+[data-theme="orbis"][data-orbis-variant="k168"] .tsukuyomi-publish :is(.text-button, button) { color: #2f8d7c; }
+
+/* ---------- 玻璃面板：白色磨砂，背景插画透出来 ---------- */
+[data-theme="orbis"][data-orbis-variant="k168"] :is(.panel, .settings-panel, .profile-summary, .list-panel, .empty-state) {
+  background: rgba(255, 255, 255, .72);
+  border: 1px solid rgba(226, 217, 240, .9);
+  box-shadow: 0 16px 34px rgba(107, 91, 154, .12);
+  -webkit-backdrop-filter: blur(18px) saturate(112%);
+  backdrop-filter: blur(18px) saturate(112%);
+}
+[data-theme="orbis"][data-orbis-variant="k168"] :is(.setting-row, .section-heading) { border-color: #e9e1f5; }
+[data-theme="orbis"][data-orbis-variant="k168"] :is(.settings-panel, .panel) :is(input, textarea, select) {
+  background: rgba(255, 255, 255, .9);
+  border: 1px solid #e2d9f0;
+  color: #3a3050;
+}
+[data-theme="orbis"][data-orbis-variant="k168"] :is(.settings-panel, .panel) :is(input, textarea, select):focus {
+  background: #fff;
+  border-color: #6b5b9a;
+}
+
+/* 设置页主题卡片：浅紫玻璃 */
+[data-theme="orbis"][data-orbis-variant="k168"] .theme-option {
+  background: rgba(255, 255, 255, .75);
+  border: 1px solid #e2d9f0;
+  border-radius: 14px;
+  color: #3a3050;
+}
+[data-theme="orbis"][data-orbis-variant="k168"] .theme-option.active {
+  background: #efe8fa;
+  border-color: #6b5b9a;
+}
+[data-theme="orbis"][data-orbis-variant="k168"] .theme-option small { color: #6f6685; }
+[data-theme="orbis"][data-orbis-variant="k168"] .orbis-variants > button {
+  background: rgba(255, 255, 255, .8);
+  border-color: #e2d9f0;
+  color: #4a3f63;
+}
+[data-theme="orbis"][data-orbis-variant="k168"] .orbis-variants > button.active {
+  background: #2f8d7c;
+  border-color: #2f8d7c;
+  color: #fff;
+}
+
+/* ---------- 右栏卡片也走毛玻璃 ---------- */
+[data-theme="orbis"][data-orbis-variant="k168"] .rail-discover > button {
+  background: rgba(255, 255, 255, .66);
+  border: 1px solid rgba(226, 217, 240, .9);
+  -webkit-backdrop-filter: blur(16px) saturate(110%);
+  backdrop-filter: blur(16px) saturate(110%);
+}
+[data-theme="orbis"][data-orbis-variant="k168"] .rail-discover > button:nth-of-type(2) {
+  background: rgba(247, 243, 251, .66);
+}
+[data-theme="orbis"][data-orbis-variant="k168"] .rail-discover > button:hover { background: rgba(255, 255, 255, .82); }
+[data-theme="orbis"][data-orbis-variant="k168"] .checkin-panel {
+  background: rgba(255, 255, 255, .66);
+  border-color: rgba(226, 217, 240, .9);
+  -webkit-backdrop-filter: blur(16px) saturate(110%);
+  backdrop-filter: blur(16px) saturate(110%);
+}
+[data-theme="orbis"][data-orbis-variant="k168"] .tsukuyomi-publish {
+  background: linear-gradient(160deg, rgba(239, 232, 250, .72), rgba(230, 244, 240, .7));
+  -webkit-backdrop-filter: blur(16px) saturate(110%);
+  backdrop-filter: blur(16px) saturate(110%);
+}
+
+/* 活跃热力图：浅色主题用淡紫递进 */
+[data-theme="orbis"][data-orbis-variant="k168"] .activity-panel {
+  --heat-0: rgba(107, 91, 154, .1);
+  --heat-1: #e7dff4;
+  --heat-2: #c9bce4;
+  --heat-3: #9b8ac4;
+  --heat-4: #6b5b9a;
+  background: rgba(255, 255, 255, .72);
+  border-color: rgba(226, 217, 240, .9);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+[data-theme="orbis"][data-orbis-variant="k168"] .activity-day-detail input[type="date"] {
+  background: rgba(255, 255, 255, .9);
+  border-color: #e2d9f0;
+  color: #3a3050;
+}

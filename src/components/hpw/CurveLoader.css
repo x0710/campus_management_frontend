@@ -1,0 +1,2 @@
+
+.curve-loader{flex-shrink:0}.curve-loader path{stroke-dasharray:25 75;animation:curve 1.5s linear infinite}@keyframes curve{to{stroke-dashoffset:-100}}@media(prefers-reduced-motion:reduce){.curve-loader path{animation:none;stroke-dasharray:none}}

@@ -43,7 +43,15 @@ yarn build
 
 ---
 
-### 两个项目（党建 / 校园平台）
+### 校园墙（HPW）
+
+在仓库根目录执行 `yarn install`，然后运行 `yarn dev:hpw`，打开 `http://localhost:5173/campus/hpw/`。端口被占用时以终端输出为准。
+
+校园墙与党建、校园平台共用 React、TypeScript 和根目录的 Vite 配置。入口在 `src/main.hpw.tsx`，页面、组件、接口和状态分别在 `src/{pages,components,api,store}/hpw/` 下，静态资源在 `public-hpw/`。校园墙使用 MobX 管理交互状态，独立保存登录会话，站点基路径为 `/campus/hpw/`。开发服务器将 `/campus/hpw/api` 转发到原校园墙后端 `https://192.168.132.178:1309/api`。需要切换后端时，在根目录的 `.env.hpw.local` 设置 `VITE_API_ORIGIN` 并重启。如果在页面设置中手动保存过接口地址，请先清空该值以恢复开发代理。
+
+运行 `yarn build:hpw` 可进行类型检查并构建到 `dist/hpw/`。部署时将该目录挂载到 `/campus/hpw/`，并将 `/campus/hpw/api/` 反向代理到后端的 `/api/`。
+
+### 党建与校园平台（React）
 
 本仓库用**同一份代码**承载两个部署项目。两个项目的区别只在于「对外提供哪些门户」，
 不需要也不要靠长期分支隔离。
@@ -53,9 +61,9 @@ yarn build
 | 党建 | `yarn dev:party` / `yarn build:party` | `/campus/party` | 党员端、支部端、党委学院端、党委学校端、管理端 |
 | 校园平台 | `yarn dev:campus` / `yarn build:campus` | `/campus/school` | 学生端、教师端、资料端、领导端、管理端 |
 
-`yarn dev` 或 `yarn run dev` 同时启动两个项目，按一次 `Ctrl+C` 可同时停止。
-`yarn build` 构建两个项目，产物分别输出到 `dist/party/` 和 `dist/campus/`。
-联合部署时，将门户页 `dist/index.html` 放在站点根目录，将两个项目分别挂载到 `/campus/party/` 和 `/campus/school/`，各自使用自己的 index.html 作为页面回退。
+`yarn dev` 或 `yarn run dev` 同时启动三个项目，按一次 `Ctrl+C` 可同时停止。
+`yarn build` 构建三个项目，产物分别输出到 `dist/party/`、`dist/campus/` 和 `dist/hpw/`。
+联合部署时，将门户页 `dist/index.html` 放在站点根目录，将三个项目分别挂载到 `/campus/party/`、`/campus/school/` 和 `/campus/hpw/`，各自使用自己的 index.html 作为页面回退。
 
 门户清单只在一处维护：`src/projects/index.ts`。新增或调整门户请改那里，
 不要再增加「停用门户」这类反向开关——不在项目清单里的门户，连路由都不会注册。
@@ -179,7 +187,7 @@ location = /campus/party/auth/cas/callback {
 
 ### 服务端口说明
 
-同时启动时，党建端默认使用 `5173`，校园端默认使用 `5174`。打开根地址即可选择系统。需要更换端口时可运行 `yarn dev --port 5200`，两个实例将使用 5200 和 5201。
+同时启动时，党建端默认使用 `5173`，校园端默认使用 `5174`，校园墙使用 `5175`。打开根地址即可选择系统。需要更换端口时可运行 `yarn dev --port 5200`，三个实例将使用 5200、5201 和 5202。
 
 ---
 
@@ -190,6 +198,7 @@ location = /campus/party/auth/cas/callback {
 | 校园服务门户 | `http://localhost:5173/` 或 `http://localhost:5173/campus/` |
 | 党建端 | `http://localhost:5173/campus/party/` |
 | 校园端 | `http://localhost:5174/campus/school/` |
+| 校园墙 | `http://localhost:5175/campus/hpw/` |
 
 
 ---

@@ -1,0 +1,170 @@
+/* 缘缘庄 · 祀变体
+ * 只在 data-theme="relic" 且 data-relic-variant="si" 时生效。
+ * 不修改「无事」（原物华弥新）样式，也不影响其他主题。
+ *
+ * 构成：顶部泼彩图带 + 右栏白底立绘卡；内容区沿用物华弥新的米白面板。
+ */
+
+[data-theme="relic"][data-relic-variant="si"] {
+  --ground: #e4e1d2;
+}
+
+/* 装饰层是内容的兄弟节点，必须沉到后面，否则会蒙住白卡 */
+[data-theme="relic"][data-relic-variant="si"] .app-shell {
+  position: relative;
+  isolation: isolate;
+}
+
+[data-theme="relic"][data-relic-variant="si"] .theme-stage {
+  /* base.css 用 !important 关掉了主题舞台，这里靠更高特异性覆盖 */
+  display: block !important;
+  position: fixed;
+  inset: 0;
+  z-index: -1 !important;
+  pointer-events: none;
+  overflow: clip;
+}
+
+[data-theme="relic"][data-relic-variant="si"] .theme-stage > i {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+/* 图带只占顶部一条，不能用 inset:0 撑满整屏 */
+[data-theme="relic"][data-relic-variant="si"] .ts-bg {
+  inset: 0 0 auto 0;
+  height: clamp(300px, 38vh, 420px);
+  background-image: url('/themes/si/hero.avif');
+  background-repeat: no-repeat;
+  background-position: center top;
+  background-size: cover;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 52%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 52%, transparent 100%);
+}
+
+/* 压暗上半部，保证标题可读；整体偏墨绿，贴合物华弥新的调子 */
+[data-theme="relic"][data-relic-variant="si"] .ts-vignette {
+  background:
+    linear-gradient(to bottom, rgba(16, 28, 22, .60) 0%, rgba(20, 34, 26, .28) 40%, rgba(228, 225, 210, 0) 100%),
+    radial-gradient(120% 60% at 50% 0%, rgba(16, 28, 22, .30), transparent 70%);
+}
+
+/* 原主题的舞台装饰（月轮/纹样）在这个变体里让位给图带 */
+[data-theme="relic"][data-relic-variant="si"] .ts-fx,
+[data-theme="relic"][data-relic-variant="si"] .ts-figure {
+  display: none;
+}
+
+/* 物华弥新原版侧栏是透明的（靠纯色底），变体背后有图，要补一层宣纸底 */
+[data-theme="relic"][data-relic-variant="si"] .sidebar {
+  background: rgba(246, 243, 233, .84);
+  border: 1px solid #cfcbbc;
+  border-radius: 3px 14px 3px 3px;
+  padding: 14px 10px;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 24px rgba(26, 38, 30, .12);
+}
+
+/* 笔触标题是深墨绿的 PNG，压在图带上会糊；给它加一圈米白光晕 */
+[data-theme="relic"][data-relic-variant="si"] .relic-title img {
+  filter:
+    drop-shadow(0 0 10px rgba(250, 247, 235, .8))
+    drop-shadow(0 2px 4px rgba(250, 247, 235, .85));
+}
+
+/* 标题压在图带上，改浅色字 */
+[data-theme="relic"][data-relic-variant="si"] .page-title h1 {
+  color: #f7f2df;
+  text-shadow: 0 1px 18px rgba(12, 22, 16, .55), 0 1px 2px rgba(12, 22, 16, .5);
+}
+
+[data-theme="relic"][data-relic-variant="si"] .page-title p,
+[data-theme="relic"][data-relic-variant="si"] .page-title .page-date,
+[data-theme="relic"][data-relic-variant="si"] .page-title .page-date span {
+  color: rgba(244, 240, 222, .82);
+  text-shadow: 0 1px 12px rgba(12, 22, 16, .5);
+}
+
+/* 右栏顶部立绘卡；白底图叠白色渐变融进卡片，避免拦腰切断 */
+[data-theme="relic"][data-relic-variant="si"] .right-rail::before {
+  content: '';
+  display: block;
+  height: 188px;
+  border-radius: 3px 18px 3px 3px;
+  background-image:
+    linear-gradient(to bottom, rgba(255, 255, 255, 0) 62%, rgba(255, 255, 255, .55) 86%, #fff 100%),
+    url('/themes/si/portrait.avif');
+  background-size: cover, cover;
+  background-position: center top, center top;
+  background-repeat: no-repeat, no-repeat;
+  box-shadow: 0 10px 26px rgba(26, 38, 30, .18);
+  border: 1px solid #b9bcaa;
+}
+
+@media (max-width: 900px) {
+  [data-theme="relic"][data-relic-variant="si"] .ts-bg {
+    height: 190px;
+    background-image: url('/themes/si/hero-mobile.avif');
+  }
+
+  /* 小屏图带压矮后标题落在浅色底上，改回深色字 */
+  [data-theme="relic"][data-relic-variant="si"] .page-title h1 {
+    color: var(--ink);
+    text-shadow: none;
+  }
+
+  [data-theme="relic"][data-relic-variant="si"] .page-title p,
+  [data-theme="relic"][data-relic-variant="si"] .page-title .page-date,
+  [data-theme="relic"][data-relic-variant="si"] .page-title .page-date span {
+    color: var(--muted);
+    text-shadow: none;
+  }
+
+  [data-theme="relic"][data-relic-variant="si"] .right-rail::before {
+    height: 132px;
+  }
+}
+
+@media (max-width: 680px) {
+  [data-theme="relic"][data-relic-variant="si"] .ts-bg {
+    height: 170px;
+  }
+
+  [data-theme="relic"][data-relic-variant="si"] .right-rail::before {
+    display: none;
+  }
+}
+
+/* 变体选择器（与月读共用一套样式） */
+.relic-variants {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line);
+  flex-wrap: wrap;
+}
+
+.relic-variants > span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.relic-variants > button {
+  padding: 7px 13px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.relic-variants > button.active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}

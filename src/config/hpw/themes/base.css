@@ -1,0 +1,51 @@
+/* 主题舞台层骨架 —— 只有游戏主题使用。
+ * 银白主题下保持 display:none，既不占位也不下载任何图片。
+ * 各主题自己的背景、雨丝、立绘、暗角样式写在 src/themes/<id>.css 里。
+ */
+.theme-stage { display: none; }
+
+[data-theme="return"] .theme-stage,
+[data-theme="relic"] .theme-stage,
+[data-theme="orbis"] .theme-stage {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+
+[data-theme="return"] .theme-stage > i,
+[data-theme="relic"] .theme-stage > i,
+[data-theme="orbis"] .theme-stage > i {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+
+/* 硬线 2：三个游戏主题的输入类都保留 Campus Sans（回归会检查该字体已加载）。
+ * 搜索框常驻顶栏，保证字体在任意页面都会被真正用到。 */
+/* 硬线 6：'本地演示'角标必须在任何主题、任何宽度都可见（style.css 在 <=1000px 会隐藏它） */
+[data-theme="return"] .demo-label,
+[data-theme="relic"] .demo-label,
+[data-theme="orbis"] .demo-label {
+  display: flex;
+}
+
+[data-theme="return"] :is(input, textarea, select),
+[data-theme="relic"] :is(input, textarea, select),
+[data-theme="orbis"] :is(input, textarea, select) {
+  font-family: 'Campus Sans', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+}
+[data-theme="return"] .demo-label,
+[data-theme="relic"] .demo-label,
+[data-theme="orbis"] .demo-label,
+[data-theme="return"] .header-search input,
+[data-theme="relic"] .header-search input,
+[data-theme="orbis"] .header-search input {
+  font-family: 'Campus Sans', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+}
+
+/* Background imagery is supplied by the user separately. Keep the stage dormant. */
+html[data-theme] .theme-stage{display:none!important}

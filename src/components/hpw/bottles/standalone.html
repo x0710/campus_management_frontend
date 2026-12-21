@@ -1,0 +1,2932 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>漂流瓶 · 校园墙</title>
+  <style>
+:root {
+  --ink: #292929;
+  --ink-soft: #4b4b4b;
+  --muted: #858585;
+  --faint: #b7b7b7;
+  --hairline: #e9e9e9;
+  --paper: #ffffff;
+  --warm: #a68f63;
+  --font-ui: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  --bottle-w: clamp(44px, 6.2vmin, 76px);
+  --dot-size: clamp(16px, 2.3vmin, 27px);
+  --ease-out: cubic-bezier(0.22, 0.75, 0.2, 1);
+  --ease-soft: cubic-bezier(0.33, 0.02, 0.16, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background: #ffffff;
+}
+
+body {
+  overflow: hidden;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-weight: 300;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body.is-locked {
+  touch-action: none;
+}
+
+button,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+textarea:focus-visible {
+  outline: 1px solid #4a4a4a;
+  outline-offset: 4px;
+}
+
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
+::selection {
+  background: #e6e6e6;
+}
+
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.svg-sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.icon {
+  display: block;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.35;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ------------------------------------------------------------------ */
+/* Scene                                                              */
+/* ------------------------------------------------------------------ */
+
+.scene {
+  position: relative;
+  width: min(100vw, 1180px);
+  height: 100vh;
+  height: 100svh;
+  margin: 0 auto;
+  overflow: hidden;
+  isolation: isolate;
+  background: #ffffff;
+}
+
+.river {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.river path {
+  fill: none;
+  stroke: #9d9d9d;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.river .river-current path {
+  stroke: #474747;
+  stroke-width: 1.45;
+  opacity: 0.9;
+}
+
+.river .river-current .river-current__echo {
+  stroke: #8a8a8a;
+  stroke-width: 1;
+  opacity: 0.62;
+}
+
+.river .ripple--faint {
+  stroke: #c2c2c2;
+  opacity: 0.82;
+}
+
+.river-current {
+  animation: current-breathe 14s ease-in-out infinite;
+}
+
+@keyframes current-breathe {
+  0%,
+  100% {
+    opacity: 0.95;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+
+.bottles-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Drifting bottles                                                   */
+/* ------------------------------------------------------------------ */
+
+.bottle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--bottle-w);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+  will-change: transform;
+}
+
+.bottle.is-ready {
+  opacity: 1;
+}
+
+.bottle.is-scooping {
+  pointer-events: none;
+}
+
+.bottle__hit {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.bottle__hit::before {
+  content: "";
+  position: absolute;
+  inset: -13%;
+}
+
+.bottle__art {
+  display: block;
+  width: 100%;
+  transform-origin: 50% 82%;
+  will-change: transform;
+}
+
+.bottle.is-horizontal .bottle__art {
+  transform-origin: 50% 50%;
+}
+
+.bottle__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  color: #686868;
+  transition: transform 0.55s var(--ease-out), color 0.35s ease, filter 0.35s ease;
+  filter: drop-shadow(0 5px 5px rgba(0, 0, 0, 0.018));
+}
+
+.bottle__svg path,
+.bottle__svg circle {
+  stroke-width: 1.42;
+  vector-effect: non-scaling-stroke;
+}
+
+.bottle__svg .bottle__shine {
+  stroke-width: 1.05;
+  opacity: 0.55;
+}
+
+.bottle__svg .bottle__note {
+  stroke-width: 1.24;
+}
+
+.bottle__svg .bottle__bubble {
+  stroke-width: 0.9;
+  opacity: 0.6;
+}
+
+.bottle__wake {
+  position: absolute;
+  left: -20%;
+  bottom: -4%;
+  width: 140%;
+  height: auto;
+  pointer-events: none;
+  opacity: 0.52;
+  transition: opacity 0.4s ease;
+}
+
+.bottle__wake svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.bottle__wake path {
+  fill: none;
+  stroke: #a7a7a7;
+  stroke-width: 0.9;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.bottle__hit:hover .bottle__svg {
+  color: #2e2e2e;
+  transform: scale(1.045);
+  filter: drop-shadow(0 7px 9px rgba(0, 0, 0, 0.045));
+}
+
+.bottle__hit:hover .bottle__wake {
+  opacity: 0.85;
+}
+
+.bottle__hit:focus-visible {
+  outline: none;
+}
+
+.bottle__hit:focus-visible .bottle__svg {
+  color: #111111;
+  filter: drop-shadow(0 0 0.45px #111) drop-shadow(0 0 12px rgba(0, 0, 0, 0.2));
+}
+
+.bottle.is-scooping .bottle__wake {
+  opacity: 0;
+}
+
+.bottle.is-glowing .bottle__svg {
+  color: #303030;
+  animation: bottle-glow 0.82s ease-in-out infinite alternate;
+}
+
+@keyframes bottle-glow {
+  from {
+    filter: drop-shadow(0 0 4px rgba(182, 162, 114, 0.4)) drop-shadow(0 0 15px rgba(188, 168, 120, 0.18));
+  }
+  to {
+    filter: drop-shadow(0 0 8px rgba(182, 162, 114, 0.9)) drop-shadow(0 0 32px rgba(188, 168, 120, 0.48));
+  }
+}
+
+.water-ripple {
+  position: absolute;
+  z-index: 2;
+  width: var(--ripple-w, 92px);
+  height: calc(var(--ripple-w, 92px) * 0.22);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.water-ripple span {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(73, 73, 73, 0.44);
+  border-radius: 50%;
+  animation: ripple-expand 1.15s var(--ease-out) forwards;
+}
+
+.water-ripple span:nth-child(2) {
+  animation-delay: 0.13s;
+  opacity: 0.55;
+}
+
+@keyframes ripple-expand {
+  0% {
+    transform: scale(0.18);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Corner markers                                                     */
+/* ------------------------------------------------------------------ */
+
+.marker {
+  position: absolute;
+  z-index: 6;
+}
+
+.marker--receive {
+  top: 12.5%;
+  right: 6.9%;
+}
+
+.marker--throw {
+  left: 6.1%;
+  bottom: 8.8%;
+}
+
+.marker__button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(16px, 3.05vh, 39px);
+  padding: 8px;
+  border: 0;
+  background: transparent;
+  color: #2f2f2f;
+  cursor: pointer;
+}
+
+.marker--receive .marker__button {
+  flex-direction: column-reverse;
+}
+
+.marker__label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  font-size: clamp(16px, 2.55vmin, 30px);
+  font-weight: 300;
+  line-height: 1.42;
+  letter-spacing: 0.13em;
+  white-space: nowrap;
+}
+
+.marker__dot {
+  position: relative;
+  display: block;
+  width: var(--dot-size);
+  height: var(--dot-size);
+  border-radius: 50%;
+  background: #707070;
+  transition: transform 0.42s var(--ease-out), background 0.3s ease;
+}
+
+.marker__dot::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border: 1px solid rgba(50, 50, 50, 0.17);
+  border-radius: 50%;
+  opacity: 0;
+  transform: scale(0.62);
+  transition: opacity 0.4s ease, transform 0.5s var(--ease-out);
+}
+
+.marker__button:hover .marker__dot {
+  background: #333333;
+  transform: scale(1.13);
+}
+
+.marker__button:hover .marker__dot::after {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.marker__button:active .marker__dot {
+  transform: scale(0.94);
+}
+
+/* ------------------------------------------------------------------ */
+/* Album entry + hint + toast                                         */
+/* ------------------------------------------------------------------ */
+
+.album-entry {
+  position: absolute;
+  right: 4.1%;
+  bottom: calc(3.2% + env(safe-area-inset-bottom, 0px));
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: #969696;
+  font-size: clamp(9px, 1.02vmin, 11px);
+  font-weight: 300;
+  letter-spacing: 0.13em;
+  cursor: pointer;
+  transition: color 0.3s ease;
+}
+
+.album-entry__glyph {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 2.5px;
+  width: 12px;
+  height: 12px;
+}
+
+.album-entry__glyph i {
+  display: block;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  opacity: 0.85;
+}
+
+.album-entry__count {
+  min-width: 38px;
+  color: #b0b0b0;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  transition: color 0.3s ease;
+}
+
+.album-entry:hover {
+  color: #333333;
+}
+
+.album-entry:hover .album-entry__count {
+  color: #5e5e5e;
+}
+
+.interaction-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 15.8%;
+  z-index: 6;
+  margin: 0;
+  color: #b6b6b6;
+  font-size: clamp(10px, 1.08vmin, 12px);
+  font-weight: 300;
+  letter-spacing: 0.18em;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, 8px);
+  transition: opacity 1s ease, transform 1.2s var(--ease-out);
+  pointer-events: none;
+}
+
+.interaction-hint.is-visible {
+  opacity: 0.9;
+  transform: translate(-50%, 0);
+}
+
+.toast {
+  position: absolute;
+  left: 50%;
+  bottom: 16%;
+  z-index: 30;
+  max-width: min(80vw, 420px);
+  padding: 10px 18px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.055);
+  backdrop-filter: blur(10px);
+  color: #3a3a3a;
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  line-height: 1.6;
+  text-align: center;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, 9px);
+  transition: opacity 0.35s ease, transform 0.45s var(--ease-out);
+  pointer-events: none;
+}
+
+.toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ------------------------------------------------------------------ */
+/* Overlays and paper                                                 */
+/* ------------------------------------------------------------------ */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: max(18px, env(safe-area-inset-top, 0px)) 18px max(18px, env(safe-area-inset-bottom, 0px));
+}
+
+.overlay[hidden] {
+  display: none;
+}
+
+.overlay__scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.76);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.overlay.is-open .overlay__scrim {
+  opacity: 1;
+}
+
+.paper {
+  position: relative;
+  z-index: 1;
+  width: min(90vw, 456px);
+  max-height: 800px;
+  max-height: min(88svh, 800px);
+  overflow-y: auto;
+  padding: clamp(27px, 4.4vw, 45px);
+  border: 1px solid rgba(38, 38, 38, 0.16);
+  background: #ffffff;
+  box-shadow: 0 40px 96px rgba(0, 0, 0, 0.085), 0 2px 12px rgba(0, 0, 0, 0.025);
+  opacity: 0;
+  transform: translateY(22px) scale(0.985);
+  transition: opacity 0.42s ease, transform 0.55s var(--ease-out);
+  scrollbar-width: thin;
+  scrollbar-color: #dedede transparent;
+}
+
+.paper::-webkit-scrollbar {
+  width: 4px;
+}
+
+.paper::-webkit-scrollbar-thumb {
+  background: #dedede;
+}
+
+.overlay.is-open .paper {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.paper--compose {
+  width: min(90vw, 450px);
+}
+
+.paper--letter {
+  width: min(91vw, 510px);
+  padding: clamp(30px, 5vw, 54px);
+  border-color: rgba(38, 38, 38, 0.2);
+  overflow: visible;
+}
+
+.overlay.is-open .paper--letter {
+  animation: letter-unfold 0.78s var(--ease-out) both;
+}
+
+@keyframes letter-unfold {
+  0% {
+    opacity: 0;
+    transform: translateY(30px) scale(0.94);
+    clip-path: inset(46% 0 46% 0);
+  }
+  55% {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.paper__close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #8b8b8b;
+  cursor: pointer;
+  transition: color 0.3s ease, background 0.3s ease, transform 0.4s var(--ease-out);
+}
+
+.paper__close svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+}
+
+.paper__close:hover {
+  color: #242424;
+  background: #f4f4f4;
+  transform: rotate(5deg);
+}
+
+.eyebrow {
+  margin: 0 0 15px;
+  color: #8f8f8f;
+  font-family: var(--font-ui);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.23em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.paper__title {
+  max-width: 330px;
+  margin: 0 0 12px;
+  color: #242424;
+  font-family: var(--font-serif);
+  font-size: clamp(25px, 3.5vmin, 33px);
+  font-weight: 500;
+  letter-spacing: 0.015em;
+  line-height: 1.42;
+}
+
+.paper__lede {
+  margin: 0 0 29px;
+  color: #8f8f8f;
+  font-size: 12px;
+  font-weight: 300;
+  letter-spacing: 0.045em;
+  line-height: 1.85;
+}
+
+/* Compose ---------------------------------------------------------- */
+
+.write-field {
+  border: 1px solid #e6e6e6;
+  background: #fdfdfd;
+  transition: border-color 0.35s ease, background 0.35s ease;
+}
+
+.write-field:focus-within {
+  border-color: #b8b8b8;
+  background: #ffffff;
+}
+
+.write-field textarea {
+  display: block;
+  width: 100%;
+  min-height: 152px;
+  padding: 18px 18px 8px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #2c2c2c;
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 400;
+  letter-spacing: 0.015em;
+  line-height: 1.9;
+  resize: none;
+}
+
+.write-field textarea::placeholder {
+  color: #b9b9b9;
+}
+
+.write-field__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 18px 14px;
+}
+
+.write-field__hint,
+.char-count {
+  color: #a8a8a8;
+  font-size: 9px;
+  font-weight: 300;
+  letter-spacing: 0.11em;
+}
+
+.char-count {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.07em;
+}
+
+.write-field.is-invalid {
+  border-color: #b56565;
+  animation: field-shake 0.4s ease;
+}
+
+@keyframes field-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  26% {
+    transform: translateX(-4px);
+  }
+  55% {
+    transform: translateX(3px);
+  }
+  78% {
+    transform: translateX(-2px);
+  }
+}
+
+.form-error {
+  margin: 9px 0 0;
+  color: #a35454;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  line-height: 1.6;
+}
+
+.form-error[hidden] {
+  display: none;
+}
+
+.paper__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 25px;
+}
+
+.button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 22px;
+  border: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: #444444;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.11em;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.3s ease, background 0.3s ease, border-color 0.3s ease,
+    opacity 0.3s ease, transform 0.35s var(--ease-out);
+}
+
+.button:active {
+  transform: scale(0.985);
+}
+
+.button:disabled {
+  cursor: default;
+  opacity: 0.62;
+}
+
+.button--ink {
+  min-width: 126px;
+  border-color: #272727;
+  background: #272727;
+  color: #ffffff;
+  letter-spacing: 0.14em;
+}
+
+.button--ink:hover:not(:disabled) {
+  border-color: #000000;
+  background: #000000;
+}
+
+.button--ghost {
+  color: #858585;
+}
+
+.button--ghost:hover {
+  color: #292929;
+}
+
+.button--line {
+  min-height: 38px;
+  padding: 0 17px;
+  border-color: #dcdcdc;
+  background: #ffffff;
+  color: #4a4a4a;
+  font-size: 10px;
+}
+
+.button--line:hover {
+  border-color: #2c2c2c;
+  color: #1b1b1b;
+}
+
+.button__spinner {
+  display: none;
+  width: 14px;
+  height: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+}
+
+.button.is-loading .button__label {
+  opacity: 0.48;
+}
+
+.button.is-loading .button__spinner {
+  display: block;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Letter ----------------------------------------------------------- */
+
+.letter__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 27px;
+}
+
+.letter__head .eyebrow {
+  margin: 0;
+}
+
+.letter__no {
+  color: #a7a7a7;
+  font-size: 8px;
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  white-space: nowrap;
+}
+
+.letter__content {
+  margin: 0 0 34px;
+  color: #303030;
+  font-family: var(--font-serif);
+  font-size: clamp(17px, 2.05vmin, 21px);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 2.05;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.letter__content::before {
+  content: "“";
+  display: block;
+  height: 19px;
+  margin-left: -3px;
+  color: #c9c9c9;
+  font-family: Georgia, var(--font-serif);
+  font-size: 40px;
+  font-weight: 400;
+  line-height: 0.8;
+}
+
+.letter__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding-top: 19px;
+  border-top: 1px solid #eeeeee;
+}
+
+.letter__origin {
+  color: #a1a1a1;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+
+.paper__fold {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 57%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.045) 18%, rgba(0, 0, 0, 0.045) 82%, transparent);
+  pointer-events: none;
+}
+
+.paper--letter.is-egg {
+  border-color: rgba(141, 120, 78, 0.28);
+}
+
+.paper--letter.is-egg .letter__head .eyebrow {
+  color: #a38b5d;
+}
+
+.egg-note {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin: 28px 0 26px;
+  padding: 20px;
+  border: 1px solid #e9e2d3;
+  background: linear-gradient(135deg, #fbf8f1 0%, #ffffff 76%);
+  overflow: hidden;
+}
+
+.egg-note[hidden] {
+  display: none;
+}
+
+.egg-note::after {
+  content: "";
+  position: absolute;
+  right: -32px;
+  bottom: -50px;
+  width: 130px;
+  height: 130px;
+  border: 1px solid rgba(166, 143, 99, 0.16);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.overlay.is-open .egg-note:not([hidden]) {
+  animation: egg-note-in 0.65s 0.28s var(--ease-out) both;
+}
+
+@keyframes egg-note-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.egg-note__seal {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 45px;
+  height: 45px;
+  border: 1px solid rgba(166, 143, 99, 0.38);
+  border-radius: 50%;
+  color: var(--warm);
+}
+
+.egg-note__seal .icon {
+  width: 21px;
+  height: 21px;
+  stroke-width: 1.15;
+}
+
+.egg-note__body {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+.egg-note__kicker {
+  margin: 0 0 7px;
+  color: var(--warm);
+  font-size: 8px;
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  line-height: 1.4;
+}
+
+.egg-note__title {
+  margin: 0 0 7px;
+  color: #333333;
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.egg-note__desc {
+  margin: 0;
+  color: #7c766b;
+  font-size: 11px;
+  font-weight: 300;
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+
+.egg-note__saved {
+  margin: 12px 0 0;
+  color: #b2a68e;
+  font-size: 8px;
+  letter-spacing: 0.12em;
+}
+
+.egg-note__saved::before {
+  content: "";
+  display: inline-block;
+  width: 13px;
+  height: 1px;
+  margin-right: 7px;
+  vertical-align: middle;
+  background: #c7baa2;
+}
+
+/* Easter egg burst ------------------------------------------------ */
+
+.egg-fx {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.egg-fx__halo {
+  position: absolute;
+  width: 280px;
+  height: 280px;
+  margin: -140px 0 0 -140px;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgba(255, 253, 246, 0.98) 0%,
+    rgba(245, 237, 218, 0.86) 36%,
+    rgba(231, 219, 191, 0.42) 62%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: egg-halo 1.15s var(--ease-out) forwards;
+}
+
+.egg-fx__ring {
+  position: absolute;
+  width: 86px;
+  height: 86px;
+  margin: -43px 0 0 -43px;
+  border: 1px solid rgba(118, 101, 68, 0.4);
+  border-radius: 50%;
+  animation: egg-ring 0.95s var(--ease-out) forwards;
+}
+
+.egg-fx__ring:nth-child(3) {
+  animation-delay: 0.1s;
+}
+
+.egg-fx__spark {
+  position: absolute;
+  width: var(--size, 3px);
+  height: var(--size, 3px);
+  margin: calc(var(--size, 3px) / -2) 0 0 calc(var(--size, 3px) / -2);
+  border-radius: 50%;
+  background: #3c3528;
+  opacity: 0;
+  animation: egg-spark var(--dur, 0.9s) var(--delay, 0s) cubic-bezier(0.14, 0.72, 0.28, 1) forwards;
+}
+
+.egg-fx__shard {
+  position: absolute;
+  width: var(--length, 12px);
+  height: 1px;
+  margin-top: -0.5px;
+  background: rgba(114, 99, 71, 0.7);
+  transform-origin: left center;
+  opacity: 0;
+  animation: egg-shard var(--dur, 0.95s) var(--delay, 0.05s) var(--ease-out) forwards;
+}
+
+@keyframes egg-halo {
+  0% {
+    transform: scale(0.18);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+
+@keyframes egg-ring {
+  0% {
+    transform: scale(0.22);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(2.35);
+    opacity: 0;
+  }
+}
+
+@keyframes egg-spark {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.25);
+  }
+  16% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--tx), var(--ty)) scale(0.05);
+  }
+}
+
+@keyframes egg-shard {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateX(10px) scaleX(0.1);
+  }
+  20% {
+    opacity: 0.72;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateX(var(--distance)) scaleX(1);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Album drawer                                                      */
+/* ------------------------------------------------------------------ */
+
+.overlay--drawer {
+  display: block;
+  padding: 0;
+}
+
+.overlay--drawer .overlay__scrim {
+  background: rgba(247, 247, 247, 0.62);
+  backdrop-filter: blur(3.5px);
+  -webkit-backdrop-filter: blur(3.5px);
+}
+
+.drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(92vw, 522px);
+  height: 100%;
+  padding: clamp(26px, 4.1vw, 46px);
+  padding-bottom: calc(clamp(23px, 3.2vw, 38px) + env(safe-area-inset-bottom, 0px));
+  border-left: 1px solid #ededed;
+  background: #ffffff;
+  box-shadow: -28px 0 80px rgba(0, 0, 0, 0.065);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  transform: translateX(104%);
+  transition: transform 0.62s var(--ease-out);
+  scrollbar-width: thin;
+  scrollbar-color: #dedede transparent;
+}
+
+.drawer::-webkit-scrollbar {
+  width: 4px;
+}
+
+.drawer::-webkit-scrollbar-thumb {
+  background: #dedede;
+}
+
+.overlay.is-open .drawer {
+  transform: translateX(0);
+}
+
+.drawer__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.drawer__head .eyebrow {
+  margin-bottom: 12px;
+}
+
+.drawer__title {
+  margin: 0;
+  color: #242424;
+  font-family: var(--font-serif);
+  font-size: clamp(31px, 4.1vmin, 43px);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+}
+
+.drawer__close {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  margin-top: -4px;
+  margin-right: -5px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #8b8b8b;
+  cursor: pointer;
+  transition: color 0.3s ease, background 0.3s ease, transform 0.4s var(--ease-out);
+}
+
+.drawer__close svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.25;
+  stroke-linecap: round;
+}
+
+.drawer__close:hover {
+  color: #222222;
+  background: #f3f3f3;
+  transform: rotate(5deg);
+}
+
+.album-progress {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: clamp(28px, 4vh, 40px);
+}
+
+.album-progress__bar {
+  position: relative;
+  flex: 1;
+  height: 1px;
+  overflow: hidden;
+  background: #e9e9e9;
+}
+
+.album-progress__bar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: #383838;
+  transition: width 0.9s 0.2s var(--ease-out);
+}
+
+.album-progress__count {
+  color: #777777;
+  font-size: 9px;
+  font-weight: 300;
+  letter-spacing: 0.17em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.drawer__lede {
+  margin: 19px 0 clamp(24px, 3.5vh, 34px);
+  color: #929292;
+  font-size: 11px;
+  font-weight: 300;
+  letter-spacing: 0.04em;
+  line-height: 1.8;
+}
+
+.album-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(7px, 1.1vw, 11px);
+}
+
+.album-loading {
+  grid-column: 1 / -1;
+  margin: 18px 0;
+  color: #a4a4a4;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  line-height: 1.8;
+  text-align: center;
+}
+
+.album-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  aspect-ratio: 1;
+  padding: 8px 6px;
+  border: 1px solid #ededed;
+  background: #fdfdfd;
+  color: #b8b8b8;
+  text-align: center;
+}
+
+.overlay.is-open .album-tile {
+  animation: tile-in 0.55s var(--ease-out) both;
+  animation-delay: calc(0.12s + var(--i) * 22ms);
+}
+
+@keyframes tile-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.album-tile__index {
+  position: absolute;
+  top: 7px;
+  left: 8px;
+  color: #c2c2c2;
+  font-size: 7px;
+  font-weight: 300;
+  letter-spacing: 0.08em;
+  line-height: 1;
+}
+
+.album-tile__icon {
+  display: grid;
+  place-items: center;
+  width: clamp(24px, 3.4vmin, 31px);
+  height: clamp(24px, 3.4vmin, 31px);
+  color: inherit;
+}
+
+.album-tile__icon .icon {
+  width: 100%;
+  height: 100%;
+  stroke-width: 1.15;
+}
+
+.album-tile__name {
+  max-width: 100%;
+  overflow: hidden;
+  color: #b1b1b1;
+  font-size: 8px;
+  font-weight: 300;
+  letter-spacing: 0.04em;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.album-tile.is-locked .album-tile__name {
+  color: #c1c1c1;
+  letter-spacing: 0.08em;
+}
+
+.album-tile.is-unlocked {
+  border-color: #d9d9d9;
+  background: #ffffff;
+  color: #3e3e3e;
+}
+
+.album-tile.is-unlocked .album-tile__name {
+  color: #555555;
+}
+
+.album-tile.is-unlocked .album-tile__index {
+  color: #a2a2a2;
+}
+
+.album-tile.is-unlocked::after {
+  content: "";
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #404040;
+}
+
+.album-tile.is-unlocked:hover {
+  border-color: #3d3d3d;
+  transform: translateY(-2px);
+  box-shadow: 0 7px 18px rgba(0, 0, 0, 0.045);
+}
+
+.drawer__foot {
+  margin: auto 0 0;
+  padding-top: 34px;
+  color: #bbbbbb;
+  font-size: 9px;
+  font-weight: 300;
+  letter-spacing: 0.18em;
+  text-align: center;
+}
+
+/* ------------------------------------------------------------------ */
+/* Responsive                                                        */
+/* ------------------------------------------------------------------ */
+
+@media (max-width: 640px) {
+  :root {
+    --bottle-w: clamp(41px, 6.1vmin, 64px);
+    --dot-size: clamp(16px, 4.3vw, 23px);
+  }
+
+  .marker--receive {
+    top: 10.8%;
+    right: 6.2%;
+  }
+
+  .marker--throw {
+    left: 5.7%;
+    bottom: 7.2%;
+  }
+
+  .marker__button {
+    gap: 17px;
+    padding: 6px;
+  }
+
+  .marker__label {
+    font-size: clamp(16px, 4.8vw, 23px);
+    letter-spacing: 0.1em;
+  }
+
+  .album-entry {
+    right: 5%;
+    bottom: calc(2.9% + env(safe-area-inset-bottom, 0px));
+    gap: 6px;
+    font-size: 9px;
+  }
+
+  .album-entry__count {
+    min-width: 34px;
+  }
+
+  .interaction-hint {
+    bottom: 14.8%;
+    font-size: 9px;
+    letter-spacing: 0.13em;
+  }
+
+  .toast {
+    bottom: 15.5%;
+    max-width: 84vw;
+    font-size: 10px;
+  }
+
+  .paper {
+    width: min(92vw, 430px);
+    max-height: 88svh;
+    padding: 26px 22px 24px;
+  }
+
+  .paper--letter {
+    width: min(92vw, 460px);
+    padding: 31px 24px 26px;
+    overflow-y: auto;
+  }
+
+  .paper__title {
+    font-size: clamp(23px, 6.2vw, 29px);
+    max-width: 260px;
+  }
+
+  .paper__lede {
+    margin-bottom: 23px;
+    font-size: 11px;
+  }
+
+  .paper__close {
+    top: 9px;
+    right: 9px;
+  }
+
+  .write-field textarea {
+    min-height: 132px;
+    font-size: 16px;
+  }
+
+  .paper__actions {
+    margin-top: 20px;
+  }
+
+  .button {
+    min-height: 41px;
+    padding: 0 18px;
+  }
+
+  .button--ink {
+    min-width: 116px;
+  }
+
+  .letter__content {
+    font-size: clamp(16px, 4.4vw, 19px);
+    line-height: 1.95;
+    margin-bottom: 27px;
+  }
+
+  .letter__head {
+    margin-bottom: 22px;
+  }
+
+  .letter__foot {
+    align-items: flex-end;
+    gap: 12px;
+  }
+
+  .letter__origin {
+    white-space: normal;
+    line-height: 1.6;
+  }
+
+  .egg-note {
+    gap: 13px;
+    padding: 16px;
+  }
+
+  .egg-note__seal {
+    width: 39px;
+    height: 39px;
+  }
+
+  .drawer {
+    width: 100%;
+    border-left: 0;
+    padding: 28px 22px calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .drawer__title {
+    font-size: clamp(31px, 8vw, 38px);
+  }
+
+  .album-grid {
+    gap: 7px;
+  }
+
+  .album-tile {
+    gap: 5px;
+    padding: 7px 4px;
+  }
+
+  .album-tile__name {
+    font-size: 7.5px;
+  }
+
+  .album-tile__index {
+    top: 6px;
+    left: 6px;
+  }
+
+  .album-tile.is-unlocked::after {
+    right: 5px;
+    bottom: 5px;
+  }
+}
+
+@media (max-height: 620px) and (orientation: landscape) {
+  :root {
+    --bottle-w: clamp(36px, 8.2vmin, 58px);
+    --dot-size: clamp(14px, 3.3vmin, 20px);
+  }
+
+  .marker--receive {
+    top: 8%;
+    right: 5%;
+  }
+
+  .marker--throw {
+    left: 4.5%;
+    bottom: 5%;
+  }
+
+  .marker__button {
+    gap: 10px;
+  }
+
+  .marker__label {
+    font-size: 15px;
+  }
+
+  .interaction-hint,
+  .album-entry {
+    display: none;
+  }
+
+  .drawer {
+    width: min(92vw, 600px);
+    padding-top: 22px;
+  }
+
+  .album-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 360px) {
+  .album-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+  </style>
+</head>
+<body>
+  <main class="scene" id="scene" aria-label="校园墙漂流瓶">
+    <!-- 河流：极简手绘线条 -->
+    <svg class="river" viewBox="0 0 1086 1448" preserveAspectRatio="none" aria-hidden="true">
+      <g class="river-current">
+        <path d="M0 447 C52 442 92 451 158 458 C224 465 268 460 326 455 C384 450 420 449 478 456 C536 463 579 469 644 466 C709 463 756 452 818 452 C880 452 928 460 982 460 C1030 460 1058 456 1086 453"/>
+        <path class="river-current__echo" d="M0 468 C68 464 116 472 185 477 C254 482 309 476 372 474 C435 472 479 481 544 483 C609 485 655 477 718 476 C781 475 824 481 885 481 C946 481 1008 474 1086 476"/>
+      </g>
+
+      <g class="ripples">
+        <path d="M18 496 C44 492 68 492 91 496 C114 500 131 499 148 496"/>
+        <path d="M331 507 C359 503 387 504 414 508 C434 511 450 510 466 507"/>
+        <path d="M773 505 C796 502 818 502 837 505 C852 507 864 507 878 505"/>
+        <path d="M990 521 C1008 518 1025 518 1043 521 C1054 522 1065 522 1075 521"/>
+
+        <path class="ripple--faint" d="M84 521 C106 518 129 519 151 523 C167 526 182 525 198 522"/>
+        <path class="ripple--faint" d="M503 523 C524 520 545 520 564 523 C578 525 592 525 606 523"/>
+        <path class="ripple--faint" d="M904 537 C921 534 939 535 956 538 C969 540 981 539 994 537"/>
+
+        <path d="M0 546 C19 542 39 542 59 546 C79 550 97 549 116 546"/>
+        <path class="ripple--faint" d="M251 545 C270 542 289 542 307 545 C321 547 334 547 347 545"/>
+        <path class="ripple--faint" d="M686 556 C707 553 728 553 748 556 C763 558 775 558 789 556"/>
+
+        <path d="M152 573 C174 570 196 571 217 574 C233 576 246 576 261 574"/>
+        <path class="ripple--faint" d="M417 577 C438 574 459 574 479 577 C493 579 507 579 522 577"/>
+        <path class="ripple--faint" d="M838 583 C857 580 875 580 892 583 C905 585 917 585 929 583"/>
+
+        <path class="ripple--faint" d="M23 600 C43 597 62 597 80 600 C94 602 107 602 121 600"/>
+        <path d="M598 606 C618 603 637 603 655 606 C670 608 683 608 696 606"/>
+        <path class="ripple--faint" d="M1001 617 C1018 614 1035 614 1051 617 C1062 619 1073 619 1086 617"/>
+
+        <path class="ripple--faint" d="M302 633 C323 630 344 631 364 634 C379 636 393 636 407 634"/>
+        <path class="ripple--faint" d="M762 644 C784 641 805 641 825 644 C840 646 853 646 866 644"/>
+
+        <path d="M0 667 C17 664 34 664 50 667 C65 669 77 669 90 667"/>
+        <path class="ripple--faint" d="M458 679 C479 676 500 676 519 679 C534 681 547 681 561 679"/>
+
+        <path class="ripple--faint" d="M119 703 C143 700 167 700 189 703 C205 705 220 705 236 703"/>
+        <path d="M641 713 C661 710 681 710 699 713 C713 715 725 715 738 713"/>
+        <path class="ripple--faint" d="M930 724 C950 721 969 721 987 724 C1001 726 1014 726 1027 724"/>
+
+        <path class="ripple--faint" d="M17 742 C39 739 61 739 81 742 C96 744 110 744 125 742"/>
+        <path class="ripple--faint" d="M348 755 C371 752 393 752 414 755 C429 757 443 757 457 755"/>
+        <path class="ripple--faint" d="M801 769 C821 766 841 766 859 769 C873 771 886 771 899 769"/>
+
+        <path d="M0 793 C15 790 30 790 44 793 C56 795 67 795 79 793"/>
+        <path class="ripple--faint" d="M495 805 C517 802 539 802 559 805 C574 807 588 807 602 805"/>
+        <path class="ripple--faint" d="M919 823 C938 820 956 820 973 823 C986 825 997 825 1008 823"/>
+
+        <path class="ripple--faint" d="M97 844 C120 841 143 841 164 844 C179 846 192 846 206 844"/>
+        <path class="ripple--faint" d="M700 858 C722 855 744 855 764 858 C779 860 792 860 805 858"/>
+
+        <path d="M0 881 C18 878 36 878 53 881 C68 883 81 883 95 881"/>
+        <path class="ripple--faint" d="M429 900 C452 897 475 897 496 900 C511 902 525 902 539 900"/>
+        <path class="ripple--faint" d="M862 914 C883 911 904 911 924 914 C939 916 952 916 965 914"/>
+
+        <path class="ripple--faint" d="M235 937 C258 934 281 934 302 937 C317 939 331 939 345 937"/>
+        <path class="ripple--faint" d="M611 952 C631 949 651 949 669 952 C683 954 696 954 709 952"/>
+
+        <path class="ripple--faint" d="M39 974 C60 971 81 971 100 974 C114 976 127 976 141 974"/>
+        <path class="ripple--faint" d="M783 988 C804 985 825 985 844 988 C858 990 871 990 884 988"/>
+
+        <path class="ripple--faint" d="M345 1012 C367 1009 389 1009 409 1012 C424 1014 438 1014 452 1012"/>
+        <path class="ripple--faint" d="M899 1029 C918 1026 936 1026 953 1029 C966 1031 977 1031 988 1029"/>
+
+        <path class="ripple--faint" d="M497 1059 C518 1056 539 1056 558 1059 C573 1061 586 1061 600 1059"/>
+        <path class="ripple--faint" d="M98 1081 C121 1078 144 1078 165 1081 C180 1083 193 1083 207 1081"/>
+        <path class="ripple--faint" d="M677 1104 C697 1101 717 1101 735 1104 C749 1106 761 1106 774 1104"/>
+      </g>
+    </svg>
+
+    <div class="bottles-layer" id="bottles-layer"></div>
+
+    <section class="marker marker--receive" aria-label="接收终点">
+      <button class="marker__button" id="receive-button" type="button" aria-label="打开彩蛋图鉴">
+        <span class="marker__label"><span>接收</span><span>终点</span></span>
+        <span class="marker__dot" aria-hidden="true"></span>
+      </button>
+    </section>
+
+    <section class="marker marker--throw" aria-label="投掷起点">
+      <button class="marker__button" id="throw-button" type="button" aria-label="扔一个漂流瓶">
+        <span class="marker__label"><span>投掷</span><span>起点</span></span>
+        <span class="marker__dot" aria-hidden="true"></span>
+      </button>
+    </section>
+
+    <button class="album-entry" id="album-entry" type="button" aria-label="打开彩蛋图鉴">
+      <span class="album-entry__glyph" aria-hidden="true">
+        <i></i><i></i><i></i><i></i>
+      </span>
+      <span class="album-entry__text">彩蛋图鉴</span>
+      <span class="album-entry__count" id="album-entry-count">0 / 30</span>
+    </button>
+
+    <p class="interaction-hint" id="interaction-hint">轻点河中的漂流瓶，捞起一段心事</p>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </main>
+
+  <!-- 投掷漂流瓶 -->
+  <div class="overlay" id="compose-overlay" hidden>
+    <div class="overlay__scrim" data-close="compose"></div>
+    <section class="paper paper--compose" role="dialog" aria-modal="true" aria-labelledby="compose-title">
+      <button class="paper__close" type="button" data-close="compose" aria-label="关闭">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+      <p class="eyebrow">THROW / 投掷起点</p>
+      <h2 class="paper__title" id="compose-title">写一封没有地址的信</h2>
+      <p class="paper__lede">它会被河流带去某个陌生人的手里。</p>
+
+      <div class="write-field">
+        <label class="sr-only" for="bottle-content">漂流瓶内容</label>
+        <textarea id="bottle-content" maxlength="180" rows="5" placeholder="此刻想说的话……"></textarea>
+        <div class="write-field__foot">
+          <span class="write-field__hint">不必署名</span>
+          <span class="char-count" id="char-count">0 / 180</span>
+        </div>
+      </div>
+      <p class="form-error" id="compose-error" role="alert" hidden></p>
+
+      <div class="paper__actions">
+        <button class="button button--ghost" type="button" data-close="compose">再想想</button>
+        <button class="button button--ink" type="button" id="send-bottle">
+          <span class="button__label">放入河流</span>
+          <span class="button__spinner" aria-hidden="true"></span>
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- 捞起的信件 -->
+  <div class="overlay" id="letter-overlay" hidden>
+    <div class="overlay__scrim" data-close="letter"></div>
+    <section class="paper paper--letter" id="letter-card" role="dialog" aria-modal="true" aria-labelledby="letter-title">
+      <button class="paper__close" type="button" data-close="letter" aria-label="关闭">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+
+      <header class="letter__head">
+        <p class="eyebrow" id="letter-kicker">A LETTER FROM UPSTREAM</p>
+        <span class="letter__no" id="letter-no">NO. 001</span>
+      </header>
+
+      <h2 class="sr-only" id="letter-title">漂流瓶里的信</h2>
+      <blockquote class="letter__content" id="letter-content"></blockquote>
+
+      <section class="egg-note" id="egg-note" hidden aria-label="彩蛋">
+        <div class="egg-note__seal" aria-hidden="true">
+          <svg class="icon"><use href="#icon-spark" xlink:href="#icon-spark"></use></svg>
+        </div>
+        <div class="egg-note__body">
+          <p class="egg-note__kicker">你捞到了一枚彩蛋</p>
+          <h3 class="egg-note__title" id="egg-name">彩蛋 01</h3>
+          <p class="egg-note__desc" id="egg-desc">这枚彩蛋的内容，还藏在河流深处。</p>
+          <p class="egg-note__saved">已收入彩蛋图鉴</p>
+        </div>
+      </section>
+
+      <footer class="letter__foot">
+        <span class="letter__origin">来自上游 · <span id="letter-time">刚刚</span></span>
+        <button class="button button--line" type="button" id="letter-close">放回河里</button>
+      </footer>
+      <span class="paper__fold" aria-hidden="true"></span>
+    </section>
+  </div>
+
+  <!-- 彩蛋图鉴 -->
+  <div class="overlay overlay--drawer" id="album-overlay" hidden>
+    <div class="overlay__scrim" data-close="album"></div>
+    <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="album-title">
+      <header class="drawer__head">
+        <div>
+          <p class="eyebrow">EASTER EGG ALBUM</p>
+          <h2 class="drawer__title" id="album-title">彩蛋图鉴</h2>
+        </div>
+        <button class="drawer__close" type="button" data-close="album" aria-label="关闭彩蛋图鉴">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+
+      <div class="album-progress">
+        <span class="album-progress__bar"><i id="album-progress-fill"></i></span>
+        <span class="album-progress__count" id="album-count">0 / 30</span>
+      </div>
+      <p class="drawer__lede">在漂流瓶中偶遇的彩蛋，会被收藏在这里。</p>
+
+      <div class="album-grid" id="album-grid" aria-label="彩蛋列表"></div>
+
+      <p class="drawer__foot">河流还很长，慢慢相遇。</p>
+    </aside>
+  </div>
+
+  <!-- 瓶子模板 -->
+  <template id="bottle-template">
+    <div class="bottle" aria-hidden="false">
+      <button class="bottle__hit" type="button" aria-label="捞起这只漂流瓶">
+        <span class="bottle__art">
+          <svg class="bottle__svg" viewBox="0 0 100 170" aria-hidden="true">
+            <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+              <path class="bottle__outline" d="M41.5 9.4C44.2 7.2 58.2 7.2 60.7 9.5C62.1 10.7 61.9 12.8 60.7 13.7L60.4 24.9C60.4 28.8 62 31.5 65.1 34.2C74.7 42.5 80.1 55.6 80.1 71.7L80.1 143.2C80.1 152.6 74.6 158.4 65.2 158.4L34.8 158.4C25.4 158.4 19.9 152.6 19.9 143.2L19.9 71.7C19.9 55.6 25.3 42.5 34.9 34.2C38 31.5 39.6 28.8 39.6 24.9L39.3 13.8C38.1 12.9 38.3 10.7 41.5 9.4Z"/>
+              <path d="M39.8 14.1C45.7 16.5 55.3 16.4 60.2 14"/>
+              <path d="M39.6 20C45.5 22.4 54.8 22.3 60.4 20"/>
+              <path class="bottle__shine" d="M28.9 76.4C29.2 65.2 32.5 56.7 38.6 49.3"/>
+              <path class="bottle__note" d="M25.2 138.9C24.4 145.4 27.9 149.2 33.9 146L52.8 135.3C60.4 131.1 63.9 125.1 63.9 117.9C63.9 111.6 60.3 108.8 56.1 110.9L37.4 121.6C30.1 125.8 26.5 131.5 25.2 138.9Z"/>
+              <path class="bottle__note" d="M52.7 110.5C56.9 107.9 61.5 109 62.4 113C63.4 117.3 60.3 121.3 55.8 123.5C52.2 125.3 49.1 123.7 48.7 120.5C48.4 117.7 50.1 113.8 52.7 110.5Z"/>
+              <path class="bottle__note" d="M28.7 141.3C37 133.1 46.6 126.2 56.9 120.2"/>
+              <path class="bottle__note" d="M31.2 145.3C39.3 137.3 48.4 130.8 58.1 125.1"/>
+              <path class="bottle__note" d="M54.2 113.1C55.9 115 56.7 117.2 56.1 119.2"/>
+              <circle class="bottle__bubble" cx="66.7" cy="89.2" r="1.1"/>
+              <circle class="bottle__bubble" cx="63.2" cy="80.4" r=".75"/>
+            </g>
+          </svg>
+        </span>
+        <span class="bottle__wake" aria-hidden="true">
+          <svg viewBox="0 0 120 24" preserveAspectRatio="none">
+            <path d="M2 13C14 8.5 25 8.5 38 13C51 17.5 63 17.5 78 13C91 9 104 9.5 118 13"/>
+            <path d="M13 19C26 15.5 40 16 55 19C70 22 90 21.5 107 18"/>
+          </svg>
+        </span>
+      </button>
+    </div>
+  </template>
+
+  <!-- 图标库 -->
+  <svg class="svg-sprite" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="icon-spark" viewBox="0 0 24 24">
+        <path d="M12 2.8c.6 5 3.2 7.6 8.2 8.2-5 .6-7.6 3.2-8.2 8.2-.6-5-3.2-7.6-8.2-8.2 5-.6 7.6-3.2 8.2-8.2Z"/>
+      </symbol>
+      <symbol id="icon-lock" viewBox="0 0 24 24">
+        <rect x="5.5" y="10" width="13" height="10" rx="1.5"/>
+        <path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10M12 14v2.5"/>
+      </symbol>
+      <symbol id="icon-moon" viewBox="0 0 24 24"><path d="M15.5 3.8a8.2 8.2 0 1 0 4.7 12.4A8.7 8.7 0 0 1 15.5 3.8Z"/></symbol>
+      <symbol id="icon-star" viewBox="0 0 24 24"><path d="m12 3 2.6 5.8 6.1.7-4.6 4.2 1.3 6.1L12 16.7 6.6 19.8l1.3-6.1-4.6-4.2 6.1-.7L12 3Z"/></symbol>
+      <symbol id="icon-key" viewBox="0 0 24 24"><circle cx="8.2" cy="8.2" r="3.8"/><path d="m11 11 8.4 8.4M16.5 16.5l2.2-2.2M14 14l2.2-2.2"/></symbol>
+      <symbol id="icon-eye" viewBox="0 0 24 24"><path d="M2.8 12S6.2 5.8 12 5.8 21.2 12 21.2 12 17.8 18.2 12 18.2 2.8 12 2.8 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+      <symbol id="icon-feather" viewBox="0 0 24 24"><path d="M19.5 4.5c-2.2-.5-7.6.8-10.7 3.9-2 2-2.2 4.8-1.9 7.6 2.8.3 5.6.1 7.6-1.9 3.1-3.1 4.4-8.5 3.9-10.7Z"/><path d="M5 19c2.5-5.5 6-9 11.2-11.2M8.5 15.5l-2.7.3M12 12l.2-2.7"/></symbol>
+      <symbol id="icon-shell" viewBox="0 0 24 24"><path d="M12 20c-4.5 0-8-3.4-8-7.6C4 7.7 7.6 4 12 4s8 3.7 8 8.4c0 4.2-3.5 7.6-8 7.6Z"/><path d="M12 20V9M8.2 19.3l2-9.5M15.8 19.3l-2-9.5M5 14.4l4.5-5.2M19 14.4l-4.5-5.2"/></symbol>
+      <symbol id="icon-leaf" viewBox="0 0 24 24"><path d="M20 4C10 4 4 8.2 4 15.8c0 2.4 1.3 4.2 3.6 4.2C15.8 20 20 13.5 20 4Z"/><path d="M4 20c3-6 7.2-9.5 12.5-12"/></symbol>
+      <symbol id="icon-ring" viewBox="0 0 24 24"><circle cx="12" cy="13" r="6.5"/><path d="m8.7 7.2 3.3-3.7 3.3 3.7"/></symbol>
+      <symbol id="icon-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.2V12l3.2 2"/></symbol>
+      <symbol id="icon-cloud" viewBox="0 0 24 24"><path d="M7 18.5a4 4 0 0 1-.4-8 5.7 5.7 0 0 1 10.9-1.1 4.5 4.5 0 0 1 .5 9H7Z"/></symbol>
+      <symbol id="icon-wave" viewBox="0 0 24 24"><path d="M3 9c2.7-3.2 5.3-3.2 8 0s5.3 3.2 8 0M3 15c2.7-3.2 5.3-3.2 8 0s5.3 3.2 8 0"/></symbol>
+      <symbol id="icon-flame" viewBox="0 0 24 24"><path d="M12 21c-4.4 0-7-2.7-7-6.5 0-3 1.8-5.5 4.2-7.9.4 2.1 1.4 3.4 2.8 3.9C12 7.6 13 4.5 15.4 3c.4 3.5 3.6 6.2 3.6 10.5 0 4.4-3 7.5-7 7.5Z"/></symbol>
+      <symbol id="icon-flower" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><path d="M12 9.8c-1-3.6.2-5.8 2-6.5 2.2 2 .7 4.5-2 6.5Zm2.2 2.2c3.6-1 5.8.2 6.5 2-2 2.2-4.5.7-6.5-2Zm-2.2 2.2c1 3.6-.2 5.8-2 6.5-2.2-2-.7-4.5 2-6.5Zm-2.2-2.2c-3.6 1-5.8-.2-6.5-2 2-2.2 4.5-.7 6.5 2Z"/></symbol>
+      <symbol id="icon-snow" viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M20.7 7 3.3 17M8.5 4.5 12 7l3.5-2.5M8.5 19.5 12 17l3.5 2.5"/></symbol>
+      <symbol id="icon-heart" viewBox="0 0 24 24"><path d="M12 20S4 15.5 4 9.8C4 6.9 6.2 5 8.7 5c1.5 0 2.7.8 3.3 1.8C12.6 5.8 13.8 5 15.3 5 17.8 5 20 6.9 20 9.8 20 15.5 12 20 12 20Z"/></symbol>
+      <symbol id="icon-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m15.8 8.2-2.1 5.5-5.5 2.1 2.1-5.5 5.5-2.1Z"/></symbol>
+      <symbol id="icon-bell" viewBox="0 0 24 24"><path d="M6 17h12l-1.5-2.7V10a4.5 4.5 0 0 0-9 0v4.3L6 17Zm4 2.2c.5 1.2 1.2 1.8 2 1.8s1.5-.6 2-1.8"/></symbol>
+      <symbol id="icon-fish" viewBox="0 0 24 24"><path d="M20 12c-2.2-3.6-5.1-5.2-8.5-5.2C7.4 6.8 4.5 9 3 12c1.5 3 4.4 5.2 8.5 5.2 3.4 0 6.3-1.6 8.5-5.2Z"/><path d="M20 12c-1.8.4-3.4 1.5-4.5 3.2M9 10.5h.01"/></symbol>
+      <symbol id="icon-book" viewBox="0 0 24 24"><path d="M4 5.5C6.8 4 9.5 4.5 12 6c2.5-1.5 5.2-2 8-.5V18c-2.8-1.5-5.5-1-8 .5-2.5-1.5-5.2-2-8-.5V5.5Z"/><path d="M12 6v12.5"/></symbol>
+      <symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></symbol>
+      <symbol id="icon-mountain" viewBox="0 0 24 24"><path d="M2.6 19.2 9.2 6.4l3.8 7.1 2.4-4.1 6 9.8H2.6Z"/><path d="m7.4 10.2 1.8 2.8M14.8 12.2l1 1.8"/></symbol>
+      <symbol id="icon-sword" viewBox="0 0 24 24"><path d="M5.2 18.8 16.9 7.1M15.2 5.2l3.6 3.6M6.8 14.5l2.7 2.7M4.2 19.8l1.8-1.8"/></symbol>
+      <symbol id="icon-skull" viewBox="0 0 24 24"><path d="M12 3.2c-4.4 0-7 3-7 7 0 2.3 1.1 4 2.8 5l.2 3.1c0 1 .8 1.7 1.8 1.7h4.4c1 0 1.8-.7 1.8-1.7l.2-3.1c1.7-1 2.8-2.7 2.8-5 0-4-2.6-7-7-7Z"/><circle cx="9.3" cy="10.4" r="1.1"/><circle cx="14.7" cy="10.4" r="1.1"/><path d="M10.2 14.8h3.6M12 14.8v2"/></symbol>
+      <symbol id="icon-crown" viewBox="0 0 24 24"><path d="M3.2 7.8 7.8 11 12 4l4.2 7 4.6-3.2-1.5 10.1H4.7L3.2 7.8Z"/><path d="M5.2 18h13.6"/></symbol>
+      <symbol id="icon-thunder" viewBox="0 0 24 24"><path d="M13.2 2.5 5.3 13h5.1L9.1 21.5 18.7 10h-5.1l-.4-7.5Z"/></symbol>
+      <symbol id="icon-lotus" viewBox="0 0 24 24"><path d="M12 20c-4.4 0-7.8-2.6-8.9-6 2.7-.8 5.1.1 6.9 2.1C9.4 12.7 10.3 9.3 12 6c1.7 3.3 2.6 6.7 2 10.1 1.8-2 4.2-2.9 6.9-2.1-1.1 3.4-4.5 6-8.9 6Z"/><path d="M12 15.5V20"/></symbol>
+      <symbol id="icon-scroll" viewBox="0 0 24 24"><path d="M6.2 5h11.2a2.3 2.3 0 0 1 0 4.6H6.2M6.2 5H4.8a2.3 2.3 0 0 0 0 4.6h1.4m0 0v9.2h10.5a2 2 0 0 0 2-2V9.6"/><path d="M9.4 12.5h6M9.4 15.5h6"/></symbol>
+      <symbol id="icon-dragon" viewBox="0 0 24 24"><path d="M3.2 15.8c4.4.1 7.3-2.2 8.4-5.1 1.2-3.3 3.2-5.2 5.8-5.2 2.1 0 3.5 1.4 3.5 3.2 0 1.7-1.2 2.8-2.7 2.8-1.3 0-2.2-.8-2.2-2 0-.8.4-1.4 1.2-1.8"/><path d="M3.8 15.9c.5 2.3 2.4 3.8 4.7 3.8 3 0 5.4-2.2 7.3-5.2M3.8 15.9H2.2"/><path d="M15.3 8.7h.1"/></symbol>
+      <symbol id="icon-phoenix" viewBox="0 0 24 24"><path d="M4 17.4c3.5.3 5.9-1.2 7.1-3.8.8-1.8 1.1-4.3 2.8-6.6.2 2.7 1.7 4.1 3.9 4.5-1.6 1.2-2.4 2.9-2.4 5 1.9.3 3.4 1.5 4.3 3.3-3.5-.1-6.2.9-8.2 3"/><path d="M11.1 13.3c-1.6-1.1-3.2-1.5-5-1M15.5 10.6c1.4-1 2.7-1.3 4.1-1"/></symbol>
+    </defs>
+  </svg>
+  <script>
+(function () {
+  'use strict';
+  var seq = 0;
+  var pending = new Map();
+
+  window.addEventListener('message', function (event) {
+    var data = event.data;
+    if (!data || data.__cwBottle !== 'reply') return;
+    var task = pending.get(data.id);
+    if (!task) return;
+    pending.delete(data.id);
+    if (data.error) task.reject(new Error(data.error));
+    else task.resolve(data.result);
+  });
+
+  function call(method, args) {
+    return new Promise(function (resolve, reject) {
+      var id = ++seq;
+      pending.set(id, { resolve: resolve, reject: reject });
+      try {
+        parent.postMessage({ __cwBottle: 'call', id: id, method: method, args: args || [] }, '*');
+      } catch (error) {
+        pending.delete(id);
+        reject(error);
+        return;
+      }
+      setTimeout(function () {
+        if (!pending.has(id)) return;
+        pending.delete(id);
+        reject(new Error('漂流瓶服务没有响应，请稍后再试'));
+      }, 15000);
+    });
+  }
+
+  window.BottleAPI = {
+    config: { mock: false, baseUrl: '', easterEggChance: 0.3 },
+    throwBottle: function (content) { return call('throwBottle', [content]); },
+    fetchBottle: function () { return call('fetchBottle', []); },
+    fetchEasterEggAlbum: function () { return call('fetchEasterEggAlbum', []); }
+  };
+})();
+</script>
+  <script>
+(function () {
+  'use strict';
+
+  const scene = document.getElementById('scene');
+  if (!scene) return;
+
+  const refs = {
+    bottlesLayer: document.getElementById('bottles-layer'),
+    throwButton: document.getElementById('throw-button'),
+    receiveButton: document.getElementById('receive-button'),
+    albumEntry: document.getElementById('album-entry'),
+    albumEntryCount: document.getElementById('album-entry-count'),
+    hint: document.getElementById('interaction-hint'),
+    toast: document.getElementById('toast'),
+
+    composeOverlay: document.getElementById('compose-overlay'),
+    composeError: document.getElementById('compose-error'),
+    textarea: document.getElementById('bottle-content'),
+    charCount: document.getElementById('char-count'),
+    sendButton: document.getElementById('send-bottle'),
+    sendLabel: document.querySelector('#send-bottle .button__label'),
+    writeField: document.querySelector('.write-field'),
+
+    letterOverlay: document.getElementById('letter-overlay'),
+    letterCard: document.getElementById('letter-card'),
+    letterKicker: document.getElementById('letter-kicker'),
+    letterNo: document.getElementById('letter-no'),
+    letterContent: document.getElementById('letter-content'),
+    letterClose: document.getElementById('letter-close'),
+    eggNote: document.getElementById('egg-note'),
+    eggName: document.getElementById('egg-name'),
+    eggDesc: document.getElementById('egg-desc'),
+    eggIconUse: document.querySelector('#egg-note .egg-note__seal use'),
+
+    albumOverlay: document.getElementById('album-overlay'),
+    albumDrawer: document.querySelector('.drawer'),
+    albumGrid: document.getElementById('album-grid'),
+    albumCount: document.getElementById('album-count'),
+    albumProgressFill: document.getElementById('album-progress-fill'),
+    albumClose: document.querySelector('.drawer__close'),
+    template: document.getElementById('bottle-template')
+  };
+
+  const API = window.BottleAPI;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const motionFactor = reduceMotion ? 0.3 : 1;
+  // 所有漂流瓶的移动速度统一加快 20%
+  const DRIFT_SPEED_MULTIPLIER = 1.2;
+
+  const state = {
+    bottles: [],
+    stageW: 0,
+    stageH: 0,
+    lastFrame: 0,
+    busy: false,
+    sending: false,
+    activeOverlay: null,
+    previousFocus: null,
+    album: null,
+    albumPromise: null,
+    toastTimer: null,
+    hintTimer: null,
+    hintHideTimer: null,
+    returnTimer: null,
+    bottleSerial: 0
+  };
+
+  const INITIAL_BOTTLES = [
+    { x: 0.215, y: 0.316, tilt: 20, speed: 0.0165, scale: 1.03, phase: 0.14 },
+    { x: 0.435, y: 0.462, tilt: 22, speed: 0.011, scale: 1.0, phase: 0.47 },
+    { x: 0.688, y: 0.345, tilt: -7, speed: 0.014, scale: 0.95, phase: 0.74 },
+    { x: 0.866, y: 0.505, tilt: 10.5, speed: 0.0095, scale: 0.99, phase: 0.29 },
+    { x: 0.652, y: 0.58, tilt: 87, speed: 0.0125, scale: 0.97, phase: 0.61, horizontal: true }
+  ];
+
+  const isHorizontalTilt = (tilt) => Math.abs(tilt) > 55;
+
+  function clamp(value, min, max) {
+    return Math.min(max, Math.max(min, value));
+  }
+
+  function random(min, max) {
+    return min + Math.random() * (max - min);
+  }
+
+  function wait(ms) {
+    return new Promise((resolve) => window.setTimeout(resolve, ms));
+  }
+
+  function pad(number, length = 2) {
+    return String(number).padStart(length, '0');
+  }
+
+  function sanitizeIcon(icon) {
+    return /^[a-z-]+$/.test(icon || '') ? icon : 'spark';
+  }
+
+  function measureStage() {
+    const rect = scene.getBoundingClientRect();
+    state.stageW = rect.width;
+    state.stageH = rect.height;
+  }
+
+  function easeOutCubic(t) {
+    return 1 - Math.pow(1 - t, 3);
+  }
+
+  function bezierPoint(p0, p1, p2, p3, t) {
+    const u = 1 - t;
+    return {
+      x: u * u * u * p0.x + 3 * u * u * t * p1.x + 3 * u * t * t * p2.x + t * t * t * p3.x,
+      y: u * u * u * p0.y + 3 * u * u * t * p1.y + 3 * u * t * t * p2.y + t * t * t * p3.y
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Boot                                                               */
+  /* ------------------------------------------------------------------ */
+
+  function init() {
+    measureStage();
+    refs.letterCard.setAttribute('tabindex', '-1');
+    refs.albumDrawer.setAttribute('tabindex', '-1');
+
+    if ('ResizeObserver' in window) {
+      const resizeObserver = new ResizeObserver(measureStage);
+      resizeObserver.observe(scene);
+    } else {
+      window.addEventListener('resize', measureStage);
+    }
+
+    spawnInitialBottles();
+    bindUI();
+    refreshAlbum();
+    requestAnimationFrame(tick);
+    scheduleHint();
+
+    if (window.location.hash === '#/album') {
+      window.setTimeout(() => openAlbum(), 420);
+    }
+
+    runPreviewMode();
+  }
+
+  function runPreviewMode() {
+    const params = new URLSearchParams(window.location.search);
+    const preview = params.get('preview');
+    if (!preview) return;
+
+    if (preview === 'egg') {
+      window.__DRIFT_BOTTLE_FORCE_EGG__ = true;
+    }
+
+    window.setTimeout(() => {
+      if (preview === 'compose') {
+        openCompose();
+      } else if (preview === 'album') {
+        openAlbum();
+      } else if (preview === 'letter' || preview === 'egg') {
+        const bottle = state.bottles[0];
+        if (bottle) scoopBottle(bottle);
+      } else if (preview === 'throw') {
+        throwBottleIntoRiver();
+      }
+    }, 500);
+  }
+
+  function spawnInitialBottles() {
+    INITIAL_BOTTLES.forEach((config) => {
+      const bottle = createBottle({
+        ...config,
+        reveal: false,
+        state: 'drift'
+      });
+
+      bottle.el.style.transition = 'none';
+      bottle.el.style.opacity = '1';
+      bottle.el.classList.add('is-ready');
+    });
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Bottle model + motion                                              */
+  /* ------------------------------------------------------------------ */
+
+  function createBottle(config) {
+    const el = refs.template.content.firstElementChild.cloneNode(true);
+    const art = el.querySelector('.bottle__art');
+    const hit = el.querySelector('.bottle__hit');
+
+    const bottle = {
+      id: `bottle-${++state.bottleSerial}`,
+      x: config.x,
+      y: config.y,
+      tilt: config.tilt,
+      scale: config.scale || 1,
+      speed: config.speed || 0.012,
+      phase: config.phase || Math.random(),
+      state: config.state || 'drift',
+      horizontal: Boolean(config.horizontal),
+      el,
+      art,
+      enter: null
+    };
+
+    if (bottle.horizontal) {
+      el.classList.add('is-horizontal');
+    }
+
+    hit.setAttribute('aria-label', '捞起这只漂流瓶');
+    hit.addEventListener('click', (event) => {
+      event.preventDefault();
+      scoopBottle(bottle);
+    });
+
+    refs.bottlesLayer.appendChild(el);
+    state.bottles.push(bottle);
+
+    if (config.reveal === false) {
+      el.style.transition = 'none';
+      el.style.opacity = '0';
+    } else {
+      requestAnimationFrame(() => el.classList.add('is-ready'));
+    }
+
+    applyBottle(bottle, performance.now());
+    return bottle;
+  }
+
+  function applyBottle(bottle, now) {
+    const bobAmplitude = state.stageH * (reduceMotion ? 0.0012 : 0.0038);
+    const bob = Math.sin(now * 0.00105 + bottle.phase * Math.PI * 2) * bobAmplitude;
+    const rockAmplitude = reduceMotion ? 0.15 : bottle.horizontal ? 0.65 : 1.1;
+    const rock = Math.sin(now * 0.00123 + bottle.phase * Math.PI * 2 + 0.7) * rockAmplitude;
+    const x = bottle.x * state.stageW;
+    const y = bottle.y * state.stageH + bob;
+
+    bottle.el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) translateX(-50%)`;
+    bottle.el.style.zIndex = String(4 + Math.round(bottle.y * 12));
+    bottle.art.style.transform = `rotate(${(bottle.tilt + rock).toFixed(2)}deg) scale(${bottle.scale.toFixed(3)})`;
+  }
+
+  function tick(now) {
+    if (!state.lastFrame) state.lastFrame = now;
+    const delta = Math.min(0.05, Math.max(0, (now - state.lastFrame) / 1000));
+    state.lastFrame = now;
+
+    for (let index = 0; index < state.bottles.length; index += 1) {
+      const bottle = state.bottles[index];
+
+      if (bottle.state === 'drift') {
+        bottle.x += bottle.speed * DRIFT_SPEED_MULTIPLIER * delta * motionFactor;
+
+        if (bottle.x > 1.18) {
+          recycleBottle(bottle);
+        }
+      } else if (bottle.state === 'entering') {
+        updateEnteringBottle(bottle, now);
+      }
+
+      applyBottle(bottle, now);
+    }
+
+    requestAnimationFrame(tick);
+  }
+
+  function recycleBottle(bottle) {
+    bottle.x = random(-0.15, -0.05);
+    bottle.y = random(0.321, 0.515);
+    bottle.tilt = Math.random() < 0.13 ? random(81, 96) : random(-9, 24);
+    bottle.horizontal = isHorizontalTilt(bottle.tilt);
+    bottle.scale = random(0.93, 1.045);
+    bottle.speed = random(0.011, 0.019);
+    bottle.phase = Math.random();
+    bottle.el.classList.toggle('is-horizontal', bottle.horizontal);
+  }
+
+  function removeBottle(bottle) {
+    const index = state.bottles.indexOf(bottle);
+    if (index >= 0) state.bottles.splice(index, 1);
+    bottle.el.remove();
+  }
+
+  function updateEnteringBottle(bottle, now) {
+    const enter = bottle.enter;
+    if (!enter) return;
+
+    const progress = clamp((now - enter.startedAt) / enter.duration, 0, 1);
+    const eased = easeOutCubic(progress);
+    const point = bezierPoint(enter.p0, enter.p1, enter.p2, enter.p3, eased);
+
+    bottle.x = point.x;
+    bottle.y = point.y;
+    bottle.tilt = enter.startTilt + (enter.endTilt - enter.startTilt) * eased + Math.sin(progress * Math.PI) * -2.6;
+    bottle.scale = enter.startScale + (enter.endScale - enter.startScale) * eased;
+    bottle.el.style.opacity = String(clamp(progress * 2.6, 0, 1));
+
+    if (progress > 0.965 && !enter.splashed) {
+      enter.splashed = true;
+      makeRipple(enter.p3.x, enter.p3.y + 0.077, 0.09);
+    }
+
+    if (progress >= 1) {
+      finishEnteringBottle(bottle);
+    }
+  }
+
+  function finishEnteringBottle(bottle) {
+    const enter = bottle.enter;
+    bottle.enter = null;
+    bottle.state = 'drift';
+    bottle.scale = enter ? enter.endScale : 1;
+    bottle.el.style.transition = '';
+    bottle.el.style.opacity = '';
+    bottle.el.classList.remove('is-horizontal');
+    bottle.el.classList.add('is-ready');
+    showToast('漂流瓶已启程');
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Ambient effects                                                    */
+  /* ------------------------------------------------------------------ */
+
+  function makeRipple(nx, ny, widthRatio) {
+    const ripple = document.createElement('span');
+    ripple.className = 'water-ripple';
+    ripple.style.left = `${nx * 100}%`;
+    ripple.style.top = `${ny * 100}%`;
+    ripple.style.setProperty('--ripple-w', `${Math.max(56, state.stageW * (widthRatio || 0.085))}px`);
+    ripple.innerHTML = '<span></span><span></span>';
+    scene.appendChild(ripple);
+    window.setTimeout(() => ripple.remove(), 1450);
+  }
+
+  function rippleAtClientPoint(clientX, clientY) {
+    const rect = scene.getBoundingClientRect();
+    const nx = (clientX - rect.left) / rect.width;
+    const ny = (clientY - rect.top) / rect.height;
+    makeRipple(nx, ny, 0.082);
+  }
+
+  function playEggBurst(clientX, clientY) {
+    const fx = document.createElement('div');
+    fx.className = 'egg-fx';
+    fx.setAttribute('aria-hidden', 'true');
+
+    const halo = document.createElement('span');
+    halo.className = 'egg-fx__halo';
+    halo.style.left = `${clientX}px`;
+    halo.style.top = `${clientY}px`;
+    fx.appendChild(halo);
+
+    const ringOne = document.createElement('span');
+    ringOne.className = 'egg-fx__ring';
+    ringOne.style.left = `${clientX}px`;
+    ringOne.style.top = `${clientY}px`;
+    fx.appendChild(ringOne);
+
+    const ringTwo = document.createElement('span');
+    ringTwo.className = 'egg-fx__ring';
+    ringTwo.style.left = `${clientX}px`;
+    ringTwo.style.top = `${clientY}px`;
+    fx.appendChild(ringTwo);
+
+    for (let index = 0; index < 26; index += 1) {
+      const spark = document.createElement('i');
+      spark.className = 'egg-fx__spark';
+      const angle = Math.random() * Math.PI * 2;
+      const distance = random(38, 190);
+      spark.style.left = `${clientX}px`;
+      spark.style.top = `${clientY}px`;
+      spark.style.setProperty('--tx', `${Math.cos(angle) * distance}px`);
+      spark.style.setProperty('--ty', `${Math.sin(angle) * distance + random(-16, 34)}px`);
+      spark.style.setProperty('--size', `${random(1.5, 4).toFixed(1)}px`);
+      spark.style.setProperty('--dur', `${random(0.65, 1.08).toFixed(2)}s`);
+      spark.style.setProperty('--delay', `${random(0, 0.16).toFixed(2)}s`);
+      fx.appendChild(spark);
+    }
+
+    for (let index = 0; index < 14; index += 1) {
+      const shard = document.createElement('i');
+      shard.className = 'egg-fx__shard';
+      shard.style.left = `${clientX}px`;
+      shard.style.top = `${clientY}px`;
+      shard.style.setProperty('--angle', `${Math.random() * 360}deg`);
+      shard.style.setProperty('--distance', `${random(44, 132)}px`);
+      shard.style.setProperty('--length', `${random(6, 16).toFixed(1)}px`);
+      shard.style.setProperty('--delay', `${random(0.02, 0.22).toFixed(2)}s`);
+      shard.style.setProperty('--dur', `${random(0.72, 1.05).toFixed(2)}s`);
+      fx.appendChild(shard);
+    }
+
+    document.body.appendChild(fx);
+    window.setTimeout(() => fx.remove(), 1900);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Scooping                                                           */
+  /* ------------------------------------------------------------------ */
+
+  async function scoopBottle(bottle) {
+    if (state.busy || state.activeOverlay || bottle.state !== 'drift') return;
+
+    state.busy = true;
+    bottle.state = 'lifting';
+    bottle.el.classList.add('is-scooping');
+    hideHint();
+
+    const startRect = bottle.art.getBoundingClientRect();
+    rippleAtClientPoint(startRect.left + startRect.width / 2, startRect.bottom - 5);
+
+    const startTilt = bottle.tilt;
+    const startScale = bottle.scale;
+
+    bottle.art.animate(
+      [
+        { transform: `rotate(${startTilt}deg) scale(${startScale})`, offset: 0 },
+        {
+          transform: `rotate(${startTilt - 4}deg) translateY(-34px) scale(${startScale * 1.09})`,
+          offset: 0.56
+        },
+        {
+          transform: `rotate(${startTilt - 9}deg) translateY(-82px) scale(${startScale * 1.28})`,
+          offset: 1
+        }
+      ],
+      {
+        duration: reduceMotion ? 240 : 650,
+        easing: 'cubic-bezier(0.18, 0.75, 0.2, 1)',
+        fill: 'forwards'
+      }
+    );
+
+    const [result] = await Promise.allSettled([API.fetchBottle(), wait(reduceMotion ? 260 : 720)]);
+
+    if (result.status === 'rejected') {
+      resetScoop(bottle);
+      state.busy = false;
+      showToast('水面有些拥挤，请再试一次');
+      return;
+    }
+
+    const data = result.value;
+
+    if (data.hasEasterEgg) {
+      bottle.el.classList.add('is-glowing');
+      const rect = bottle.art.getBoundingClientRect();
+      playEggBurst(rect.left + rect.width / 2, rect.top + rect.height * 0.38);
+
+      bottle.art.animate(
+        [
+          {
+            transform: `rotate(${startTilt - 9}deg) translateY(-82px) scale(${startScale * 1.28})`
+          },
+          {
+            transform: `rotate(${startTilt - 15}deg) translateY(-142px) scale(${startScale * 1.68})`
+          }
+        ],
+        {
+          duration: reduceMotion ? 220 : 820,
+          easing: 'cubic-bezier(0.16, 0.75, 0.2, 1)',
+          fill: 'forwards'
+        }
+      );
+
+      refreshAlbum();
+      await wait(reduceMotion ? 240 : 920);
+    }
+
+    bottle.el.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: reduceMotion ? 100 : 300,
+      easing: 'ease-out',
+      fill: 'forwards'
+    });
+
+    await wait(reduceMotion ? 90 : 270);
+    removeBottle(bottle);
+    openLetter(data);
+    state.busy = false;
+  }
+
+  function resetScoop(bottle) {
+    bottle.state = 'drift';
+    bottle.el.classList.remove('is-scooping', 'is-glowing');
+    bottle.art.getAnimations().forEach((animation) => animation.cancel());
+    applyBottle(bottle, performance.now());
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Letter                                                             */
+  /* ------------------------------------------------------------------ */
+
+  function openLetter(data) {
+    const egg = data.hasEasterEgg ? data.easterEggInfo : null;
+    const content = data.content || '……';
+
+    refs.letterContent.textContent = content;
+    refs.letterNo.textContent = `NO. ${bottleNumber(data.bottleId)}`;
+    refs.letterCard.classList.toggle('is-egg', Boolean(egg));
+    refs.letterKicker.textContent = egg ? 'A LITTLE SERENDIPITY' : 'A LETTER FROM UPSTREAM';
+    refs.eggNote.hidden = !egg;
+
+    if (egg) {
+      refs.eggName.textContent = egg.name || '一枚彩蛋';
+      refs.eggDesc.textContent = egg.content || '这枚彩蛋的内容，还藏在河流深处。';
+      refs.eggIconUse.setAttribute('href', `#icon-${sanitizeIcon(egg.icon)}`);
+      refs.eggIconUse.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', `#icon-${sanitizeIcon(egg.icon)}`);
+      refreshAlbum();
+    }
+
+    refs.letterCard.scrollTop = 0;
+    openOverlay('letter', refs.letterOverlay, refs.letterCard);
+  }
+
+  function bottleNumber(id) {
+    const numbers = String(id || '').match(/\d+/g);
+    const value = numbers ? numbers[numbers.length - 1] : String(Date.now()).slice(-3);
+    return pad(value, 3).slice(-3);
+  }
+
+  function closeLetter() {
+    if (state.activeOverlay !== 'letter') return;
+    closeOverlay('letter');
+    scheduleReturnBottle();
+  }
+
+  function scheduleReturnBottle() {
+    window.clearTimeout(state.returnTimer);
+    state.returnTimer = window.setTimeout(() => {
+      if (state.bottles.length >= 5) return;
+      createBottle({
+        x: random(-0.12, -0.04),
+        y: random(0.33, 0.51),
+        tilt: Math.random() < 0.14 ? random(82, 94) : random(-7, 22),
+        speed: random(0.011, 0.018),
+        scale: random(0.94, 1.03),
+        phase: Math.random(),
+        state: 'drift'
+      });
+    }, 620);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Compose + throw                                                    */
+  /* ------------------------------------------------------------------ */
+
+  function openCompose() {
+    if (state.activeOverlay || state.busy) return;
+    hideHint();
+    clearComposeError();
+    updateCharCount();
+
+    if (!openOverlay('compose', refs.composeOverlay, refs.textarea)) return;
+    window.setTimeout(() => refs.textarea.focus({ preventScroll: true }), 180);
+  }
+
+  function closeCompose() {
+    if (state.activeOverlay !== 'compose' || state.sending) return;
+    closeOverlay('compose');
+  }
+
+  function updateCharCount() {
+    const count = refs.textarea.value.length;
+    refs.charCount.textContent = `${count} / 180`;
+  }
+
+  function showComposeError(message) {
+    refs.composeError.hidden = false;
+    refs.composeError.textContent = message;
+    refs.writeField.classList.add('is-invalid');
+    refs.textarea.focus({ preventScroll: true });
+  }
+
+  function clearComposeError() {
+    refs.composeError.hidden = true;
+    refs.composeError.textContent = '';
+    refs.writeField.classList.remove('is-invalid');
+  }
+
+  function setSending(isSending) {
+    state.sending = isSending;
+    refs.sendButton.disabled = isSending;
+    refs.sendButton.classList.toggle('is-loading', isSending);
+    refs.sendLabel.textContent = isSending ? '正在放入河流' : '放入河流';
+  }
+
+  async function handleSend() {
+    if (state.sending) return;
+
+    const content = refs.textarea.value.trim();
+    if (!content) {
+      showComposeError('写点什么再投进河里吧');
+      return;
+    }
+
+    clearComposeError();
+    setSending(true);
+
+    try {
+      await API.throwBottle(content);
+      refs.textarea.value = '';
+      updateCharCount();
+      closeOverlay('compose');
+      window.setTimeout(() => throwBottleIntoRiver(), 260);
+    } catch (error) {
+      showComposeError(error && error.message ? error.message : '投掷失败，请稍后再试');
+    } finally {
+      setSending(false);
+    }
+  }
+
+  function throwBottleIntoRiver() {
+    if (state.bottles.length >= 9) {
+      const removable = state.bottles.find((bottle) => bottle.state === 'drift');
+      if (removable) removeBottle(removable);
+    }
+
+    const targetY = random(0.455, 0.535);
+    const bottle = createBottle({
+      x: 0.075,
+      y: 0.835,
+      tilt: -16,
+      speed: random(0.012, 0.018),
+      scale: 0.58,
+      phase: Math.random(),
+      reveal: false,
+      state: 'entering'
+    });
+
+    bottle.el.style.transition = 'none';
+    bottle.el.style.opacity = '0';
+
+    bottle.enter = {
+      startedAt: performance.now(),
+      duration: reduceMotion ? 640 : 1900,
+      p0: { x: 0.075, y: 0.835 },
+      p1: { x: 0.035, y: 0.72 },
+      p2: { x: 0.155, y: 0.595 },
+      p3: { x: 0.235, y: targetY },
+      startTilt: -16,
+      endTilt: random(9, 23),
+      startScale: 0.58,
+      endScale: random(0.96, 1.04),
+      splashed: false
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Album                                                              */
+  /* ------------------------------------------------------------------ */
+
+  function updateAlbumBadge() {
+    const total = state.album ? state.album.total : 30;
+    const collected = state.album ? state.album.collected : 0;
+    refs.albumEntryCount.textContent = `${collected} / ${total}`;
+  }
+
+  function fetchAlbumData() {
+    if (state.albumPromise) return state.albumPromise;
+
+    state.albumPromise = API.fetchEasterEggAlbum()
+      .then((album) => {
+        state.album = album;
+        updateAlbumBadge();
+        return album;
+      })
+      .finally(() => {
+        state.albumPromise = null;
+      });
+
+    return state.albumPromise;
+  }
+
+  async function refreshAlbum() {
+    try {
+      await fetchAlbumData();
+      if (state.activeOverlay === 'album') renderAlbum();
+    } catch {
+      // 图鉴加载失败时保持原样；打开抽屉时会再次请求并展示提示
+    }
+  }
+
+  async function openAlbum() {
+    if (state.activeOverlay || state.busy) return;
+    hideHint();
+
+    if (!openOverlay('album', refs.albumOverlay, refs.albumDrawer)) return;
+
+    refs.albumGrid.replaceChildren(createAlbumMessage('正在顺着水流寻找……'));
+
+    try {
+      await fetchAlbumData();
+      renderAlbum();
+    } catch {
+      refs.albumGrid.replaceChildren(createAlbumMessage('图鉴暂时被水雾遮住了，稍后再试。'));
+    }
+  }
+
+  function closeAlbum() {
+    if (state.activeOverlay !== 'album') return;
+    closeOverlay('album');
+  }
+
+  function createAlbumMessage(message) {
+    const element = document.createElement('p');
+    element.className = 'album-loading';
+    element.textContent = message;
+    return element;
+  }
+
+  function renderAlbum() {
+    if (!state.album) return;
+
+    const { items, total, collected } = state.album;
+    const fragment = document.createDocumentFragment();
+    const safeTotal = total || items.length;
+
+    refs.albumCount.textContent = `${collected} / ${safeTotal}`;
+    refs.albumProgressFill.style.width = `${safeTotal ? (collected / safeTotal) * 100 : 0}%`;
+    refs.albumGrid.setAttribute('role', 'list');
+
+    items.forEach((item, index) => {
+      const tile = document.createElement('div');
+      const unlocked = Boolean(item.unlocked);
+      const displayName = unlocked ? item.name || `彩蛋 ${pad(item.slot || index + 1)}` : '未解锁';
+      const icon = unlocked ? sanitizeIcon(item.icon) : 'lock';
+
+      tile.className = `album-tile ${unlocked ? 'is-unlocked' : 'is-locked'}`;
+      tile.style.setProperty('--i', index);
+      tile.setAttribute('role', 'listitem');
+      tile.setAttribute(
+        'aria-label',
+        `${pad(item.slot || index + 1)} 号彩蛋，${unlocked ? `已获得：${displayName}` : '尚未获得'}`
+      );
+      tile.title = unlocked
+        ? item.content
+          ? `${displayName}：${item.content}`
+          : `${displayName}（内容待补充）`
+        : '尚未获得的彩蛋';
+
+      const indexLabel = document.createElement('span');
+      indexLabel.className = 'album-tile__index';
+      indexLabel.textContent = pad(index + 1);
+
+      const iconWrap = document.createElement('span');
+      iconWrap.className = 'album-tile__icon';
+      iconWrap.innerHTML = `<svg class="icon" aria-hidden="true"><use href="#icon-${icon}"></use></svg>`;
+
+      const name = document.createElement('span');
+      name.className = 'album-tile__name';
+      name.textContent = displayName;
+
+      tile.append(indexLabel, iconWrap, name);
+      fragment.appendChild(tile);
+    });
+
+    refs.albumGrid.replaceChildren(fragment);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Overlay lifecycle                                                  */
+  /* ------------------------------------------------------------------ */
+
+  function overlayElementFor(key) {
+    if (key === 'compose') return refs.composeOverlay;
+    if (key === 'letter') return refs.letterOverlay;
+    if (key === 'album') return refs.albumOverlay;
+    return null;
+  }
+
+  function openOverlay(key, overlay, focusTarget) {
+    if (state.activeOverlay) return false;
+
+    state.activeOverlay = key;
+    state.previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    overlay.hidden = false;
+    overlay.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('is-locked');
+    void overlay.offsetWidth;
+    overlay.classList.add('is-open');
+
+    if (focusTarget) {
+      window.setTimeout(() => focusTarget.focus({ preventScroll: true }), 150);
+    }
+
+    return true;
+  }
+
+  function closeOverlay(key) {
+    if (state.activeOverlay !== key) return;
+
+    const overlay = overlayElementFor(key);
+    if (!overlay) return;
+
+    const closeDelay = key === 'album' ? 660 : 520;
+    const restoreTarget = state.previousFocus;
+    const fallbackTarget = key === 'letter' ? refs.throwButton : refs.albumEntry;
+    const focusTarget = restoreTarget && document.contains(restoreTarget) ? restoreTarget : fallbackTarget;
+
+    state.activeOverlay = null;
+    state.previousFocus = null;
+    overlay.classList.remove('is-open');
+    overlay.setAttribute('aria-hidden', 'true');
+
+    window.setTimeout(() => {
+      overlay.hidden = true;
+      if (!state.activeOverlay) document.body.classList.remove('is-locked');
+    }, closeDelay);
+
+    if (focusTarget) {
+      window.setTimeout(() => {
+        if (!state.activeOverlay) focusTarget.focus({ preventScroll: true });
+      }, 130);
+    }
+  }
+
+  function closeByKey(key) {
+    if (key === 'compose') closeCompose();
+    else if (key === 'letter') closeLetter();
+    else if (key === 'album') closeAlbum();
+  }
+
+  function trapFocus(event) {
+    if (!state.activeOverlay) return;
+
+    const overlay = overlayElementFor(state.activeOverlay);
+    if (!overlay) return;
+
+    const focusable = Array.from(
+      overlay.querySelectorAll(
+        'button:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+      )
+    ).filter((element) => element.offsetParent !== null || element === document.activeElement);
+
+    if (!focusable.length) return;
+
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+
+    if (!focusable.includes(document.activeElement)) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus({ preventScroll: true });
+      return;
+    }
+
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus({ preventScroll: true });
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus({ preventScroll: true });
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* UI helpers                                                         */
+  /* ------------------------------------------------------------------ */
+
+  function showToast(message, duration = 2600) {
+    window.clearTimeout(state.toastTimer);
+    refs.toast.textContent = message;
+    refs.toast.classList.add('is-visible');
+    state.toastTimer = window.setTimeout(() => {
+      refs.toast.classList.remove('is-visible');
+    }, duration);
+  }
+
+  function scheduleHint() {
+    window.clearTimeout(state.hintTimer);
+    window.clearTimeout(state.hintHideTimer);
+
+    state.hintTimer = window.setTimeout(() => {
+      if (!state.activeOverlay) refs.hint.classList.add('is-visible');
+    }, 1700);
+
+    state.hintHideTimer = window.setTimeout(hideHint, 9800);
+  }
+
+  function hideHint() {
+    window.clearTimeout(state.hintTimer);
+    window.clearTimeout(state.hintHideTimer);
+    refs.hint.classList.remove('is-visible');
+  }
+
+  function bindUI() {
+    refs.throwButton.addEventListener('click', openCompose);
+    refs.receiveButton.addEventListener('click', openAlbum);
+    refs.albumEntry.addEventListener('click', openAlbum);
+    refs.sendButton.addEventListener('click', handleSend);
+    refs.letterClose.addEventListener('click', closeLetter);
+
+    refs.textarea.addEventListener('input', () => {
+      updateCharCount();
+      if (!refs.composeError.hidden) clearComposeError();
+    });
+
+    refs.textarea.addEventListener('keydown', (event) => {
+      if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+        event.preventDefault();
+        handleSend();
+      }
+    });
+
+    document.querySelectorAll('[data-close]').forEach((element) => {
+      element.addEventListener('click', () => closeByKey(element.getAttribute('data-close')));
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && state.activeOverlay) {
+        event.preventDefault();
+        closeByKey(state.activeOverlay);
+        return;
+      }
+
+      if (event.key === 'Tab') trapFocus(event);
+    });
+
+    scene.addEventListener('pointerdown', hideHint, { passive: true });
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Public debug surface (also useful for visual QA)                   */
+  /* ------------------------------------------------------------------ */
+
+  window.DriftBottleApp = {
+    openCompose,
+    openAlbum,
+    scoop(index = 0) {
+      const bottle = state.bottles[index];
+      if (bottle) scoopBottle(bottle);
+    },
+    bottleCount() {
+      return state.bottles.length;
+    }
+  };
+
+  init();
+})();
+
+  </script>
+</body>
+</html>

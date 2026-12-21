@@ -2,18 +2,23 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { loadEnv } from 'vite'
 import { normalizeAppBase } from '../src/config/deployment.ts'
+import { APPLICATIONS, type Application } from '../src/projects/applications.ts'
 
 export function projectBases() {
-  const base = (mode: string) => normalizeAppBase(loadEnv(mode, process.cwd(), 'VITE_').VITE_APP_BASE)
-  const bases = { party: base('party'), school: base('campus') }
-  if (!bases.party || !bases.school || bases.party === bases.school) {
-    throw new Error('双系统门户需要为 party 和 campus 配置不同的非根 VITE_APP_BASE')
+  const bases = {} as Record<Application, string>
+  for (const mode of APPLICATIONS) {
+    const env = loadEnv(mode, process.cwd(), 'VITE_')
+    bases[mode] = normalizeAppBase(env.VITE_APP_BASE)
+  }
+  const paths = Object.values(bases)
+  if (paths.includes('') || new Set(paths).size !== paths.length) {
+    throw new Error('联合门户中的应用需要配置不同的非根 VITE_APP_BASE')
   }
   return bases
 }
 
 export function portalHtml(bases: ReturnType<typeof projectBases>) {
   const template = readFileSync(resolve('portal.html'), 'utf8')
-  return template.replace(/\{\{(party|school)\}\}/g, (_, key: keyof typeof bases) =>
+  return template.replace(/\{\{(\w+)\}\}/g, (_, key: Application) =>
     bases[key].split('/').map(encodeURIComponent).join('/'))
 }

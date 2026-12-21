@@ -1,0 +1,477 @@
+/* 月读 · 恶魔（devil）
+ * 月读的衍生样式：顶部图带用 Pixiv 145897377（麦田与月），整页背景用 141273914（夜火与银发）。
+ * 代表色取自画面：深夜蓝黑、月金、银白、暗红。
+ * 只在 data-theme="orbis" + data-orbis-variant="devil" 生效，不影响月读空间与夜祭。
+ */
+
+[data-theme="orbis"][data-orbis-variant="devil"] {
+  --ground: #0f1220;
+  --surface: #1a1d2e;
+  --raised: #21253a;
+  --active: #2b2f49;
+  --line: #303552;
+  --card-line: #2c3150;
+  --ink: #f5f0e4;
+  --text: #ded7c9;
+  --muted: #9a92a8;
+  --blue: #d9a33f;
+  --accent: #d9a33f;
+  --accent-hover: #c48f2c;
+  --accent-ink: #1a1206;
+  --focus: #d9a33f;
+  --danger: #b8434f;
+  --field-bg: rgba(255, 255, 255, .06);
+  --field-line: rgba(217, 163, 63, .22);
+  --field-hover: rgba(217, 163, 63, .55);
+}
+
+[data-theme="orbis"][data-orbis-variant="devil"] body { background: #0f1220; color: #ded7c9; }
+[data-theme="orbis"][data-orbis-variant="devil"] ::selection { background: #d9a33f; color: #1a1206; }
+
+/* 舞台：整页背景图 + 顶部图带 */
+[data-theme="orbis"][data-orbis-variant="devil"] .theme-stage {
+  display: block !important;
+  position: fixed;
+  inset: 0;
+  z-index: -1 !important;
+  pointer-events: none;
+  overflow: clip;
+  background-image:
+    radial-gradient(140% 90% at 50% 0%, rgba(15, 18, 32, .35), rgba(15, 18, 32, .72) 70%),
+    url('/themes/devil/bg.avif');
+  background-size: cover, cover;
+  background-position: center 28%, center 28%;
+  background-repeat: no-repeat, no-repeat;
+}
+
+[data-theme="orbis"][data-orbis-variant="devil"] .app-shell { position: relative; isolation: isolate; }
+
+[data-theme="orbis"][data-orbis-variant="devil"] .theme-stage > i { position: absolute; inset: 0; display: block; }
+
+[data-theme="orbis"][data-orbis-variant="devil"] .ts-bg {
+  inset: 0 0 auto 0;
+  background-image: url('/themes/devil/hero.avif');
+  background-repeat: no-repeat;
+  background-position: center 22%;
+  background-size: cover;
+  height: clamp(320px, 40vh, 460px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 55%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 55%, transparent 100%);
+}
+
+[data-theme="orbis"][data-orbis-variant="devil"] .ts-vignette {
+  background:
+    linear-gradient(to bottom, rgba(6, 8, 16, .5) 0%, rgba(8, 10, 20, .3) 40%, rgba(15, 18, 32, .05) 100%),
+    linear-gradient(to right, rgba(7, 8, 17, .8) 0%, rgba(7, 8, 17, .45) 34%, transparent 62%);
+}
+
+/* 招牌在图上，统一改暖白 */
+[data-theme="orbis"][data-orbis-variant="devil"] :is(.ts-community-name, .ts-community-name strong) {
+  color: #fdf6e6;
+  text-shadow: 0 2px 20px rgba(4, 6, 14, .8), 0 1px 2px rgba(4, 6, 14, .65);
+}
+[data-theme="orbis"][data-orbis-variant="devil"] :is(.ts-community-name small, .ts-community-name span, .ts-community-greeting p, .ts-community-greeting span, .ts-community-counts span, .ts-community-counts strong, .ts-community-counts small) {
+  color: rgba(246, 240, 227, .86);
+  text-shadow: 0 1px 14px rgba(4, 6, 14, .8);
+}
+
+/* 动态容器别再给白底，让它透出背景 */
+[data-theme="orbis"][data-orbis-variant="devil"] .post-feed { background: transparent; }
+[data-theme="orbis"][data-orbis-variant="devil"] :is(.feed-toolbar, .feed-end) { color: #9a92a8; }
+
+[data-theme="orbis"][data-orbis-variant="devil"] :is(.ts-fx, .ts-figure) { display: none; }
+
+/* 顶部栏与品牌 */
+[data-theme="orbis"][data-orbis-variant="devil"] .site-header {
+  background: rgba(18, 21, 34, .86);
+  border-bottom: 1px solid rgba(217, 163, 63, .18);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+[data-theme="orbis"][data-orbis-variant="devil"] .brand,
+[data-theme="orbis"][data-orbis-variant="devil"] .brand > span { color: #f5f0e4; }
+[data-theme="orbis"][data-orbis-variant="devil"] .brand > svg { color: #d9a33f; }
+[data-theme="orbis"][data-orbis-variant="devil"] .brand small { color: #b9a67e; }
+[data-theme="orbis"][data-orbis-variant="devil"] .desktop-nav button { color: #b6aec2; }
+[data-theme="orbis"][data-orbis-variant="devil"] .desktop-nav button.active { color: #f5f0e4; }
+[data-theme="orbis"][data-orbis-variant="devil"] .desktop-nav button.active:after { background: #d9a33f; }
+/* 搜索框重绘：一个胶囊到底，内部不再有输入框边框 */
+[data-theme="orbis"][data-orbis-variant="devil"] .header-search {
+  background: rgba(255, 255, 255, .05);
+  border: 1px solid rgba(217, 163, 63, .26);
+  border-radius: 999px;
+  padding: 0 10px 0 14px;
+  gap: 8px;
+  height: 40px;
+  color: #b6aec2;
+  transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
+}
+[data-theme="orbis"][data-orbis-variant="devil"] .header-search > svg { color: #a89a7a; flex: none; }
+[data-theme="orbis"][data-orbis-variant="devil"] :is(.header-search input, .header-search input:focus) {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: #f0ead9;
+  font-size: 12px;
+}
+[data-theme="orbis"][data-orbis-variant="devil"] .header-search input::placeholder { color: #8b8399; }
+[data-theme="orbis"][data-orbis-variant="devil"] .header-search kbd {
+  border: 1px solid rgba(217, 163, 63, .28);
+  background: rgba(255, 255, 255, .06);
+  color: #c8bda3;
+  border-radius: 6px;
+  padding: 0 5px;
+}
+/* 聚焦时只让胶囊本身发光，输入框不要再画一圈 outline */
+[data-theme="orbis"][data-orbis-variant="devil"] .header-search input:focus-visible { outline: none; }
+
+[data-theme="orbis"][data-orbis-variant="devil"] .header-search:focus-within {
+  background: rgba(255, 255, 255, .09);
+  border-color: rgba(217, 163, 63, .7);
+  box-shadow: 0 0 0 3px rgba(217, 163, 63, .16);
+}
+[data-theme="orbis"][data-orbis-variant="devil"] :is(.login-button, .account-button) {
+  background: rgba(217, 163, 63, .14);
+  border: 1px solid rgba(217, 163, 63, .45);
+  border-radius: 999px;
+  color: #f0d9a8;
+}
+[data-theme="orbis"][data-orbis-variant="devil"] .account-button:hover { background: rgba(217, 163, 63, .24); }
+[data-theme="orbis"][data-orbis-variant="devil"] :is(.login-button:hover, .account-button:hover) { background: rgba(217, 163, 63, .24); }
+[data-theme="orbis"][data-orbis-variant="devil"] .user-menu { background: #1a1d2e; border-color: #303552; border-radius: 16px; }
+[data-theme="orbis"][data-orbis-variant="devil"] .user-menu button { color: #ded7c9; }
+[data-theme="orbis"][data-orbis-variant="devil"] .user-menu button:hover { background: #21253a; }
+
+/* 页头标题（压在图上） */
+[data-theme="orbis"][data-orbis-variant="devil"] .page-title h1 {
+  color: #fdf6e6;
+  text-shadow: 0 2px 22px rgba(4, 6, 14, .78), 0 1px 3px rgba(4, 6, 14, .6);
+}
+[data-theme="orbis"][data-orbis-variant="devil"] .page-title p,
+[data-theme="orbis"][data-orbis-variant="devil"] .page-title .page-date,
+[data-theme="orbis"][data-orbis-variant="devil"] .page-title .page-date span { color: rgba(245, 240, 228, .82); text-shadow: 0 1px 14px rgba(4, 6, 14, .7); }
+
+/* 左栏与发布框 */
+[data-theme="orbis"][data-orbis-variant="devil"] .sidebar {
+  background: rgba(26, 29, 46, .82);
+  border: 1px solid rgba(217, 163, 63, .16);
+  border-radius: 16px;
+  padding: 6px;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+[data-theme="orbis"][data-orbis-variant="devil"] .sidebar button { color: #ded7c9; }
+[data-theme="orbis"][data-orbis-variant="devil"] .sidebar button.active { background: rgba(217, 163, 63, .18); color: #fdf6e6; }
+[data-theme="orbis"][data-orbis-variant="devil"] :is(.sidebar-heading, .sidebar-heading > span) { color: #b9a67e; }
+[data-theme="orbis"][data-orbis-variant="devil"] .sidebar-footer :is(p, small, button, .mini-mark) { color: #9a92a8; }
+
+[data-theme="orbis"][data-orbis-variant="devil"] .composer {
+  background: rgba(26, 29, 46, .9);
+  border: 1px solid rgba(217, 163, 63, .18);
+}
+[data-theme="orbis"][data-orbis-variant="devil"] .composer-trigger { color: #9a92a8; }
+[data-theme="orbis"][data-orbis-variant="devil"] .composer-trigger:not(.composer-input):hover { background: #21253a; color: #f0ead9; }
+[data-theme="orbis"][data-orbis-variant="devil"] .composer-input { color: #f0ead9; background: #21253a; }
+[data-theme="orbis"][data-orbis-variant="devil"] .composer-bottom { color: #9a92a8; }
+
+/* 按钮与标签 */
+[data-theme="orbis"][data-orbis-variant="devil"] .button { background: #21253a; border: 1px solid #303552; color: #ded7c9; }
+[data-theme="orbis"][data-orbis-variant="devil"] .button.primary { background: #d9a33f; border-color: #d9a33f; color: #1a1206; }
+[data-theme="orbis"][data-orbis-variant="devil"] .button.primary:hover { background: #c48f2c; }
+[data-theme="orbis"][data-orbis-variant="devil"] .button.secondary { background: transparent; border-color: #3a4060; color: #ded7c9; }
+
+[data-theme="orbis"][data-orbis-variant="devil"] .tabs button { color: #a49bb2; }
+[data-theme="orbis"][data-orbis-variant="devil"] .tabs button.active { color: #fdf6e6; }
+[data-theme="orbis"][data-orbis-variant="devil"] .tabs button.active:after { background: #d9a33f; }
+[data-theme="orbis"][data-orbis-variant="devil"] .feed-toolbar > span { color: #9a92a8; }
+
+/* 卡片 */
+[data-theme="orbis"][data-orbis-variant="devil"] .post-card {
+  background: rgba(26, 29, 46, .92);
+  border: 1px solid rgba(217, 163, 63, .14);
+  border-radius: 16px;
+}
+[data-theme="orbis"][data-orbis-variant="devil"] .post-card:hover { border-color: rgba(217, 163, 63, .32); }
+[data-theme="orbis"][data-orbis-variant="devil"] .post-card:after { display: none; }
+[data-theme="orbis"][data-orbis-variant="devil"] .post-content-link h2 { color: #f5f0e4; }
+[data-theme="orbis"][data-orbis-variant="devil"] .post-content-link:hover h2 { color: #d9a33f; }
+[data-theme="orbis"][data-orbis-variant="devil"] .post-excerpt { color: #b7afc3; }
+[data-theme="orbis"][data-orbis-variant="devil"] .post-actions { border-top-color: #2b2f49; }
+[data-theme="orbis"][data-orbis-variant="devil"] .post-meta > .category-label { background: #21253a; border-color: #333857; color: #b9a67e; }
+[data-theme="orbis"][data-orbis-variant="devil"] .college-badge { color: #e0b96a; }
+
+/* 右栏 */
+[data-theme="orbis"][data-orbis-variant="devil"] .panel,
+[data-theme="orbis"][data-orbis-variant="devil"] :is(.empty-state, .profile-summary, .list-panel, .settings-panel) {
+  background: rgba(26, 29, 46, .92);
+  border-color: rgba(217, 163, 63, .14);
+}
+[data-theme="orbis"][data-orbis-variant="devil"] .right-rail::before {
+  content: '';
+  display: block;
+  height: 188px;
+  border-radius: 20px;
+  background-image:
+    linear-gradient(to bottom, rgba(26, 29, 46, 0) 58%, rgba(26, 29, 46, .72) 84%, #1a1d2e 100%),
+    url('/themes/devil/portrait.avif');
+  background-size: cover, cover;
+  background-position: center top, center top;
+  background-repeat: no-repeat, no-repeat;
+  border: 1px solid rgba(217, 163, 63, .18);
+  box-shadow: 0 12px 30px rgba(3, 5, 12, .55);
+}
+[data-theme="orbis"][data-orbis-variant="devil"] :is(.rail-discover, .rail-notice, .rail-footer) { color: #b7afc3; }
+[data-theme="orbis"][data-orbis-variant="devil"] .rail-discover > button { background: #21253a; border-color: #303552; }
+[data-theme="orbis"][data-orbis-variant="devil"] .rail-discover strong { color: #f0ead9; }
+[data-theme="orbis"][data-orbis-variant="devil"] .rail-discover small { color: #9a92a8; }
+
+/* 底部导航 */
+[data-theme="orbis"][data-orbis-variant="devil"] .bottom-nav {
+  background: rgba(20, 23, 37, .95);
+  border-top: 1px solid rgba(217, 163, 63, .16);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+[data-theme="orbis"][data-orbis-variant="devil"] .bottom-nav button { color: #9a92a8; }
+[data-theme="orbis"][data-orbis-variant="devil"] .bottom-nav button.active { color: #d9a33f; }
+
+/* 输入框与弹窗 */
+[data-theme="orbis"][data-orbis-variant="devil"] :is(input, textarea, select) {
+  background: #21253a;
+  border-color: #333857;
+  color: #f0ead9;
+}
+[data-theme="orbis"][data-orbis-variant="devil"] :is(input, textarea)::placeholder { color: #8b8399; }
+[data-theme="orbis"][data-orbis-variant="devil"] dialog[open] { background: #1a1d2e; border-color: #303552; color: #ded7c9; }
+[data-theme="orbis"][data-orbis-variant="devil"] ::-webkit-scrollbar-thumb { background: #3a4060; }
+
+/* 小屏：图带压矮，立绘卡收起 */
+@media (max-width: 900px) {
+  [data-theme="orbis"][data-orbis-variant="devil"] .ts-bg {
+    background-image: url('/themes/devil/hero-mobile.avif');
+    height: 200px;
+  }
+  [data-theme="orbis"][data-orbis-variant="devil"] .page-title h1 { color: #fdf6e6; }
+  [data-theme="orbis"][data-orbis-variant="devil"] .right-rail::before { height: 132px; }
+}
+
+@media (max-width: 680px) {
+  [data-theme="orbis"][data-orbis-variant="devil"] .right-rail::before { display: none; }
+}
+/* 剩下的浅色底块：工具条、加载更多、话题入口、签到寄语 */
+[data-theme="orbis"][data-orbis-variant="devil"] .feed-toolbar { background: transparent; }
+[data-theme="orbis"][data-orbis-variant="devil"] .load-more {
+  background: rgba(33, 37, 58, .9);
+  border: 1px solid #333857;
+  color: #cfc6d8;
+}
+[data-theme="orbis"][data-orbis-variant="devil"] .load-more:hover { border-color: rgba(217, 163, 63, .4); color: #f5f0e4; }
+[data-theme="orbis"][data-orbis-variant="devil"] :is(.topic-join, .checkin-quote) {
+  background: rgba(33, 37, 58, .86);
+  border-color: #333857;
+  color: #b7afc3;
+}
+[data-theme="orbis"][data-orbis-variant="devil"] :is(.topic-quote, .checkin-quote p, .checkin-quote span) { color: #b7afc3; }
+[data-theme="orbis"][data-orbis-variant="devil"] :is(.empty-state, .quiet-empty) { color: #9a92a8; }
+[data-theme="orbis"][data-orbis-variant="devil"] .empty-state h2 { color: #f0ead9; }
+/* 手机端的分类横条原本是白底，深色主题里单独压暗 */
+@media (max-width: 760px) {
+  [data-theme="orbis"][data-orbis-variant="devil"] .mobile-categories {
+    background: rgba(20, 23, 37, .95);
+    border-color: rgba(217, 163, 63, .18);
+  }
+  [data-theme="orbis"][data-orbis-variant="devil"] .mobile-categories > button {
+    background: #21253a;
+    border-color: #333857;
+    color: #b7afc3;
+  }
+  [data-theme="orbis"][data-orbis-variant="devil"] .mobile-categories > button.active {
+    background: rgba(217, 163, 63, .2);
+    border-color: rgba(217, 163, 63, .55);
+    color: #fdf6e6;
+  }
+}
+
+/* ---------- 圆角统一：小标签 / 右栏按钮 ---------- */
+[data-theme="orbis"][data-orbis-variant="devil"] .post-meta > .category-label { border-radius: 7px; }
+[data-theme="orbis"][data-orbis-variant="devil"] .college-badge { border-radius: 7px; }
+[data-theme="orbis"][data-orbis-variant="devil"] .rail-discover > button { border-radius: 14px; }
+
+/* ---------- 列表与控件：一张面板 + 分隔线（不做卡套卡） ---------- */
+[data-theme="orbis"][data-orbis-variant="devil"] .feed-toolbar {
+  background: #171a29;
+  border: 1px solid rgba(217, 163, 63, .16);
+  border-bottom: 0;
+  border-radius: 20px 20px 0 0;
+  padding: 0 22px;
+  margin-bottom: 0;
+}
+[data-theme="orbis"][data-orbis-variant="devil"] .post-feed {
+  background: #171a29;
+  border: 1px solid rgba(217, 163, 63, .16);
+  border-top: 0;
+  border-radius: 0 0 20px 20px;
+  box-shadow: 0 14px 32px rgba(3, 5, 12, .45);
+  overflow: hidden;
+}
+[data-theme="orbis"][data-orbis-variant="devil"] .post-card {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 22px 24px;
+}
+[data-theme="orbis"][data-orbis-variant="devil"] .post-card + .post-card { border-top: 1px solid rgba(217, 163, 63, .10); }
+[data-theme="orbis"][data-orbis-variant="devil"] .post-card:hover { background: rgba(217, 163, 63, .05); }
+[data-theme="orbis"][data-orbis-variant="devil"] .post-card:after { display: none; }
+[data-theme="orbis"][data-orbis-variant="devil"] .author-meta strong { color: #f4eee2; }
+[data-theme="orbis"][data-orbis-variant="devil"] .author-meta > span { color: #a99fb8; }
+[data-theme="orbis"][data-orbis-variant="devil"] :is(.avatar, .avatar-0, .avatar-1, .avatar-2, .avatar-3) {
+  background: rgba(217, 163, 63, .14);
+  color: #f0d9a8;
+  box-shadow: inset 0 0 0 1px rgba(217, 163, 63, .3);
+}
+[data-theme="orbis"][data-orbis-variant="devil"] .post-meta > .category-label {
+  background: rgba(217, 163, 63, .12);
+  border-color: rgba(217, 163, 63, .34);
+  color: #e8c98d;
+}
+[data-theme="orbis"][data-orbis-variant="devil"] :is(.reaction, .comment-action) { color: #b3aabf; }
+[data-theme="orbis"][data-orbis-variant="devil"] .reaction:hover { color: #f0d9a8; }
+[data-theme="orbis"][data-orbis-variant="devil"] .reaction.selected { color: #e8b44a; }
+[data-theme="orbis"][data-orbis-variant="devil"] .reaction.selected > svg { stroke: #e8b44a; fill: rgba(217, 163, 63, .18); }
+[data-theme="orbis"][data-orbis-variant="devil"] .tabs button { color: #a49bb2; }
+[data-theme="orbis"][data-orbis-variant="devil"] .tabs button.active { color: #f6d79a; background: none; font-weight: 650; }
+[data-theme="orbis"][data-orbis-variant="devil"] .tabs button.active:after { background: #d9a33f; }
+[data-theme="orbis"][data-orbis-variant="devil"] .post-actions { border-top-color: rgba(217, 163, 63, .12); }
+[data-theme="orbis"][data-orbis-variant="devil"] .post-content-link h2 { color: #f7f2e7; }
+[data-theme="orbis"][data-orbis-variant="devil"] .post-excerpt { color: #b9b0c7; }
+[data-theme="orbis"][data-orbis-variant="devil"] .player-toggle {
+  background: rgba(255, 255, 255, .05);
+  border-color: rgba(217, 163, 63, .3);
+  color: #e8c98d;
+}
+[data-theme="orbis"][data-orbis-variant="devil"] .player-toggle:hover { border-color: rgba(217, 163, 63, .7); color: #fdf6e6; }
+[data-theme="orbis"][data-orbis-variant="devil"] .player-toggle.hidden { background: #d9a33f; border-color: #d9a33f; color: #1a1206; }
+
+/* 播放器配色跟着主题走 */
+[data-theme="orbis"][data-orbis-variant="devil"] {
+  --fp-panel: rgba(23, 26, 41, .96);
+  --fp-card: #202438;
+  --fp-bar: #12141f;
+  --fp-line: rgba(217, 163, 63, .22);
+  --fp-ink: #f5f0e4;
+  --fp-muted: #9a92a8;
+  --fp-track: #2f3350;
+  --fp-tab-active: rgba(217, 163, 63, .14);
+  --fp-accent: #d9a33f;
+  --fp-accent-ink: #1a1206;
+  --fp-shadow: 0 16px 36px rgba(3, 5, 12, .6);
+  --fp-r: 18px;
+}
+
+/* 右栏「让此刻被听见」发布卡：深色主题里不能留浅青底 */
+[data-theme="orbis"][data-orbis-variant="devil"] .tsukuyomi-publish {
+  background: linear-gradient(160deg, rgba(217, 163, 63, .16), rgba(33, 37, 58, .94));
+  border: 1px solid rgba(217, 163, 63, .24);
+  box-shadow: 0 12px 28px rgba(3, 5, 12, .5);
+}
+[data-theme="orbis"][data-orbis-variant="devil"] .tsukuyomi-publish :is(h2, h3, strong, p) { color: #f4eee2; }
+[data-theme="orbis"][data-orbis-variant="devil"] .tsukuyomi-publish :is(.text-button, button) { color: #e8c98d; }
+
+/* ---------- 玻璃面板：让背景图透出来，别糊成一块黑板 ---------- */
+[data-theme="orbis"][data-orbis-variant="devil"] :is(.panel, .settings-panel, .profile-summary, .list-panel, .empty-state) {
+  background: rgba(23, 26, 41, .55);
+  border: 1px solid rgba(217, 163, 63, .20);
+  box-shadow: 0 18px 40px rgba(3, 5, 12, .38);
+  -webkit-backdrop-filter: blur(18px) saturate(115%);
+  backdrop-filter: blur(18px) saturate(115%);
+}
+[data-theme="orbis"][data-orbis-variant="devil"] :is(.setting-row, .section-heading) { border-color: rgba(217, 163, 63, .16); }
+[data-theme="orbis"][data-orbis-variant="devil"] .setting-row > span { color: #a99fb8; }
+[data-theme="orbis"][data-orbis-variant="devil"] .setting-row > strong { color: #f2ece0; }
+[data-theme="orbis"][data-orbis-variant="devil"] :is(.settings-panel, .panel) :is(input, textarea, select) {
+  background: rgba(255, 255, 255, .06);
+  border: 1px solid rgba(217, 163, 63, .22);
+  color: #f0ead9;
+}
+[data-theme="orbis"][data-orbis-variant="devil"] :is(.settings-panel, .panel) :is(input, textarea)::placeholder { color: #8b8399; }
+[data-theme="orbis"][data-orbis-variant="devil"] :is(.settings-panel, .panel) :is(input, textarea, select):focus {
+  background: rgba(255, 255, 255, .1);
+  border-color: rgba(217, 163, 63, .6);
+}
+
+/* 设置页的主题卡片：别在白底上发亮，改成深色玻璃 */
+[data-theme="orbis"][data-orbis-variant="devil"] .theme-option {
+  background: rgba(255, 255, 255, .05);
+  border: 1px solid rgba(217, 163, 63, .18);
+  border-radius: 14px;
+  color: #ded7c9;
+}
+[data-theme="orbis"][data-orbis-variant="devil"] .theme-option:hover { background: rgba(255, 255, 255, .08); border-color: rgba(217, 163, 63, .35); }
+[data-theme="orbis"][data-orbis-variant="devil"] .theme-option.active {
+  background: rgba(217, 163, 63, .16);
+  border-color: rgba(217, 163, 63, .6);
+  color: #fdf6e6;
+}
+[data-theme="orbis"][data-orbis-variant="devil"] .theme-option small { color: #a99fb8; }
+[data-theme="orbis"][data-orbis-variant="devil"] .theme-option :is(strong, b) { color: #f2ece0; }
+[data-theme="orbis"][data-orbis-variant="devil"] .orbis-variants > button {
+  background: rgba(255, 255, 255, .05);
+  border-color: rgba(217, 163, 63, .22);
+  color: #ded7c9;
+}
+[data-theme="orbis"][data-orbis-variant="devil"] .orbis-variants > button.active {
+  background: #d9a33f;
+  border-color: #d9a33f;
+  color: #1a1206;
+}
+
+/* ---------- 右栏卡片也走毛玻璃（之前是实心色块，背景透不出来） ---------- */
+[data-theme="orbis"][data-orbis-variant="devil"] .rail-discover > button {
+  background: rgba(23, 26, 41, .5);
+  border: 1px solid rgba(217, 163, 63, .18);
+  -webkit-backdrop-filter: blur(16px) saturate(112%);
+  backdrop-filter: blur(16px) saturate(112%);
+}
+[data-theme="orbis"][data-orbis-variant="devil"] .rail-discover > button:nth-of-type(2) {
+  background: rgba(30, 26, 45, .5);
+  border-color: rgba(217, 163, 63, .16);
+}
+[data-theme="orbis"][data-orbis-variant="devil"] .rail-discover > button:hover {
+  background: rgba(38, 41, 62, .6);
+  border-color: rgba(217, 163, 63, .34);
+}
+[data-theme="orbis"][data-orbis-variant="devil"] .checkin-panel {
+  background: rgba(23, 26, 41, .5);
+  border-color: rgba(217, 163, 63, .2);
+  -webkit-backdrop-filter: blur(16px) saturate(112%);
+  backdrop-filter: blur(16px) saturate(112%);
+}
+[data-theme="orbis"][data-orbis-variant="devil"] .tsukuyomi-publish {
+  background: linear-gradient(160deg, rgba(217, 163, 63, .16), rgba(23, 26, 41, .55));
+  -webkit-backdrop-filter: blur(16px) saturate(112%);
+  backdrop-filter: blur(16px) saturate(112%);
+}
+
+/* 活跃热力图：深色主题用暗色格 + 金色递进 */
+[data-theme="orbis"][data-orbis-variant="devil"] .activity-panel {
+  --heat-0: rgba(255, 255, 255, .07);
+  --heat-1: rgba(217, 163, 63, .28);
+  --heat-2: rgba(217, 163, 63, .48);
+  --heat-3: rgba(217, 163, 63, .7);
+  --heat-4: #e2b45c;
+  background: rgba(23, 26, 41, .55);
+  border-color: rgba(217, 163, 63, .2);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+/* 热力图里的日期选择框：深色主题别留成白块 */
+[data-theme="orbis"][data-orbis-variant="devil"] .activity-day-detail input[type="date"] {
+  background: rgba(255, 255, 255, .07);
+  border-color: rgba(217, 163, 63, .24);
+  color: #f0ead9;
+  color-scheme: dark;
+}
