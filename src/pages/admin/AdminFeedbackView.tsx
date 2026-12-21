@@ -85,7 +85,7 @@ export default function AdminFeedbackView() {
     <header className="feedback-inbox-header">
       <div className="feedback-inbox-heading"><InboxOutlined /><h2>{t('feedback.inbox')}</h2></div>
       <div className="feedback-inbox-actions">
-        <Popover trigger="click" title={t('feedback.contactImageAlt')} content={<img className="feedback-inbox-qr" src={`${import.meta.env.BASE_URL}mmexport1793304431141.jpg`} alt={t('feedback.contactImageAlt')} />}>
+        <Popover trigger="click" title={t('feedback.contactImageAlt')} content={<img className="feedback-inbox-qr" src={`${import.meta.env.BASE_URL}mmexport1793304431141.avif`} alt={t('feedback.contactImageAlt')} />}>
           <Button icon={<QrcodeOutlined />} aria-label={t('feedback.contactImageAlt')} title={t('feedback.contactImageAlt')} />
         </Popover>
         <Button icon={<ReloadOutlined />} loading={loading} aria-label={t('common.refresh')} title={t('common.refresh')} onClick={reload} />

@@ -13,7 +13,7 @@ export const PARTY_BRANDING: ProjectBranding = {
     en: 'Pioneer Index',
   },
   // 设计图背景：左上红绸、中部纪念碑，登录小窗落在右侧留白区
-  loginBackground: 'login-background.png',
+  loginBackground: 'login-party.avif',
   loginLayout: 'party',
 
   light: {

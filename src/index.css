@@ -124,7 +124,7 @@ h3 {
   align-items: center;
   justify-content: center;
   padding: 72px 24px 80px;
-  background: var(--login-bg-image, url('/login-background.png')) center center / cover no-repeat;
+  background: var(--login-bg-image, url('/login-party.avif')) center center / cover no-repeat;
 }
 
 /* 登录页左上角校名标识：叠加在背景板之上，保持原始宽高比 */

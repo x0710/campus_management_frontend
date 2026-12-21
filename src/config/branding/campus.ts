@@ -13,7 +13,7 @@ export const CAMPUS_BRANDING: ProjectBranding = {
     en: 'Campus Integrated Management System',
   },
   // 实景照片：画面主体在左，登录小窗落在右下角留白区
-  loginBackground: 'login-background.jpg',
+  loginBackground: 'login-campus.avif',
   loginLayout: 'campus',
 
   light: {
