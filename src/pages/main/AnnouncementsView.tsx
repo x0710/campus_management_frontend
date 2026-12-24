@@ -8,6 +8,8 @@
  *   故非本人公告的「编辑」按钮置灰并悬停说明原因）。
  */
 
+import DataTransfer from '../../components/transfer/DataTransfer'
+import { announcements } from '../../utils/transfer/academic'
 import CreatedDateFilter from '../../components/CreatedDateFilter'
 import type { CreatedDateQuery } from '../../api/types/common'
 import { getPortalPath } from '../../config/routes'
@@ -31,7 +33,6 @@ import type {
   AnnouncementType,
 } from '../../api/types/announcements'
 import { getCurrentUser } from '../../api/auth'
-import { extractErrorReason } from '../../api/common'
 import {
   ANNOUNCEMENT_DISPLAY_STATUS_COLOR,
   ANNOUNCEMENT_PRIORITIES,
@@ -49,11 +50,12 @@ import ErrorState from '../../components/ErrorState'
 import { formatDateTime } from '../../utils/datetime'
 import { useUserNames } from '../../composables/useUserNames'
 import { useErrorFeedback } from '../../composables/useErrorFeedback'
-import { useRequestSequence } from '../../composables/useRequestSequence'
+import { useQueryResult } from '../../hooks/useQueryResult'
 
 const { Text } = Typography
 
 /** 表头多选筛选项（value 为字符串，onFilter 时还原类型） */
+const EMPTY_LIST: AnnouncementListItem[] = []
 type TypeFilterValue = AnnouncementType
 type PriorityFilterValue = AnnouncementPriority
 
@@ -66,16 +68,11 @@ export default function AnnouncementsView({ manage = false }: { manage?: boolean
   const locale = useSettingsStore((s) => s.locale)
   const { message } = AntdApp.useApp()
   const reportError = useErrorFeedback()
-  const requests = useRequestSequence()
   const navigate = useNavigate()
   const { portalKey, moduleKey } = usePortalParams<{
     portalKey: string  // 门户键名，来源：<门户路径>，必填
     moduleKey?: string  // 模块键名，来源：<门户路径>/:moduleKey，可选
   }>()
-
-  const [items, setItems] = useState<AnnouncementListItem[]>([])
-  const [loading, setLoading] = useState(true)
-  const [errorText, setErrorText] = useState<string | null>(null)
 
   // 当前用户 uid：管理模式下用于判断某条公告是否本人发布（决定「编辑」是否可用）
   const [myUid, setMyUid] = useState<number | null>(null)
@@ -114,29 +111,14 @@ export default function AnnouncementsView({ manage = false }: { manage?: boolean
   const [createdDates, setCreatedDates] = useState<CreatedDateQuery>({})
   const [pageSize, setPageSize] = useState(DEFAULT_TABLE_PAGE_SIZE)
 
-  const load = useCallback(
-    async (force?: boolean) => {
-      const isCurrent = requests.begin()
-      setLoading(true)
-      setErrorText(null)
-      try {
-        const result = await listAllAnnouncements(force, isCurrent, createdDates)
-        if (isCurrent()) setItems(result)
-      } catch (err) {
-        if (!isCurrent()) return
-        if (axios.isAxiosError(err) && err.response?.status === 401) return
-        // 错误文案包含 HTTP 状态码与中文原因（如 403 无权限、404 目标数据不存在或已被删除）
-        setErrorText(extractErrorReason(err, t))
-      } finally {
-        if (isCurrent()) setLoading(false)
-      }
-    },
-    [t, requests, createdDates],
-  )
-
-  useEffect(() => {
-    void load()
-  }, [load])
+  const query = useCallback((force: boolean, current: () => boolean) =>
+    listAllAnnouncements(force, current, createdDates), [createdDates])
+  const { data: items = EMPTY_LIST, loading, error: errorText, refresh } = useQueryResult(query)
+  const filtered = useMemo(() => items.filter(row =>
+    (!typeFilter?.length || typeFilter.includes(row.e_type)) &&
+    (!priorityFilter?.length || priorityFilter.includes(row.priority)) &&
+    (!statusFilter?.length || statusFilter.includes(getAnnouncementDisplayStatus(row, now)))
+  ), [items, typeFilter, priorityFilter, statusFilter, now])
 
   // 批量解析发布人 ID → 姓名（通过 getUser 走会话缓存；相同 ID 不会重复请求）
   const publisherIds = useMemo(
@@ -173,7 +155,7 @@ export default function AnnouncementsView({ manage = false }: { manage?: boolean
       try {
         await deleteAnnouncement(id)
         message.success(t('publish.deleteSuccess'))
-        await load(true)
+        refresh()
       } catch (err) {
         if (axios.isAxiosError(err) && err.response?.status === 401) return
         reportError(err)
@@ -181,7 +163,7 @@ export default function AnnouncementsView({ manage = false }: { manage?: boolean
         setActingId(null)
       }
     },
-    [message, t, reportError, load],
+    [message, t, reportError, refresh],
   )
 
   // 筛选项配置（选项文本支持悬停查看完整名称）
@@ -237,7 +219,6 @@ export default function AnnouncementsView({ manage = false }: { manage?: boolean
         // 多选筛选（点击表头漏斗后勾选，可同时选多个类型）
         filters: typeFilters,
         filteredValue: typeFilter,
-        onFilter: (value, record) => record.e_type === value,
         render: (type: AnnouncementType) => (
           <Tag color={ANNOUNCEMENT_TYPE_COLOR[type]}>{t(`announcement.type_${type}`)}</Tag>
         ),
@@ -250,7 +231,6 @@ export default function AnnouncementsView({ manage = false }: { manage?: boolean
         // 多选筛选（可同时选多个等级）
         filters: priorityFilters,
         filteredValue: priorityFilter,
-        onFilter: (value, record) => record.priority === value,
         render: (priority: AnnouncementPriority) => (
           <Tag color={ANNOUNCEMENT_PRIORITY_COLOR[priority]}>
             {t(`announcement.priority_${priority}`)}
@@ -264,8 +244,6 @@ export default function AnnouncementsView({ manage = false }: { manage?: boolean
         // 展示态筛选：已发布 / 已过期
         filters: statusFilters,
         filteredValue: statusFilter,
-        onFilter: (value, record) =>
-          getAnnouncementDisplayStatus(record, now) === value,
         render: (_, record) => {
           const display = getAnnouncementDisplayStatus(record, now)
           return (
@@ -370,8 +348,12 @@ export default function AnnouncementsView({ manage = false }: { manage?: boolean
         <h3 className="panel-card-title">
           {t(manage ? 'announcement.manageTitle' : 'announcement.title')}
         </h3>
+        <DataTransfer spec={announcements} onImported={manage ? refresh : undefined}
+          disabled={loading || !!errorText} fields={{ id: '公告 ID', title: '标题', e_type: '类型', priority: '等级',
+            publisher_id: '发布者 ID', created_at: '发布时间', expire_time: '过期时间' }}
+          rows={filtered} />
         <CreatedDateFilter value={createdDates} onChange={(next) => { setPage(1); setCreatedDates(next) }} />
-        <Button icon={<ReloadOutlined />} onClick={() => void load(true)}>
+        <Button icon={<ReloadOutlined />} onClick={refresh}>
           {t('common.refresh')}
         </Button>
       </header>
@@ -379,14 +361,14 @@ export default function AnnouncementsView({ manage = false }: { manage?: boolean
         {errorText ? (
           <ErrorState
             message={errorText}
-            onRetry={() => void load(true)}
+            onRetry={refresh}
           />
         ) : (
           <Table<AnnouncementListItem>
             rowKey="id"
             loading={loading}
             columns={columns}
-            dataSource={items}
+            dataSource={filtered}
             scroll={{ x: manage ? 1090 : 960 }}
             pagination={paginationConfig}
             onChange={(nextPagination, filters) => {

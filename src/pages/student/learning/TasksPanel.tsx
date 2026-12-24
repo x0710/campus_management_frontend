@@ -1,3 +1,6 @@
+import DataTransfer from '../../../components/transfer/DataTransfer'
+import { tasks as taskImport } from '../../../utils/transfer/personal'
+import { allPages } from '../../../utils/transfer/exportRows'
 import { CheckCircleOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
 import { App as AntdApp, Button, DatePicker, Form, Input, Modal, Pagination, Popconfirm, Select, Space, Switch, Tag } from 'antd'
 import ResponsiveTable, { type ListColumn } from '../../../components/ResponsiveTable'
@@ -5,7 +8,7 @@ import { useQueryResult } from '../../../hooks/useQueryResult'
 import { formatUnix } from '../../../utils/datetime'
 import dayjs, { type Dayjs } from 'dayjs'
 import axios from 'axios'
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 
 import { extractErrorReason } from '../../../api/common'
 import { createLearningTask, deleteLearningTask, queryLearningTasks, updateLearningTask } from '../../../api/learning'
@@ -38,10 +41,10 @@ export default function TasksPanel() {
   const [editing, setEditing] = useState<LearningTask | null>(null)
   const [saving, setSaving] = useState(false)
 
+  const filters = useMemo(() => status === 'all' ? {} : { completed: status === 'done' }, [status])
   const query = useCallback((force: boolean) => queryLearningTasks({
-    page, page_size: LEARNING_PAGE_SIZE,
-    ...(status === 'all' ? {} : { completed: status === 'done' }),
-  }, force), [page, status])
+    ...filters, page, page_size: LEARNING_PAGE_SIZE,
+  }, force), [page, filters])
   const { data, loading, error, refresh } = useQueryResult(query)
   const { data: tasks = [], total = 0 } = data ?? {}
 
@@ -217,6 +220,8 @@ export default function TasksPanel() {
         <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
           {t('learningCenter.addTask')}
         </Button>
+        <DataTransfer disabled={loading || !!error} spec={taskImport} onImported={refresh}
+          rows={allPages(p => queryLearningTasks({ ...filters, ...p }, true))} />
         <Button icon={<ReloadOutlined />} onClick={refresh}>
           {t('common.refresh')}
         </Button>

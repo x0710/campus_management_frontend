@@ -19,6 +19,9 @@
  * 所有 GET 均走会话缓存，写操作后自动失效缓存并刷新表格。
  */
 
+import DataTransfer from '../../components/transfer/DataTransfer'
+import { approvalFields } from '../../utils/transfer/reports'
+import { arrayPages } from '../../utils/transfer/exportRows'
 import BatchPartyApprovalModal, { type BatchApprovalItem } from '../../components/BatchPartyApprovalModal'
 import { isPartyScoreStepActionable } from '../../config/partyScoreApproval'
 import { useRequestSequence } from '../../composables/useRequestSequence'
@@ -270,17 +273,12 @@ export default function PartyScoreApprovalView() {
     [t],
   )
 
-  const filteredRows = useMemo(
-    () =>
-      rows.filter((row) => {
-        const statusOk = statusFilter.length === 0 || statusFilter.includes(displayStatus(row))
-        const applicantOk = applicantFilter === null || row.score?.user_id === applicantFilter
-        const organizationOk =
-          organizationFilter === null || row.step.organization_id === organizationFilter
-        return statusOk && applicantOk && organizationOk
-      }),
-    [rows, statusFilter, applicantFilter, organizationFilter],
-  )
+  const filterRows = useCallback((items: ApprovalRow[]) =>
+    items.filter(row => (!statusFilter.length || statusFilter.includes(displayStatus(row)))
+      && (applicantFilter === null || row.score?.user_id === applicantFilter)
+      && (organizationFilter === null || row.step.organization_id === organizationFilter)),
+    [statusFilter, applicantFilter, organizationFilter])
+  const filteredRows = useMemo(() => filterRows(rows), [filterRows, rows])
 
   const applicantIds = useMemo(
     () =>
@@ -415,6 +413,20 @@ export default function PartyScoreApprovalView() {
         <header className="panel-card-header">
           <h3 className="panel-card-title">{t('partyScoreApproval.title')}</h3>
           <div className="approval-toolbar" style={{ flexWrap: 'wrap' }}>
+            <DataTransfer name={['积分审批', 'Score approvals']} disabled={loading || !!error}
+              fields={{ ...approvalFields, applicant_id: '申请人 ID', requested_score: '申请分数', approved_score: '核定分数' }}
+              rows={async current => {
+                const me = await getCurrentUser()
+                return arrayPages(PARTY_SCORE_APPROVAL_PAGE_SIZE, p => queryPartyScoreApprovals({
+                  ...p, ...createdDates, approver_id: me.uid, applicant_id: applicantFilter ?? undefined,
+                  organization_id: organizationFilter ?? undefined,
+                }, true), async steps => {
+                  const scores = await fetchPartyScoreMap(steps.map(step => step.instance_id), true)
+                  return filterRows(steps.map(step => ({ step, score: scores.get(step.instance_id) ?? null })))
+                    .map(({ step, score }) => ({ ...step, applicant_id: score?.user_id,
+                      requested_score: score?.requested_score, approved_score: score?.approved_score }))
+                })(current)
+              }} />
             <CreatedDateFilter label={t('common.approvalCreatedDateRange')} value={createdDates} onChange={(next) => { setPage(1); setCreatedDates(next) }} />
             <Select<ApprovalStepStatus[]>
               mode="multiple"

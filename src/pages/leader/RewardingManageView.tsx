@@ -13,6 +13,9 @@
  * 表单弹窗为可复用组件 RewardingFormModal（新增/编辑/详情三模式共用）。
  */
 
+import DataTransfer from '../../components/transfer/DataTransfer'
+import { rewards } from '../../utils/transfer/academic'
+import { allPages } from '../../utils/transfer/exportRows'
 import { useRequestSequence } from '../../composables/useRequestSequence'
 import CreatedDateFilter from '../../components/CreatedDateFilter'
 import type { CreatedDateQuery } from '../../api/types/common'
@@ -180,6 +183,19 @@ export default function RewardingManageView() {
   /** 统一错误提示：带 HTTP 状态码与中文原因（代码要求 9） */
   const reportError = useErrorFeedback()
 
+  const filters = useMemo(() => ({
+    ...createdDates,
+    ...(keyword.trim() ? { keyword: keyword.trim() } : {}),
+    ...(applied.uid !== null ? { uid: applied.uid } : {}),
+    ...(applied.amountMin !== null ? { amount_min: Math.round(applied.amountMin * 100) } : {}),
+    ...(applied.amountMax !== null ? { amount_max: Math.round(applied.amountMax * 100) } : {}),
+    ...(applied.dateRange
+      ? {
+          from_at: applied.dateRange[0].startOf('day').toISOString(),
+          to_at: applied.dateRange[1].endOf('day').toISOString(),
+        }
+      : {}),
+  }), [createdDates, keyword, applied])
   const requests = useRequestSequence()
   const load = useCallback(async () => {
     const isCurrent = requests.begin()
@@ -187,21 +203,7 @@ export default function RewardingManageView() {
     setError(null)
     try {
       const res = await queryRewardings(
-        {
-          page,
-          ...createdDates,
-          page_size: REWARDING_PAGE_SIZE,
-          ...(keyword.trim() ? { keyword: keyword.trim() } : {}),
-          ...(applied.uid !== null ? { uid: applied.uid } : {}),
-          ...(applied.amountMin !== null ? { amount_min: Math.round(applied.amountMin * 100) } : {}),
-          ...(applied.amountMax !== null ? { amount_max: Math.round(applied.amountMax * 100) } : {}),
-          ...(applied.dateRange
-            ? {
-                from_at: applied.dateRange[0].startOf('day').toISOString(),
-                to_at: applied.dateRange[1].endOf('day').toISOString(),
-              }
-            : {}),
-        },
+        { ...filters, page, page_size: REWARDING_PAGE_SIZE },
         reload.force,
       )
       if (!isCurrent()) return
@@ -216,7 +218,7 @@ export default function RewardingManageView() {
     } finally {
       if (isCurrent()) setLoading(false)
     }
-  }, [page, keyword, applied, reload.seq, reload.force, t, createdDates, requests])
+  }, [page, filters, reload.seq, reload.force, t, requests])
 
   useEffect(() => {
     void load()
@@ -355,6 +357,9 @@ export default function RewardingManageView() {
         <header className="panel-card-header">
           <h3 className="panel-card-title">{t('rewarding.title')}</h3>
           <div className="approval-toolbar">
+            <DataTransfer spec={rewards} fields={{ id: '记录 ID', ...rewards.fields, created_at: '创建时间' }}
+              rows={allPages(p => queryRewardings({ ...filters, ...p }, true))}
+              onImported={() => setReload(r => ({ seq: r.seq + 1, force: true }))} />
             <CreatedDateFilter value={createdDates} onChange={(next) => { setPage(1); setCreatedDates(next) }} />
             <Input.Search
               allowClear

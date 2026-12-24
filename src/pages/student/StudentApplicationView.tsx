@@ -11,6 +11,8 @@
  * 细节见 api/studentApplications.ts 与 config/studentApplication.ts。
  * 页面不展示任何分数字段，避免被误认为党员积分申报。
  */
+import DataTransfer from '../../components/transfer/DataTransfer'
+import { applicationFields } from '../../utils/transfer/reports'
 import { ReloadOutlined } from '@ant-design/icons'
 import { App as AntdApp, Button, Empty, Form, Input, Select, Spin, Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
@@ -265,7 +267,7 @@ export default function StudentApplicationView() {
   }, [reportError])
 
   /** 我的申请：显式按 user_id 过滤；uid 就绪前返回空页占位，避免短暂展示他人数据 */
-  const { data, total, loading, error, page, pageSize, setPage, setPageSize, reload, refresh, dateQuery, setDateQuery } =
+  const { exportRows, data, total, loading, error, page, pageSize, setPage, setPageSize, reload, refresh, dateQuery, setDateQuery } =
     usePaginated<PartyScore>(
       async (query, force) => {
         if (myUid === null) {
@@ -499,6 +501,7 @@ export default function StudentApplicationView() {
       <section className="panel-card">
         <header className="panel-card-header">
           <h3 className="panel-card-title">{t('studentApplication.listTitle')}</h3>
+          <DataTransfer rows={exportRows} disabled={loading || !!error} name={['学生申请', 'Applications']} fields={applicationFields} />
           <CreatedDateFilter value={dateQuery} onChange={setDateQuery} />
           <Button icon={<ReloadOutlined />} onClick={refresh}>
             {t('common.refresh')}

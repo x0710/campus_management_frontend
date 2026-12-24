@@ -1,3 +1,4 @@
+import DataTransfer from '../../../components/transfer/DataTransfer'
 import { EditOutlined } from '@ant-design/icons'
 import { App as AntdApp, Button, Empty, InputNumber, Modal, Progress, Skeleton, Space, Statistic } from 'antd'
 import ResponsiveTable, { type ListColumn } from '../../../components/ResponsiveTable'
@@ -94,6 +95,8 @@ export default function CreditsPanel() {
             title={t('learningCenter.remainingCredit')}
             value={credits.remaining_credit ?? '—'}
           />
+          <DataTransfer name={['分类学分', 'Credits by category']} rows={credits.categories}
+            fields={{ course_type: '课程类型', earned_credit: '已获学分', passed_courses: '通过课程数' }} />
           <Button icon={<EditOutlined />} onClick={() => {
             setGoalDraft(target)
             setGoalOpen(true)

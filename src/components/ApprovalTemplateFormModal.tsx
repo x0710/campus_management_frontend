@@ -1,3 +1,4 @@
+import { newApprovalCode } from '../utils/approvalCode'
 /** 审批模板表单弹窗（新增 / 编辑 / 查看，含审批步骤管理入口）。 */
 
 import { usePortalParams } from '../hooks/usePortalParams'
@@ -342,10 +343,7 @@ export default function ApprovalTemplateFormModal({
         const createdId = await createApprovalTemplate({
           // 后端创建接口要求必传所属组织 ID（该校验由表单必填规则保证）
           organization_id: values.organization_id as number,
-          // 使用 128 位随机值生成全局唯一编码，兼容非 HTTPS 内网环境。
-          code: `approval_${Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
-            byte.toString(16).padStart(2, '0'),
-          ).join('')}`,
+          code: newApprovalCode(),
           name: values.name.trim(),
           business_type: businessType,
           enabled: values.enabled,

@@ -8,6 +8,9 @@
  * 批阅提交时回传「打开批阅弹窗时看到的 revision」，避免并发提交导致批阅错版本。
  * 所有写操作成功后强制刷新作业列表与提交名单（代码要求 25），并刷新本教学班列表数据。
  */
+import DataTransfer from '../../components/transfer/DataTransfer'
+import { assignments as assignmentImport } from '../../utils/transfer/academic'
+import { allPages } from '../../utils/transfer/exportRows'
 import { PlusOutlined, ReloadOutlined } from '@ant-design/icons'
 import {
   App as AntdApp,
@@ -528,6 +531,9 @@ export default function OfferingAssignmentPanel({
             offeringsLoading ? t('common.loading') : t('teachingOffering.assignmentNoOfferings')
           }
         />
+        {offeringId !== null && <DataTransfer key={offeringId} spec={assignmentImport(offeringId)}
+          rows={allPages(p => queryOfferingAssignments(offeringId, p, true))}
+          onImported={refreshAssignments} />}
         <Button
           type="primary"
           icon={<PlusOutlined />}
@@ -668,6 +674,11 @@ export default function OfferingAssignmentPanel({
         footer={<Button onClick={() => setSubmissionTarget(null)}>{t('common.close')}</Button>}
         onCancel={() => setSubmissionTarget(null)}
       >
+        {submissionTarget && <DataTransfer key={submissionTarget.id} name={['作业提交名单', 'Submissions']}
+          disabled={submissionLoading || !!submissionError}
+          fields={{ student_id: '学生 ID', student_no: '学号', name: '姓名', revision: '版本', score: '分数',
+            feedback: '评语', submitted_at: '提交时间', reviewed_at: '批阅时间' }}
+          rows={allPages(p => queryCourseAssignmentSubmissions(submissionTarget.id, p, true))} />}
         {submissionError ? (
           <ErrorState message={submissionError} onRetry={refreshSubmissions} />
         ) : (

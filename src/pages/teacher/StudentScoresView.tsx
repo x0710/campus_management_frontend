@@ -15,6 +15,12 @@
  *   - 弹窗内双击某条成绩，通过 GET /api/examinations/{id} 加载该条成绩的完整详情。
  */
 
+import { withDetails } from '../../utils/transfer/exportRows'
+import DataTransfer from '../../components/transfer/DataTransfer'
+import { scores as scoreImport } from '../../utils/transfer/academic'
+import { inScope } from '../../utils/transfer/workbook'
+import { useUserPermissions } from '../../composables/useUserPermissions'
+import { mapInBatches } from '../../utils/mapInBatches'
 import { isEntryActionTarget } from '../../utils/entryInteraction'
 import { ReloadOutlined } from '@ant-design/icons'
 import { Button, Descriptions, Modal, Select, Table, Tag, Typography } from 'antd'
@@ -220,6 +226,7 @@ function ScoreDetailTable({
  * @returns 类型：Element
  */
 export default function StudentScoresView() {
+  const permissions = useUserPermissions()
   const t = useT()
   const locale = useSettingsStore((s) => s.locale)
 
@@ -449,6 +456,11 @@ export default function StudentScoresView() {
         <header className="panel-card-header">
           <h3 className="panel-card-title">{t('teacherGrades.title')}</h3>
           <div className="student-toolbar">
+            <DataTransfer key={orgFilter} spec={inScope(scoreImport, 'uid', new Set(filteredStudents.map(s => s.uid)))}
+              disabled={loading || !!errorText} fields={{ id: '成绩 ID', ...scoreImport.fields }}
+              rows={withDetails(async current => (await mapInBatches(filteredStudents, async student =>
+                current() ? listAllScoresForUser(student.uid, true, current) : [], 6)).flat(), row => getScore(row.id, true))}
+              onImported={!permissions.loading && permissions.can('examination.create') ? doRefresh : undefined} />
             <Select<'all' | number>
               style={{ minWidth: 200 }}
               value={orgFilter}

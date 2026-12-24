@@ -1,5 +1,7 @@
 /** 成员详情 - 请假页签：请假审批记录查询与详情。 */
 
+import DataTransfer from '../../../components/transfer/DataTransfer'
+import { leaveFields } from '../../../utils/transfer/reports'
 import CreatedDateFilter from '../../../components/CreatedDateFilter'
 import type { CreatedDateQuery } from '../../../api/types/common'
 
@@ -134,6 +136,8 @@ export default function LeaveTab({ uid, t }: { uid: number; t: TranslateFn }) {
   return (
     <>
       <div className="approval-toolbar approval-toolbar-right" style={{ marginBottom: 12 }}>
+            <DataTransfer key={uid} disabled={loading || !!error} name={['请假记录', 'Leave']} fields={{ ...leaveFields, reason: '请假原因' }}
+              rows={rows.map(row => ({ ...row.detail, status: row.status }))} />
             <CreatedDateFilter label={t('common.approvalCreatedDateRange')} value={createdDates} onChange={(next) => { setPage(1); setCreatedDates(next) }} />
         <Tooltip title={t('memberDetail.refreshHint')}>
           <Button icon={<ReloadOutlined />} onClick={() => setReloadSeq((s) => s + 1)}>

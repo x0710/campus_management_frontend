@@ -9,6 +9,8 @@
  * 约束：页面固定布局（表头与筛选固定、表格区域滚动）；错误提示含 HTTP 状态码；
  *      行内按钮不触发行点击；所有文案走 useT() 的 teachingOffering.* 命名空间。
  */
+import DataTransfer from '../../components/transfer/DataTransfer'
+import { offerings } from '../../utils/transfer/academic'
 import { EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
 import {
   App as AntdApp,
@@ -561,6 +563,9 @@ export default function TeachingOfferingView() {
             setAvailability(value)
           }}
         />
+        <DataTransfer spec={offerings} onImported={refreshList} disabled={loading || !!error}
+          fields={{ id: '教学班 ID', course_name: '课程', teacher_name: '教师', status: '状态', enrolled_count: '已选人数', ...offerings.fields }}
+          rows={rows.flatMap(row => row.sessions.length ? row.sessions.map(session => ({ ...row, ...session })) : [row])} />
         <Button icon={<ReloadOutlined />} onClick={refreshList} loading={loading}>
           {t('common.refresh')}
         </Button>

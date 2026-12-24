@@ -16,6 +16,9 @@
  * 界面统一展示「暂无法查询」，避免用约定表填充出虚假数据（代码要求 8）。
  */
 
+import DataTransfer from '../../components/transfer/DataTransfer'
+import { scores as scoreImport } from '../../utils/transfer/academic'
+import { withDetails } from '../../utils/transfer/exportRows'
 import { useRequestSequence } from '../../composables/useRequestSequence'
 import CreatedDateFilter from '../../components/CreatedDateFilter'
 import type { CreatedDateQuery } from '../../api/types/common'
@@ -273,6 +276,8 @@ export default function GradesView() {
         <header className="panel-card-header">
           <h3 className="panel-card-title">{t('grades.title')}</h3>
           <div className="student-toolbar">
+            <DataTransfer spec={scoreImport} fields={{ id: '成绩 ID', ...scoreImport.fields }}
+              rows={withDetails(filtered, row => getScore(row.id))} disabled={loading || !!error} />
             <CreatedDateFilter value={createdDates} onChange={(next) => { setPage(1); setCreatedDates(next) }} />
             <Tooltip title={t('grades.semesterFilterHint')}>
               <Select

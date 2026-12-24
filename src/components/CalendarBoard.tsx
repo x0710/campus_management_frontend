@@ -12,6 +12,10 @@
  * - 数据与详情请求由 useCalendarEvents 提供，本组件只负责渲染与交互。
  * - 明暗主题：颜色取自 CSS 变量与 antd token，随全局主题切换。
  */
+import DataTransfer from '../components/transfer/DataTransfer'
+import { calendar } from '../utils/transfer/academic'
+import { getEvent } from '../api/calendars'
+import { withDetails } from '../utils/transfer/exportRows'
 import {
   CalendarOutlined,
   ClockCircleOutlined,
@@ -186,6 +190,15 @@ export default function CalendarBoard({
             />
             <span className="calendar-toolbar-title">{formatMonthLabel(value, locale)}</span>
             <span className="calendar-toolbar-spacer" />
+            <DataTransfer spec={calendar} disabled={loading || !!error}
+              onImported={renderEventActions ? () => onRefresh(true) : undefined}
+              rows={withDetails([...new Map([...eventsByDay]
+                .filter(([key]) => dayjs(key).isSame(value, 'month'))
+                .flatMap(([, events]) => events.map(e => [e.id, e] as const))).values()], async row => {
+                const event = await getEvent(row.id, true)
+                return { ...event, start_date: dayjs(event.start_date).format(CALENDAR_DAY_KEY),
+                  end_date: dayjs(event.end_date).format(CALENDAR_DAY_KEY) }
+              })} />
             {toolbarExtra}
             <Tooltip title={t('common.refresh')}>
               <Button

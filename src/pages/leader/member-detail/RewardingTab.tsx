@@ -1,5 +1,9 @@
 /** 成员详情 - 奖励页签：奖励记录增删改。 */
 
+import DataTransfer from '../../../components/transfer/DataTransfer'
+import { rewards } from '../../../utils/transfer/academic'
+import { inScope } from '../../../utils/transfer/workbook'
+import { allPages } from '../../../utils/transfer/exportRows'
 import CreatedDateFilter from '../../../components/CreatedDateFilter'
 import type { CreatedDateQuery } from '../../../api/types/common'
 
@@ -243,6 +247,9 @@ export default function RewardingTab({
   return (
     <>
       <div className="approval-toolbar approval-toolbar-right" style={{ marginBottom: 12, flexWrap: 'wrap' }}>
+        <DataTransfer key={uid} disabled={loading || !!error} spec={inScope(rewards, 'uid', new Set([uid]))}
+          onImported={readOnly ? undefined : () => setReload(r => ({ seq: r.seq + 1, force: true }))}
+          rows={allPages(p => queryRewardings({ ...createdDates, ...p, uid }, true))} />
         <CreatedDateFilter value={createdDates} onChange={(next) => { setPage(1); setCreatedDates(next) }} />
         <Tooltip title={t('memberDetail.rewardingRefreshHint')}>
           <Button

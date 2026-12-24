@@ -13,6 +13,8 @@
  * 查询统一走会话缓存，写操作后强制刷新教学班、我的选课与余位提醒，避免展示旧数据。
  * 搜索框只在回车或点击查询时提交，避免逐字符触发重渲染。
  */
+import DataTransfer from '../../components/transfer/DataTransfer'
+import { unix } from '../../utils/transfer/fields'
 import {
   BellOutlined,
   ReloadOutlined,
@@ -608,6 +610,14 @@ export default function CourseSelectionView() {
         <header className="panel-card-header">
           <h3 className="panel-card-title">{t('courseCenter.title')}</h3>
           <div className="course-center-toolbar">
+            {activeTab === 'available' ? <DataTransfer name={['可选课程', 'Available courses']} rows={offerings}
+              disabled={loading || !!error} fields={{ id: '教学班 ID', course_name: '课程', teacher_name: '教师', semester: '学期',
+                capacity: '容量', enrolled_count: '已选人数', status: '状态', selection_end_at: unix(['选课截止', 'Deadline']) }} />
+              : activeTab === 'alerts' ? <DataTransfer name={['余位提醒', 'Seat alerts']} rows={mySeatAlerts}
+                disabled={mineLoading || !!mineError} fields={{ offering_id: '教学班 ID', course_name: '课程', semester: '学期',
+                  selection_end_at: unix(['选课截止', 'Deadline']), created_at: '订阅时间' }} />
+              : <DataTransfer name={['已选课程', 'Enrollments']} rows={myEnrollments} disabled={mineLoading || !!mineError}
+                fields={{ offering_id: '教学班 ID', course_name: '课程', semester: '学期', teacher_name: '教师', status: '状态', enrolled_at: '选课时间' }} />}
             <Input
               value={semesterDraft}
               onChange={(event) => setSemesterDraft(event.target.value)}

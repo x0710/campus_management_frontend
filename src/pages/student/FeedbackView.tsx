@@ -11,6 +11,8 @@
  * 新增/查看/编辑使用同一表单弹窗，删除前二次确认。
  */
 
+import DataTransfer from '../../components/transfer/DataTransfer'
+import { feedback as feedbackImport } from '../../utils/transfer/personal'
 import { useRequestSequence } from '../../composables/useRequestSequence'
 import CreatedDateFilter from '../../components/CreatedDateFilter'
 import type { CreatedDateQuery } from '../../api/types/common'
@@ -280,6 +282,8 @@ export default function FeedbackView() {
         <header className="panel-card-header">
           <h3 className="panel-card-title">{t('feedback.title')}</h3>
           <div className="student-toolbar" style={{ flexWrap: 'wrap' }}>
+            <DataTransfer spec={feedbackImport} rows={filteredRows} onImported={handleSaved}
+              fields={{ id: '编号', ...feedbackImport.fields, created_at: '创建时间' }} />
             <CreatedDateFilter value={createdDates} onChange={(next) => { setPage(1); setCreatedDates(next) }} />
             <FeedbackSearchBox
               placeholder={t('feedback.searchPlaceholder')}

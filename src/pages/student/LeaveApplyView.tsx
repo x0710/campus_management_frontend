@@ -5,6 +5,8 @@
  * - 双击记录行进入请假详情独立页面（参照党建审批详情），在详情页内可撤回 / 删除该申请。
  */
 
+import DataTransfer from '../../components/transfer/DataTransfer'
+import { leaveFields } from '../../utils/transfer/reports'
 import CreatedDateFilter from '../../components/CreatedDateFilter'
 import { isEntryActionTarget } from '../../utils/entryInteraction'
 import { ReloadOutlined } from '@ant-design/icons'
@@ -85,7 +87,7 @@ export default function LeaveApplyView() {
   const { portalKey } = usePortalParams<{ portalKey: string }>()
   const basePath = getPortalPath(portalKey)
   const [form] = Form.useForm<LeaveFormValues>()
-  const { data, total, loading, error, page, setPage, pageSize, setPageSize, refresh, dateQuery, setDateQuery } =
+  const { exportRows, data, total, loading, error, page, setPage, pageSize, setPageSize, refresh, dateQuery, setDateQuery } =
     usePaginated<LeaveInfo>(queryLeaves, undefined, 'aliased')
 
   /** 双击记录行进入请假详情独立页面（参照党建审批详情） */
@@ -399,6 +401,7 @@ export default function LeaveApplyView() {
       <section className="panel-card">
         <header className="panel-card-header">
           <h3 className="panel-card-title">{t('leaveApply.myRecords')}</h3>
+          <DataTransfer rows={exportRows} disabled={loading || !!error} name={['请假记录', 'Leave']} fields={leaveFields} />
           <CreatedDateFilter value={dateQuery} onChange={setDateQuery} />
           <Button icon={<ReloadOutlined />} onClick={refresh}>
             {t('common.refresh')}

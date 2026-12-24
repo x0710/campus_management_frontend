@@ -1,3 +1,4 @@
+import DataTransfer from '../../components/transfer/DataTransfer'
 import { Button, InputNumber, Space, Table } from 'antd'
 import { listInstances, type InstanceRow } from '../../api/approvalInstances'
 import { ReloadOutlined } from '@ant-design/icons'
@@ -37,6 +38,8 @@ export default function ApprovalInstancesView() {
     <section className="panel-card">
       <header className="panel-card-header">
         <h3 className="panel-card-title">{t('approval.instances')}</h3>
+        <DataTransfer name={['审批实例', 'Approvals']} rows={list.exportRows}
+          fields={{ id: '业务 ID', instanceId: '流程 ID', createdAt: '创建时间', status: '审批状态', leaveType: '请假类型' }} />
         <Button icon={<ReloadOutlined />} onClick={list.refresh}>{t('common.refresh')}</Button>
       </header>
       <div className="panel-card-body">

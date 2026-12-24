@@ -1,8 +1,11 @@
 /** 管理端：意见反馈收件箱（列表 / 阅读 / 分类筛选 / 新建与删除）。 */
 
+import DataTransfer from '../../components/transfer/DataTransfer'
+import { feedback } from '../../utils/transfer/personal'
+import { allPages } from '../../utils/transfer/exportRows'
 import { ArrowLeftOutlined, DeleteOutlined, EditOutlined, InboxOutlined, PlusOutlined, QrcodeOutlined, ReloadOutlined } from '@ant-design/icons'
 import { App, Button, Dropdown, Empty, Input, Pagination, Popover, Select, Spin, Tag, Typography } from 'antd'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { extractErrorReason } from '../../api/common'
 import { deleteFeedback, queryFeedbacks } from '../../api/feedbacks'
 import type { CreatedDateQuery } from '../../api/types/common'
@@ -40,13 +43,14 @@ export default function AdminFeedbackView() {
   const [form, setForm] = useState<'create' | number | null>(null)
   const selected = rows.find((row) => row.id === selectedId) ?? rows[0]
   const names = useUserNames(rows.map((row) => row.user_id))
+  const filters = useMemo(() => ({ ...dates, category, keyword: keyword || undefined }), [dates, category, keyword])
   const reload = () => setRefresh((version) => version + 1)
 
   useEffect(() => {
     const current = requests.begin()
     setLoading(true)
     setError('')
-    void queryFeedbacks({ page, page_size: FEEDBACK_PAGE_SIZE, ...dates, category, keyword: keyword || undefined }, refresh > 0)
+    void queryFeedbacks({ page, page_size: FEEDBACK_PAGE_SIZE, ...filters }, refresh > 0)
       .then((result) => {
         if (!current()) return
         const lastPage = Math.max(1, Math.ceil(result.total / FEEDBACK_PAGE_SIZE))
@@ -57,7 +61,7 @@ export default function AdminFeedbackView() {
       .catch((err) => { if (current()) setError(extractErrorReason(err, t)) })
       .finally(() => { if (current()) setLoading(false) })
     return requests.invalidate
-  }, [page, keyword, category, dates, refresh, requests, t])
+  }, [page, filters, refresh, requests, t])
 
   function resetSelection() {
     select(null)
@@ -85,6 +89,8 @@ export default function AdminFeedbackView() {
     <header className="feedback-inbox-header">
       <div className="feedback-inbox-heading"><InboxOutlined /><h2>{t('feedback.inbox')}</h2></div>
       <div className="feedback-inbox-actions">
+        <DataTransfer spec={feedback} rows={allPages(p => queryFeedbacks({ ...p, ...filters }, true))}
+          fields={{ id: '编号', user_id: '用户 ID', ...feedback.fields, created_at: '创建时间' }} onImported={reload} />
         <Popover trigger="click" title={t('feedback.contactImageAlt')} content={<img className="feedback-inbox-qr" src={`${import.meta.env.BASE_URL}mmexport1793304431141.avif`} alt={t('feedback.contactImageAlt')} />}>
           <Button icon={<QrcodeOutlined />} aria-label={t('feedback.contactImageAlt')} title={t('feedback.contactImageAlt')} />
         </Popover>

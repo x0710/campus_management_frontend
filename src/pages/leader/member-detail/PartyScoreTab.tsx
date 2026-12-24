@@ -1,5 +1,8 @@
 /** 成员详情 - 党员积分页签：积分明细、汇总与扣分。 */
 
+import DataTransfer from '../../../components/transfer/DataTransfer'
+import { partyScoreFields } from '../../../utils/transfer/reports'
+import { allPages } from '../../../utils/transfer/exportRows'
 import { isApiUrl, resolveApiUrl } from '../../../config/api'
 import CreatedDateFilter from '../../../components/CreatedDateFilter'
 import type { CreatedDateQuery } from '../../../api/types/common'
@@ -235,6 +238,8 @@ export default function PartyScoreTab({
         </div>
 
         <div className="approval-toolbar approval-toolbar-right">
+          <DataTransfer key={uid} disabled={loading || !!error} name={['党员积分', 'Party scores']} fields={partyScoreFields}
+            rows={allPages(p => queryPartyScores({ ...createdDates, user_id: uid, ...p }, true))} />
           <CreatedDateFilter value={createdDates} onChange={(next) => { setPage(1); setCreatedDates(next) }} />
           <PartyScoreDeductionButton key={uid} userId={uid} onSaved={() => {
             setPage(1)

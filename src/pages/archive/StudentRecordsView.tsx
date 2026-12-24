@@ -12,6 +12,9 @@
  * 交互约定：关键词只在回车或点击搜索按钮时提交，禁止逐字请求（代码要求 26）；
  * 分页每页最多 100 行，并展示总数、页码与每页条数（代码要求 12）。
  */
+import DataTransfer from '../../components/transfer/DataTransfer'
+import { records } from '../../utils/transfer/academic'
+import { withDetails } from '../../utils/transfer/exportRows'
 import {
   DeleteOutlined,
   EditOutlined,
@@ -593,6 +596,8 @@ export default function StudentRecordsView() {
           setStudentStatus('all')
           applyStudentSearch('')
         }}>{t('common.resetFilters')}</Button>
+        <DataTransfer name={['学生信息', 'Students']} rows={studentList.exportRows}
+          fields={{ student_no: '学号', user_id: '用户 ID', name: '姓名', gender: '性别', status: '学籍状态', created_at: '创建时间' }} />
         <Tooltip title={t('studentImport.entryHint')}>
           <Button
             type="primary"
@@ -687,6 +692,9 @@ export default function StudentRecordsView() {
           setRecordDateRange(null)
           applyRecordSearch('')
         }}>{t('common.resetFilters')}</Button>
+        <DataTransfer spec={records} onImported={recordList.refresh}
+          fields={{ id: '记录 ID', ...records.fields, recorder_name: '记录人', created_at: '创建时间' }}
+          rows={withDetails(recordList.exportRows, row => getRecord(row.id))} />
         <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
           {t('studentRecords.newRecord')}
         </Button>

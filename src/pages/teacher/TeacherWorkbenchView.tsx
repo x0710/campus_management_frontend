@@ -13,6 +13,8 @@
  *     点击「去处理」跳到老师端「请假审批」模块处理。
  */
 
+import DataTransfer from '../../components/transfer/DataTransfer'
+import { approvalFields } from '../../utils/transfer/reports'
 import { getPortalPath } from '../../config/routes'
 import { usePortalParams } from '../../hooks/usePortalParams'
 import { ReloadOutlined } from '@ant-design/icons'
@@ -270,6 +272,7 @@ export default function TeacherWorkbenchView() {
       <section className="panel-card">
         <header className="panel-card-header">
           <h3 className="panel-card-title">{t('teacherWorkbench.todoTitle')}</h3>
+          <DataTransfer name={['待办事项', 'Pending approvals']} fields={approvalFields} rows={todos} disabled={todosLoading || !!todosError} />
           <span className="cell-sub">
             {t('teacherWorkbench.todoCount', { count: todos.length })}
           </span>

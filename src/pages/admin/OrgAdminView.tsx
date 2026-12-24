@@ -1,5 +1,9 @@
 /** 管理员端 - 组织管理：组织树维护与成员增删改查。 */
 
+import MemberExport from '../../components/transfer/MemberExport'
+import DataTransfer from '../../components/transfer/DataTransfer'
+import { organizations } from '../../utils/transfer/administration'
+import { inScope } from '../../utils/transfer/workbook'
 import CreatedDateFilter from '../../components/CreatedDateFilter'
 import type { CreatedDateQuery } from '../../api/types/common'
 import { getPortalPath } from '../../config/routes'
@@ -1124,6 +1128,10 @@ export default function OrgAdminView({
       title={t('adminOrg.treeTitle')}
       actions={
         <div className="approval-toolbar org-tree-toolbar">
+          <DataTransfer key={rootOrgId} spec={rootOrgId === undefined ? organizations
+            : inScope(organizations, 'parent_id', new Set(orgsInTree.map(o => o.id)))}
+            rows={orgsInTree} fields={{ id: '组织 ID', ...organizations.fields, created_at: '创建时间' }}
+            onImported={() => void loadOrgs(true)} disabled={orgsLoading || !!orgsError} />
           <Button
             size="small"
             icon={<PlusOutlined />}
@@ -1298,6 +1306,10 @@ export default function OrgAdminView({
               </HoverTooltip>
             )}
             {/* 管理端组织架构 / 学校党委端：导出当前组织全部成员的党员信息与成绩信息（两个工作表） */}
+            {selectedOrg && !search.matchOnly && !(exportMemberInfo) && (
+              <MemberExport orgId={selectedOrg.id} dates={memberDates} loading={membersLoading}
+                filtered={needsAllMembers ? filteredRows : undefined} />
+            )}
             {exportMemberInfo && selectedOrg && !search.matchOnly && (
               <HoverTooltip title={t('branchExport.hint')}>
                 <Button

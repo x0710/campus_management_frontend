@@ -13,6 +13,8 @@
  *   接口 401 交给全局拦截器静默处理，其他错误统一用 extractErrorReason 展示状态码；
  * - 颜色全部来自 config/repairs.ts 或 CSS 变量 / antd Tag，自动适配夜间模式（代码要求 6）。
  */
+import DataTransfer from '../components/transfer/DataTransfer'
+import { repairs } from '../utils/transfer/personal'
 import { PlusOutlined, ReloadOutlined } from '@ant-design/icons'
 import {
   App as AntdApp,
@@ -138,6 +140,7 @@ export default function RepairTicketsPanel({ mode }: Props) {
     setPageSize,
     refresh,
     reload,
+    exportRows,
   } = usePaginated<RepairTicket, RepairQuery>(fetchPage, {
     status,
     keyword: keyword || undefined,
@@ -457,6 +460,8 @@ export default function RepairTicketsPanel({ mode }: Props) {
             {t('common.refresh')}
           </Button>
           {display.controls}
+          <DataTransfer spec={repairs} rows={exportRows} onImported={mode === 'mine' ? refresh : undefined}
+            fields={{ id: '工单号', ...repairs.fields, requester_id: '提交人 ID', assignee_id: '接单人 ID', status: '状态', created_at: '提交时间', updated_at: '更新时间' }} />
           {mode === 'mine' && (
             <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
               {t('repair.create')}

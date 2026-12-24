@@ -9,6 +9,10 @@
  * 悬停提示见 Tooltip；错误提示带 HTTP 状态码。
  */
 
+import DataTransfer from '../../components/transfer/DataTransfer'
+import { announcements } from '../../utils/transfer/academic'
+import { withDetails } from '../../utils/transfer/exportRows'
+import { getAnnouncement, getAnnouncementVisibilities } from '../../api/announcements'
 import CreatedDateFilter from '../../components/CreatedDateFilter'
 import { getPortalPath } from '../../config/routes'
 import { usePortalParams } from '../../hooks/usePortalParams'
@@ -72,7 +76,7 @@ export default function PublishAnnouncementView() {
     () => (uid === null ? {} : { publisher_id: uid, ...(statusFilter === 'all' ? {} : { status: statusFilter }) }),
     [uid, statusFilter],
   )
-  const { data, total, loading, error, page, setPage, pageSize, setPageSize, refresh, reload, dateQuery, setDateQuery } =
+  const { data, total, loading, error, page, setPage, pageSize, setPageSize, refresh, reload, exportRows, dateQuery, setDateQuery } =
     usePaginated<AnnouncementListItem, PublishListQuery>(queryAnnouncements, listQuery)
 
   // 初次加载：当前用户（用于按发布人过滤）
@@ -232,6 +236,11 @@ export default function PublishAnnouncementView() {
       <header className="panel-card-header">
         <h3 className="panel-card-title">{t('publish.myNotices')}</h3>
         <div className="approval-toolbar">
+          <DataTransfer spec={announcements} onImported={refresh} disabled={uid === null || loading}
+            fields={{ id: '公告 ID', ...announcements.fields, status: '状态', created_at: '发布时间' }}
+            rows={withDetails(exportRows, async row => ({
+              ...await getAnnouncement(row.id), org_id: await getAnnouncementVisibilities(row.id),
+            }))} />
           <CreatedDateFilter value={dateQuery} onChange={setDateQuery} />
           <Select
             value={statusFilter}

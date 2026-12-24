@@ -6,6 +6,13 @@
  * code 为主键，创建时指定、创建后不可修改。
  */
 
+import DataTransfer from '../../components/transfer/DataTransfer'
+import { positions as positionImport } from '../../utils/transfer/administration'
+import { inScope } from '../../utils/transfer/workbook'
+import { listAllOrganizations } from '../../api/organizations'
+import { collectOrgSubtree } from '../../utils/orgTree'
+import { listAllPositions } from '../../api/positions'
+import { useQueryResult } from '../../hooks/useQueryResult'
 import CreatedDateFilter from '../../components/CreatedDateFilter'
 import type { CreatedDateQuery } from '../../api/types/common'
 import { isEntryActionTarget } from '../../utils/entryInteraction'
@@ -107,16 +114,16 @@ export default function PositionsAdminView({ rootOrgId }: { rootOrgId?: number }
   const requests = useRequestSequence()
 
   // ============ 列表加载 ============
+  const scope = useQueryResult(useCallback(async (force: boolean) => rootOrgId === undefined ? null
+    : new Set(collectOrgSubtree(await listAllOrganizations(force), rootOrgId).map(o => o.id)), [rootOrgId]))
+  const filters = useMemo(() => ({ ...createdDates, keyword: keyword.trim() || undefined }), [createdDates, keyword])
   const load = useCallback(async () => {
     const isCurrent = requests.begin()
     setLoading(true)
     setError(null)
     try {
       const params = {
-        ...createdDates,
-        page,
-        page_size: POSITION_PAGE_SIZE,
-        ...(keyword.trim() ? { keyword: keyword.trim() } : {}),
+        ...filters, page, page_size: POSITION_PAGE_SIZE,
       }
       const res = rootOrgId === undefined
         ? await queryPositions(params, reload.force)
@@ -132,7 +139,7 @@ export default function PositionsAdminView({ rootOrgId }: { rootOrgId?: number }
     } finally {
       if (isCurrent()) setLoading(false)
     }
-  }, [page, keyword, reload.seq, reload.force, rootOrgId, requests, t, createdDates]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [page, filters, reload.seq, reload.force, rootOrgId, requests, t]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     void load()
@@ -322,6 +329,10 @@ export default function PositionsAdminView({ rootOrgId }: { rootOrgId?: number }
         {/* 搜索/刷新/新建固定在卡片体内顶部，仅表格区域滚动（代码要求 23） */}
         <div className="panel-card-body data-page-body">
           <div className="approval-toolbar page-fixed-toolbar" style={{ flexWrap: 'wrap' }}>
+            <DataTransfer key={rootOrgId} spec={scope.data ? inScope(positionImport, 'organization_id', scope.data) : positionImport}
+              disabled={loading || !!error || (rootOrgId !== undefined && (!scope.data || scope.loading || !!scope.error))}
+              rows={async () => (await listAllPositions(true, filters)).filter(p => !scope.data || scope.data.has(p.organization_id))}
+              onImported={() => setReload(r => ({ seq: r.seq + 1, force: true }))} />
             <CreatedDateFilter value={createdDates} onChange={(next) => { setPage(1); setCreatedDates(next) }} />
             <Input.Search
               allowClear

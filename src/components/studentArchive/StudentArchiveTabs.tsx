@@ -11,6 +11,7 @@
  * - 奖励记录使用 source + id 组合作为行键（两表 id 可能重复）；
  * - 处分记录的附件按文件 ID 展示图片 / 提供下载（代码要求 35）。
  */
+import DataTransfer from '../../components/transfer/DataTransfer'
 import { ReloadOutlined } from '@ant-design/icons'
 import { Button, Descriptions, Modal, Select, Table, Tabs, Tag, Tooltip } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
@@ -99,7 +100,7 @@ function fetchAcademicSummaries(
  * @param props 类型：RecordTableProps<T>；默认值：无；是否必填：必填
  * @returns 类型：Element
  */
-function RecordTable<T>({
+function RecordTable<T extends object>({
   uid,
   fetcher,
   columns,
@@ -195,6 +196,10 @@ function RecordTable<T>({
             onChange={applySemester}
           />
         )}
+        <DataTransfer key={uid} name={[detail ? t(detail.titleKey) : '学生档案', detail ? t(detail.titleKey) : 'Student records']}
+          disabled={table.loading || !!table.error} rows={table.exportRows}
+          fields={Object.fromEntries(columns.flatMap(col => 'dataIndex' in col && typeof col.dataIndex === 'string' && typeof col.title === 'string'
+            ? [[col.dataIndex, col.dataIndex === 'amount_cents' ? ['金额（分）', 'Amount (cents)'] : [col.title, col.title]]] : []))} />
         <Tooltip title={t('studentRecords.refreshHint')}>
           <Button
             icon={<ReloadOutlined />}

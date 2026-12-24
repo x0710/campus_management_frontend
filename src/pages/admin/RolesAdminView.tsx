@@ -1,5 +1,8 @@
 /** 管理员端 - 角色管理：角色增删改与权限分配入口。 */
 
+import DataTransfer from '../../components/transfer/DataTransfer'
+import { roles as roleImport, permissions as permImport } from '../../utils/transfer/administration'
+import { allPages } from '../../utils/transfer/exportRows'
 import {
   DeleteOutlined,
   EditOutlined,
@@ -440,6 +443,9 @@ export default function RolesAdminView() {
                       >
                         {t('common.refresh')}
                       </Button>
+                      <DataTransfer spec={roleImport}
+                        rows={allPages(p => queryRoles({ ...p, keyword: roleKeyword.trim() || undefined }, true))}
+                        onImported={() => setRoleReload(r => ({ seq: r.seq + 1, force: true }))} />
                       <Button type="primary" icon={<PlusOutlined />} onClick={openRoleCreate}>
                         {t('adminRoles.newRole')}
                       </Button>
@@ -498,6 +504,9 @@ export default function RolesAdminView() {
                       >
                         {t('common.refresh')}
                       </Button>
+                      <DataTransfer spec={permImport}
+                        rows={allPages(p => queryPermissions({ ...p, keyword: permKeyword.trim() || undefined }, true))}
+                        onImported={() => setPermReload(r => ({ seq: r.seq + 1, force: true }))} />
                       <Button type="primary" icon={<PlusOutlined />} onClick={openPermCreate}>
                         {t('adminRoles.newPerm')}
                       </Button>

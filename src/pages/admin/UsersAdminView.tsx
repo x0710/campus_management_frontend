@@ -1,5 +1,7 @@
 /** 管理员端 - 用户管理：搜索、分页、增删改与详情查看；批量导入复用「批量添加新成员」页（Excel 校验导入）。 */
 
+import DataTransfer from '../../components/transfer/DataTransfer'
+import { allPages } from '../../utils/transfer/exportRows'
 import CreatedDateFilter from '../../components/CreatedDateFilter'
 import type { CreatedDateQuery } from '../../api/types/common'
 import { getPortalPath } from '../../config/routes'
@@ -195,6 +197,10 @@ export default function UsersAdminView() {
     return () => { cancelled = true }
   }, [])
 
+  const filters = useMemo(() => ({
+    ...createdDates, keyword: keyword.trim() || undefined, ids: uidFilter || undefined,
+    ...(status === 'all' ? {} : { status }),
+  }), [createdDates, keyword, uidFilter, status])
   const load = useCallback(async () => {
     const isCurrent = requests.begin()
     setLoading(true)
@@ -206,10 +212,7 @@ export default function UsersAdminView() {
         {
           page,
           page_size: DEFAULT_TABLE_PAGE_SIZE,
-          ...createdDates,
-          ...(keyword.trim() ? { keyword: keyword.trim() } : {}),
-          ...(uidFilter ? { ids: uidFilter } : {}),
-          ...(status === 'all' ? {} : { status }),
+          ...filters,
         },
         reload.force,
       )
@@ -247,7 +250,7 @@ export default function UsersAdminView() {
     } finally {
       if (isCurrent()) setLoading(false)
     }
-  }, [page, keyword, uidFilter, status, reload.force, t, requests, createdDates])
+  }, [page, filters, reload.force, t, requests])
 
   useEffect(() => {
     void load()
@@ -514,6 +517,8 @@ export default function UsersAdminView() {
           <h3 className="panel-card-title">{t('adminUsers.title')}</h3>
           <div className="approval-toolbar" style={{ flexWrap: 'wrap' }}>
             <CreatedDateFilter value={createdDates} onChange={(next) => { setPage(1); setCreatedDates(next) }} />
+            <DataTransfer name={['用户', 'Users']} rows={allPages(p => queryUsers({ ...p, ...filters }, true))}
+              fields={{ uid: '用户 ID', name: '姓名', created_at: '创建时间' }} />
             <UserListSearch onSearch={onSearchPerson} initialValue={uidFilter || keyword} />
             <Select
               value={status}

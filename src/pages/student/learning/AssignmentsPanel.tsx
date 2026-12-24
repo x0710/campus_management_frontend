@@ -1,3 +1,6 @@
+import DataTransfer from '../../../components/transfer/DataTransfer'
+import { allPages } from '../../../utils/transfer/exportRows'
+import { unix } from '../../../utils/transfer/fields'
 import { ReloadOutlined } from '@ant-design/icons'
 import { App as AntdApp, Button, Input, Modal, Pagination, Select, Skeleton, Space, Statistic, Tag } from 'antd'
 import ResponsiveTable, { type ListColumn } from '../../../components/ResponsiveTable'
@@ -6,7 +9,7 @@ import { useRequestSequence } from '../../../composables/useRequestSequence'
 import { formatUnix } from '../../../utils/datetime'
 import type { AssignmentInfo } from '../../../api/types/courseAssignments'
 import axios from 'axios'
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 
 import { extractErrorReason } from '../../../api/common'
 import { getMyCourseSubmission, queryMyCourseAssignments, submitCourseAssignment } from '../../../api/courseAssignments'
@@ -33,10 +36,10 @@ export default function AssignmentsPanel() {
   const [answer, setAnswer] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
+  const filters = useMemo(() => status === 'all' ? {} : { status }, [status])
   const query = useCallback((force: boolean) => queryMyCourseAssignments({
-    page, page_size: LEARNING_PAGE_SIZE,
-    ...(status === 'all' ? {} : { status }),
-  }, force), [page, status])
+    ...filters, page, page_size: LEARNING_PAGE_SIZE,
+  }, force), [page, filters])
   const { data, loading, error, refresh } = useQueryResult(query)
   const { data: items = [], total = 0 } = data ?? {}
   const details = useRequestSequence()
@@ -142,6 +145,9 @@ export default function AssignmentsPanel() {
             { value: 'reviewed', label: t('learningCenter.submission_reviewed') },
           ]}
         />
+        <DataTransfer disabled={loading || !!error} name={['课程作业', 'Assignments']}
+          fields={{ id: '作业 ID', course_name: '课程', semester: '学期', title: '标题', instructions: '作业说明', due_at: unix(['截止时间', 'Due at']) }}
+          rows={allPages(p => queryMyCourseAssignments({ ...filters, ...p }, true))} />
         <Button icon={<ReloadOutlined />} onClick={refresh}>
           {t('common.refresh')}
         </Button>

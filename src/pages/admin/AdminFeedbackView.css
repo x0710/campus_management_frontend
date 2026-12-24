@@ -16,6 +16,7 @@
   gap: 10px;
 }
 .feedback-inbox-header, .feedback-inbox-reader-top, .feedback-inbox-row-meta { justify-content: space-between; }
+.feedback-inbox-actions { flex-wrap: wrap; }
 .feedback-inbox-header { padding: 18px 22px; flex-wrap: wrap; }
 .feedback-inbox-heading > .anticon { color: var(--brand-light); font-size: 22px; }
 .feedback-inbox-heading h2 { margin: 0; font-size: 21px; letter-spacing: .02em; }

@@ -1,3 +1,5 @@
+import DataTransfer from '../../../components/transfer/DataTransfer'
+import { schedules as scheduleImport } from '../../../utils/transfer/personal'
 import { PlusOutlined, ReloadOutlined } from '@ant-design/icons'
 import { App as AntdApp, Button, DatePicker, Form, Input, InputNumber, Modal, Popconfirm, Select, Space } from 'antd'
 import ResponsiveTable, { type ListColumn } from '../../../components/ResponsiveTable'
@@ -202,6 +204,7 @@ export default function SchedulesPanel() {
         <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
           {t('learningCenter.addSchedule')}
         </Button>
+        <DataTransfer disabled={loading || !!error} spec={scheduleImport} rows={schedules} onImported={refresh} />
         <Button icon={<ReloadOutlined />} onClick={refresh}>
           {t('common.refresh')}
         </Button>

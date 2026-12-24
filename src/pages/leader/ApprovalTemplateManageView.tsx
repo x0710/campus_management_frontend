@@ -44,6 +44,8 @@ import type { ApprovalTemplate } from '../../api/types/approvalmodel'
 import { extractErrorReason } from '../../api/common'
 import ApprovalTemplateFormModal from '../../components/ApprovalTemplateFormModal'
 import ErrorState from '../../components/ErrorState'
+import { ImportButton } from '../../components/transfer/DataTransfer'
+import { approvalTemplates } from '../../utils/transfer/approvalTemplates'
 import OrganizationName from '../../components/OrganizationName'
 import { useErrorFeedback } from '../../composables/useErrorFeedback'
 import {
@@ -451,6 +453,8 @@ export default function ApprovalTemplateManageView() {
                 setKeyword(v)
               }}
             />
+            <ImportButton key={portalKey} spec={approvalTemplates(partyOnly)} disabled={loading || exporting}
+              onImported={() => setReload(r => ({ seq: r.seq + 1, force: true }))} />
             <Tooltip title={t('approvalTemplate.exportHint')}>
               <Button
                 icon={<DownloadOutlined />}

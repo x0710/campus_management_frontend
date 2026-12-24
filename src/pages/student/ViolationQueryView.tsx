@@ -13,6 +13,8 @@
  * 表格每页 20 行（支持上下页 + 输入页码跳转 + 显示总页数），双击任意一行查看该条违规详情（代码要求 14）。
  */
 
+import { violationFields } from '../../utils/transfer/reports'
+import DataTransfer from '../../components/transfer/DataTransfer'
 import { toCreatedDateAliases } from '../../utils/dateQuery'
 import CreatedDateFilter from '../../components/CreatedDateFilter'
 import type { CreatedDateQuery } from '../../api/types/common'
@@ -213,6 +215,8 @@ export default function ViolationQueryView() {
         <header className="panel-card-header">
           <h3 className="panel-card-title">{t('studentViolation.title')}</h3>
           <div className="student-toolbar">
+            <DataTransfer name={['违规记录', 'Violations']} rows={filtered} disabled={loading || !!error}
+              fields={violationFields} />
             <CreatedDateFilter value={createdDates} onChange={(next) => { setPage(1); setCreatedDates(next) }} />
             <Input.Search
               allowClear

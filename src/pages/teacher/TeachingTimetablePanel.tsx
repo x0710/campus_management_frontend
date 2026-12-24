@@ -6,6 +6,8 @@
  *   用 utils/download.ts 触发 ICS 文件下载；后端返回 204（空内容）时只提示不下载。
  * 查询失败展示带 HTTP 状态码的错误文案；手动刷新传 force=true 绕过会话缓存。
  */
+import DataTransfer from '../../components/transfer/DataTransfer'
+import { sessionFields } from '../../utils/transfer/session'
 import { DownloadOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
 import {
   App as AntdApp,
@@ -223,6 +225,8 @@ export default function TeachingTimetablePanel() {
         <Button icon={<ReloadOutlined />} onClick={refresh} loading={loading}>
           {t('common.refresh')}
         </Button>
+        <DataTransfer name={['授课课表', 'Teaching timetable']} rows={rows} disabled={loading || !!error}
+          fields={{ offering_id: '教学班 ID', course_code: '课程代码', course_name: '课程名称', teacher_name: '教师', ...sessionFields }} />
         <span className="teaching-offering-toolbar-divider" />
         <DatePicker
           value={termStart}

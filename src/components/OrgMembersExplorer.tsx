@@ -1,5 +1,6 @@
 /** 组织成员浏览器：组织树 + 成员表，支持搜索、翻页与进入成员详情。 */
 
+import MemberExport from './transfer/MemberExport'
 import CreatedDateFilter from './CreatedDateFilter'
 import type { CreatedDateQuery } from '../api/types/common'
 import { getPortalPath } from '../config/routes'
@@ -994,6 +995,10 @@ export default function OrgMembersExplorer({
               </Tooltip>
             )}
             {/* 支部管理：导出当前支部成员的党员信息与成绩信息（二级党委端 / 学校党委端后续复用） */}
+            {selectedOrg && !search.matchOnly && !(exportMemberInfo && partyScoreColumns) && (
+              <MemberExport orgId={selectedOrg.id} dates={memberDates} loading={membersLoading}
+                filtered={partyScoreColumns ? filteredRows : undefined} />
+            )}
             {exportMemberInfo && partyScoreColumns && selectedOrg && !search.matchOnly && (
               <Tooltip title={t('branchExport.hint')}>
                 <Button

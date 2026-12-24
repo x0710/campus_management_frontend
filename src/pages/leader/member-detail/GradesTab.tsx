@@ -1,5 +1,8 @@
 /** 成员详情 - 成绩页签：成绩查询、录入与编辑。 */
 
+import DataTransfer from '../../../components/transfer/DataTransfer'
+import { scores as scoreImport } from '../../../utils/transfer/academic'
+import { withDetails } from '../../../utils/transfer/exportRows'
 import CreatedDateFilter from '../../../components/CreatedDateFilter'
 import type { CreatedDateQuery } from '../../../api/types/common'
 
@@ -226,6 +229,8 @@ export default function GradesTab({ uid, t, readOnly }: { uid: number; t: Transl
   return (
     <>
       <div className="approval-toolbar approval-toolbar-right" style={{ marginBottom: 12, flexWrap: 'wrap' }}>
+        <DataTransfer key={uid} disabled={loading || !!error} spec={scoreImport} fields={{ id: '成绩 ID', ...scoreImport.fields }}
+          rows={withDetails(scores, row => getScore(row.id, true))} />
         <CreatedDateFilter value={createdDates} onChange={(next) => { setPage(1); setCreatedDates(next) }} />
         <Tooltip title={t('memberDetail.gradesRefreshHint')}>
           <Button

@@ -19,6 +19,8 @@
  * 按代码要求 4，接口细节只写在注释里，不进入页面文案。
  */
 
+import DataTransfer from '../../components/transfer/DataTransfer'
+import { partyScoreFields } from '../../utils/transfer/reports'
 import CreatedDateFilter from '../../components/CreatedDateFilter'
 import { getPortalPath } from '../../config/routes'
 import { usePortalParams } from '../../hooks/usePortalParams'
@@ -295,7 +297,7 @@ export default function PartyDeclarationView({ onHomeSubmit }: { onHomeSubmit?: 
    * 我的申报记录：显式按 user_id 过滤（接口不会自动限定当前用户）。
    * user_id 就绪前返回空页占位，避免短暂展示到他人的申报数据。
    */
-  const { data, total, loading, error, page, pageSize, setPage, setPageSize, reload, refresh, dateQuery, setDateQuery } =
+  const { exportRows, data, total, loading, error, page, pageSize, setPage, setPageSize, reload, refresh, dateQuery, setDateQuery } =
     usePaginated<PartyScore>(
       async (query, force): Promise<PaginatedResponse<PartyScore>> => {
         if (onHomeSubmit || myUid === null) {
@@ -586,6 +588,7 @@ export default function PartyDeclarationView({ onHomeSubmit }: { onHomeSubmit?: 
       {!onHomeSubmit && <section className="panel-card">
         <header className="panel-card-header">
           <h3 className="panel-card-title">{t('partyDeclaration.listTitle')}</h3>
+          <DataTransfer rows={exportRows} disabled={loading || !!error} name={['党员申报', 'Declarations']} fields={partyScoreFields} />
           <CreatedDateFilter value={dateQuery} onChange={setDateQuery} />
           <Button icon={<ReloadOutlined />} onClick={refresh}>
             {t('common.refresh')}

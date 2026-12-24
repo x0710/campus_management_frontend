@@ -12,6 +12,10 @@
  * 表单弹窗为可复用组件 CourseFormModal（新增/编辑/详情三模式共用）。
  */
 
+import DataTransfer from '../../components/transfer/DataTransfer'
+import { courses } from '../../utils/transfer/academic'
+import { withDetails } from '../../utils/transfer/exportRows'
+import { getCourse } from '../../api/courses'
 import { useRequestSequence } from '../../composables/useRequestSequence'
 import CreatedDateFilter from '../../components/CreatedDateFilter'
 import type { CreatedDateQuery } from '../../api/types/common'
@@ -209,6 +213,9 @@ export default function CourseManageView() {
         <header className="panel-card-header">
           <h3 className="panel-card-title">{t('course.title')}</h3>
           <div className="approval-toolbar">
+            <DataTransfer spec={courses} fields={{ id: '课程 ID', ...courses.fields }}
+              rows={withDetails(filteredRows, row => getCourse(row.id))} disabled={loading || !!error}
+              onImported={() => setReload(r => ({ seq: r.seq + 1, force: true }))} />
             <CreatedDateFilter value={createdDates} onChange={(next) => { setPage(1); setCreatedDates(next) }} />
             <Input.Search
               allowClear

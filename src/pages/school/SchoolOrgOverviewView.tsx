@@ -31,6 +31,9 @@
  * 批量人数统计按组织与职位编码复用；平均分沿用接口缓存。
  */
 
+import DataTransfer from '../../components/transfer/DataTransfer'
+import { organizations } from '../../utils/transfer/administration'
+import { inScope } from '../../utils/transfer/workbook'
 import { getPortalPath } from '../../config/routes'
 import { usePortalParams } from '../../hooks/usePortalParams'
 import { isEntryActionTarget } from '../../utils/entryInteraction'
@@ -691,6 +694,11 @@ export default function SchoolOrgOverviewView({
             )}
           </div>
           <div className="approval-toolbar">
+            <DataTransfer key={rootOrgId} spec={inScope(organizations, 'parent_id', new Set(orgsInTree.map(o => o.id)))}
+              disabled={orgsLoading || statsLoading || !!orgsError} rows={rows}
+              onImported={showOrgActions ? refresh : undefined}
+              fields={{ id: '组织 ID', code: '编码', name: '名称', parentName: '上级组织', memberCount: '成员数',
+                reserveMemberCount: '预备党员数', minorityCount: '少数民族人数', averageScore: '平均分' }} />
             {/* 说明统计口径：人数与平均分均含下级组织（代码要求 10：悬停提示） */}
             <HoverTooltip title={t('schoolOrgOverview.countHint')}>
               <span className="cell-sub">{t('schoolOrgOverview.listTitle')}</span>

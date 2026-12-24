@@ -1,5 +1,8 @@
 /** 成员详情 - 违规页签：违规记录增删改。 */
 
+import DataTransfer from '../../../components/transfer/DataTransfer'
+import { violationFields } from '../../../utils/transfer/reports'
+import { allPages } from '../../../utils/transfer/exportRows'
 import { toCreatedDateAliases } from '../../../utils/dateQuery'
 import CreatedDateFilter from '../../../components/CreatedDateFilter'
 import type { CreatedDateQuery } from '../../../api/types/common'
@@ -222,6 +225,8 @@ export default function ViolationTab({ uid, t, readOnly }: { uid: number; t: Tra
   return (
     <>
       <div className="approval-toolbar approval-toolbar-right" style={{ marginBottom: 12, flexWrap: 'wrap' }}>
+        <DataTransfer key={uid} disabled={loading || !!error} name={['违规记录', 'Violations']} fields={violationFields}
+          rows={allPages(p => queryViolations({ ...toCreatedDateAliases(createdDates), user_id: uid, ...p }, true))} />
         <CreatedDateFilter value={createdDates} onChange={(next) => { setPage(1); setCreatedDates(next) }} />
         <Tooltip title={t('memberDetail.violationRefreshHint')}>
           <Button

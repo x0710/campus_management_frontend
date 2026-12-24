@@ -15,6 +15,8 @@
  *   - 发起点名 / 保存成功后强制刷新点名册统计与列表，避免读到会话缓存（代码要求 25）；
  *   - 其他错误统一用 extractErrorReason 展示状态码与中文原因（代码要求 9）。
  */
+import DataTransfer from '../../components/transfer/DataTransfer'
+import { attendanceTransfer } from '../../utils/transfer/attendance'
 import { ReloadOutlined } from '@ant-design/icons'
 import {
   Alert,
@@ -632,6 +634,8 @@ export default function CourseAttendanceView() {
               </div>
 
               <div className="attendance-actions">
+                <DataTransfer key={`${selectedSessionId}-${week}`} {...attendanceTransfer(selectedSessionId, week)}
+                  disabled={sheetLoading || saving || !!changedMarks.length} onImported={reloadSheet} />
                 <span className="attendance-dirty-hint">
                   {t('courseAttendance.dirtyCount', { n: changedMarks.length })}
                 </span>

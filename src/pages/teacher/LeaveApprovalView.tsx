@@ -12,6 +12,9 @@
  * 同时用请假单的 user_id 解析申请人姓名，列表展示「编号 / 姓名 / 审批环节 / 状态 / 到达时间 / 处理时间 / 操作」。
  */
 
+import DataTransfer from '../../components/transfer/DataTransfer'
+import { approvalFields } from '../../utils/transfer/reports'
+import { arrayPages } from '../../utils/transfer/exportRows'
 import { useRequestSequence } from '../../composables/useRequestSequence'
 import CreatedDateFilter from '../../components/CreatedDateFilter'
 import type { CreatedDateQuery } from '../../api/types/common'
@@ -97,6 +100,7 @@ export default function LeaveApprovalView() {
   const [commentForm] = Form.useForm<{ comment: string }>()
 
   const requests = useRequestSequence()
+  const filters = useMemo(() => ({ ...createdDates, ...(status === 'all' ? {} : { status }) }), [createdDates, status])
   const load = useCallback(async () => {
     const isCurrent = requests.begin()
     setLoading(true)
@@ -105,10 +109,7 @@ export default function LeaveApprovalView() {
       const [me, list] = await Promise.all([
         getCurrentUser(),
         queryApprovals({
-          ...createdDates,
-          page,
-          page_size: DEFAULT_TABLE_PAGE_SIZE,
-          ...(status === 'all' ? {} : { status }),
+          ...filters, page, page_size: DEFAULT_TABLE_PAGE_SIZE,
         }),
       ])
       if (!isCurrent()) return
@@ -129,7 +130,7 @@ export default function LeaveApprovalView() {
     } finally {
       if (isCurrent()) setLoading(false)
     }
-  }, [page, status, t, createdDates, requests])
+  }, [page, filters, t, requests])
 
   useEffect(() => {
     void load()
@@ -278,6 +279,10 @@ export default function LeaveApprovalView() {
         <header className="panel-card-header">
           <h3 className="panel-card-title">{t('approval.title')}</h3>
           <div className="approval-toolbar">
+            <DataTransfer name={['请假审批', 'Leave approvals']} disabled={loading || !!error}
+              fields={{ ...approvalFields, applicant_id: '申请人 ID' }}
+              rows={arrayPages(DEFAULT_TABLE_PAGE_SIZE, p => queryApprovals({ ...filters, ...p }),
+                (list, current) => resolveLeaveApplicants(list, getLeaveByApproval, isNotFound, current))} />
             <CreatedDateFilter label={t('common.approvalCreatedDateRange')} value={createdDates} onChange={(next) => { setPage(1); setCreatedDates(next) }} />
             <Select
               value={status}
