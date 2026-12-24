@@ -116,11 +116,12 @@ function readDateStyles(doc: Document): boolean[] {
 }
 
 /** 把 Excel 日期序列号转成 YYYY-MM-DD */
-function serialToDateString(serial: number): string {
+function serialToDateString(serial: number, includeTime: boolean): string {
   // Excel 以 1899-12-30 为原点（已包含 1900 闰年兼容）
   const ms = Date.UTC(1899, 11, 30) + Math.round(serial * 86400000)
   const date = new Date(ms)
   if (Number.isNaN(date.getTime())) return String(serial)
+  if (includeTime) return date.toISOString().slice(0, 19).replace('T', ' ')
   const pad = (value: number) => String(value).padStart(2, '0')
   return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`
 }
@@ -206,6 +207,7 @@ function sheetPathOf(node: Element, relationships: Map<string, string>): string 
 async function readSheetRows(
   parts: WorkbookParts,
   node: Element,
+  dateTimeColumns: readonly number[] = [],
 ): Promise<XlsxCellValue[][]> {
   const sheetPath = sheetPathOf(node, parts.relationships)
   const sheetBytes = await parts.readEntry(sheetPath)
@@ -215,12 +217,14 @@ async function readSheetRows(
   const rows: XlsxCellValue[][] = []
   for (const rowNode of Array.from(sheetDoc.getElementsByTagName('row'))) {
     const rowNumber = Number(rowNode.getAttribute('r') ?? '0')
+    if (!Number.isSafeInteger(rowNumber) || rowNumber < 0 || rowNumber > 1048576) throw new Error('Excel 行号超出范围')
     const targetRow = Number.isFinite(rowNumber) && rowNumber > 0 ? rowNumber - 1 : rows.length
     const values: XlsxCellValue[] = []
 
     for (const cell of childElements(rowNode, 'c')) {
       const ref = cell.getAttribute('r') ?? ''
       const colIndex = ref ? columnIndexFromRef(ref) : values.length
+      if (colIndex >= 16384) throw new Error('Excel 列号超出范围')
       const type = cell.getAttribute('t') ?? 'n'
       const styleIndex = Number(cell.getAttribute('s') ?? '-1')
 
@@ -244,7 +248,7 @@ async function readSheetRows(
         if (!Number.isFinite(numeric)) {
           value = rawValue
         } else if (parts.dateStyles[styleIndex]) {
-          value = serialToDateString(numeric)
+          value = serialToDateString(numeric, dateTimeColumns.includes(colIndex))
         } else {
           value = numeric
         }
@@ -270,13 +274,14 @@ async function readSheetRows(
 export async function readXlsx(
   file: File,
   preferredSheetName: string = BULK_MEMBER_SHEET_NAME,
+  dateTimeColumns: readonly number[] = [],
 ): Promise<ReadXlsxResult> {
   const parts = await openWorkbook(file)
   const picked =
     parts.sheetNodes.find((node) => node.getAttribute('name') === preferredSheetName) ??
     parts.sheetNodes[0]
   const sheetName = picked.getAttribute('name') ?? 'Sheet1'
-  return { sheetName, rows: await readSheetRows(parts, picked) }
+  return { sheetName, rows: await readSheetRows(parts, picked, dateTimeColumns) }
 }
 
 /** 多工作表读取结果 */

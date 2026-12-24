@@ -5,6 +5,7 @@ import axios from 'axios'
 import { extractErrorReason } from '../api/common'
 import type { CreatedDateQuery, PaginatedResponse, PageQuery } from '../api/types/common'
 import { toCreatedDateAliases } from '../utils/dateQuery'
+import { allPages } from '../utils/transfer/exportRows'
 import { DEFAULT_TABLE_PAGE_SIZE } from '../config/table'
 import { useT } from '../i18n'
 
@@ -44,8 +45,10 @@ export function usePaginated<T, Q extends PageQuery = PageQuery>(
     error: null,
   })
   const [reloadKey, setReloadKey] = useState(0)
-  const initialQueryRef = useRef(initialQuery)
-  initialQueryRef.current = initialQuery
+  // 页面查询与导出沿用同一份日期别名和业务筛选。
+  const dates = createdDateFields === 'aliased' ? toCreatedDateAliases(dateQuery) : dateQuery
+  const loadPage = (pagination: Required<PageQuery>, force: boolean) =>
+    fetcher({ ...(initialQuery as Q), ...dates, ...pagination }, force)
   // 手动刷新标记：refresh() 置位，effect 消费后立即复位
   const forceRef = useRef(false)
 
@@ -54,8 +57,7 @@ export function usePaginated<T, Q extends PageQuery = PageQuery>(
     const force = forceRef.current
     forceRef.current = false
     setState((s) => ({ ...s, loading: true, error: null }))
-    const dates = createdDateFields === 'aliased' ? toCreatedDateAliases(dateQuery) : dateQuery
-    fetcher({ ...(initialQueryRef.current as Q), ...dates, page, page_size: pageSize }, force)
+    loadPage({ page, page_size: pageSize }, force)
       .then((res) => {
         if (!cancelled) setState({ data: res.data, total: res.total, loading: false, error: null })
       })
@@ -87,5 +89,7 @@ export function usePaginated<T, Q extends PageQuery = PageQuery>(
     setReloadKey((k) => k + 1)
   }, [])
 
-  return { page, setPage, pageSize, setPageSize, refresh, reload, dateQuery, setDateQuery, ...state }
+  const exportRows = allPages<T>(pagination => loadPage(pagination, true))
+
+  return { exportRows, page, setPage, pageSize, setPageSize, refresh, reload, dateQuery, setDateQuery, ...state }
 }
