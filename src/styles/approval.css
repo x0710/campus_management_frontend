@@ -1,0 +1,601 @@
+/* 功能面板（业务模块后续接入用） */
+.panel-card {
+  background: var(--card-bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.panel-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.panel-card-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.panel-card-body {
+  padding: 16px 20px 20px;
+}
+
+.cell-sub {
+  color: var(--ink-secondary);
+  font-size: 12px;
+  margin-left: 4px;
+}
+
+/* 业务视图容器（如学生端请假申请、领导端课程管理），跟随工作区占满可用宽度
+   （不用 max-width 限宽，否则侧栏收起后右侧会留出大片空白） */
+.student-view {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.leave-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+}
+
+.leave-submit-item {
+  margin-bottom: 0;
+}
+
+/* 请假时间冲突预检提示（填写时间后自动检查，无提示时不占位） */
+.leave-conflict-alert:empty {
+  display: none;
+}
+
+.leave-conflict-alert {
+  margin-bottom: 16px;
+}
+
+.leave-conflict-list {
+  margin: 0;
+  padding-left: 18px;
+}
+
+/* 请假详情弹窗底部：操作按钮（审批的同意/驳回、学生端的撤回/删除）居中，
+   关闭统一用右上角的 × */
+.leave-detail-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+/* 请假详情：审批流转区与基础信息留出间距 */
+.leave-detail-flow-title {
+  margin-top: 20px;
+}
+
+/* 教师端审批视图 */
+.approval-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* 成员详情页各区块的操作按钮统一右对齐（叠加在 .approval-toolbar 上，不影响其他页面的左对齐工具条） */
+.approval-toolbar-right {
+  justify-content: flex-end;
+}
+
+/* 教师端成绩视图：页头工具条（组织筛选 + 刷新） */
+.student-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.created-date-filter {
+  max-width: 100%;
+}
+
+.panel-card-header:has(.created-date-filter),
+.approval-toolbar:has(.created-date-filter),
+.student-toolbar:has(.created-date-filter) {
+  flex-wrap: wrap;
+}
+
+.approval-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/*
+ * 已停用的审批指标行：整行灰显（含状态标签与操作按钮）。
+ * 复合选择器 + !important 避免被 antd 表格的悬停/斑马纹底色覆盖。
+ */
+.approval-row-disabled > td,
+.approval-row-disabled:hover > td {
+  background: var(--row-disabled-bg) !important;
+  color: var(--row-disabled-ink) !important;
+}
+
+/* 标签与链接按钮有独立配色，需同步灰化 */
+.approval-row-disabled > td .ant-tag {
+  border-color: var(--line) !important;
+  background: transparent !important;
+  color: var(--row-disabled-ink) !important;
+}
+
+.approval-row-disabled > td .ant-btn-link,
+.approval-row-disabled > td .ant-btn-link:hover {
+  color: var(--row-disabled-ink) !important;
+}
+
+/* 审批列表右侧「操作」占位列：仅提示双击进入详情，单击无行为 */
+.approval-row-action-label {
+  color: var(--ink-secondary);
+  font-size: 13px;
+  cursor: default;
+}
+
+/* 审核管理列表：待处理条目高亮 */
+.party-score-approval-row-pending > td {
+  background: #fff7e6 !important;
+}
+
+:root[data-theme='dark'] .party-score-approval-row-pending > td {
+  background: rgba(250, 173, 20, 0.12) !important;
+}
+
+.approval-modal-meta {
+  margin-bottom: 12px;
+  color: var(--ink-secondary);
+  font-size: 13px;
+}
+
+/*
+ * 党建活动加分审批详情页：
+ * 审批内容与操作表单同屏展示——宽屏左右分栏，窄屏（含分屏）上下堆叠。
+ * 页面本身随工作区整体滚动，避免表单被卡片内部滚动裁掉。
+ */
+.party-approval-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+}
+
+.party-approval-detail-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.party-approval-detail-title {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.party-approval-detail-title h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* 人名链接保持正文色，使用下划线提示可点击；覆盖主题默认链接色。 */
+a.applicant-profile-link,
+a.applicant-profile-link:visited,
+a.applicant-profile-link:hover,
+a.applicant-profile-link:focus-visible,
+a.applicant-profile-link:active {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--ink-secondary);
+  text-underline-offset: 3px;
+}
+
+.party-approval-detail-layout {
+  display: grid;
+  /* 右栏适当加宽，保证审批意见有足够的书写宽度；与左栏保持同一行高 */
+  grid-template-columns: minmax(0, 1fr) minmax(380px, 540px);
+  gap: 16px;
+  align-items: stretch;
+}
+
+/* 左右卡片等高：卡片体撑满剩余高度，右栏操作按钮贴底展示 */
+.party-approval-detail-layout > .panel-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.party-approval-detail-layout > .panel-card > .panel-card-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+@media (max-width: 1100px) {
+  .party-approval-detail-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+/*
+ * 成绩申报详情（党员端首页近期记录进入）：
+ * 左栏申请内容略宽，右栏审核内容保证审批意见的可读宽度；窄屏上下堆叠。
+ */
+.party-score-detail-layout {
+  grid-template-columns: minmax(0, 1.3fr) minmax(340px, 1fr);
+}
+
+@media (max-width: 1100px) {
+  .party-score-detail-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 审核状态提示条：与上方审核信息保持间距 */
+.party-score-status-alert {
+  margin-top: 14px;
+}
+
+/*
+ * 审批指标详情：左栏指标信息 + 加分细则，右栏审批步骤表格；
+ * 步骤表格需要横向空间，故右栏略宽，窄屏上下堆叠。
+ */
+.approval-template-detail-layout {
+  grid-template-columns: minmax(320px, 0.85fr) minmax(0, 1.15fr);
+}
+
+@media (max-width: 1100px) {
+  .approval-template-detail-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 审批步骤表：审批人身份两行展示（名称 + 编码），说明列自适应，避免窄栏内逐字换行 */
+.approval-step-table .ant-table-thead > tr > th {
+  white-space: nowrap;
+}
+
+.step-position {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.45;
+}
+
+.step-description {
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.6;
+}
+
+/* 指标信息卡片内联编辑：最后一项贴底，加分细则文本域允许纵向拉伸 */
+.approval-template-info-form .ant-form-item:last-child {
+  margin-bottom: 0;
+}
+
+.approval-template-info-form .ant-form-item:last-child textarea {
+  resize: vertical;
+}
+
+/* 左栏审批内容分区：基础信息 / 审批流转 / 附件材料 */
+.party-approval-section + .party-approval-section {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.party-approval-section-title {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* 申请理由单独整行展示：大段文字不再被 Descriptions 单元格压缩 */
+.party-approval-reason-block {
+  margin-top: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--editor-bg);
+}
+
+.party-approval-reason-label {
+  padding: 10px 12px 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.party-approval-reason-content {
+  padding: 8px 12px 12px;
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--ink);
+}
+
+/* 右栏审批表单：撑满卡片高度，操作按钮紧随审批意见展示 */
+.party-approval-action-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+}
+
+.party-approval-comment-item textarea {
+  min-height: 200px;
+  resize: vertical;
+}
+
+/* 审批意见常用回复：与意见输入框紧邻展示，点击标签快速填入 */
+.party-approval-quick-replies {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.party-approval-quick-replies-label {
+  margin-right: 2px;
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+.party-approval-quick-reply {
+  margin-inline-end: 0;
+  cursor: pointer;
+  user-select: none;
+}
+
+/* 审批流转记录列表：按环节纵向展示操作人、决定、意见与时间 */
+.party-approval-flow-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.party-approval-flow-item {
+  position: relative;
+  padding: 12px 14px 12px 16px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line);
+  border-radius: 10px;
+  background: var(--card-bg);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+}
+
+.party-approval-flow-item--agree {
+  border-left-color: #52c41a;
+}
+
+.party-approval-flow-item--reject {
+  border-left-color: #ff4d4f;
+}
+
+.party-approval-flow-item--transfer {
+  border-left-color: #1677ff;
+}
+
+.party-approval-flow-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.party-approval-flow-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--line);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--line) 35%, transparent);
+}
+
+.party-approval-flow-dot--agree {
+  background: #52c41a;
+  box-shadow: 0 0 0 3px rgba(82, 196, 26, 0.16);
+}
+
+.party-approval-flow-dot--reject {
+  background: #ff4d4f;
+  box-shadow: 0 0 0 3px rgba(255, 77, 79, 0.14);
+}
+
+.party-approval-flow-dot--transfer {
+  background: #1677ff;
+  box-shadow: 0 0 0 3px rgba(22, 119, 255, 0.14);
+}
+
+.party-approval-flow-step {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.party-approval-flow-decision-tag {
+  margin-inline-end: 0;
+}
+
+.party-approval-flow-time {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+.party-approval-flow-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.party-approval-flow-meta-label {
+  margin-right: 4px;
+  color: var(--ink-secondary);
+}
+
+.party-approval-flow-comment {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--line);
+  font-size: 13px;
+  color: var(--ink);
+  white-space: pre-wrap;
+}
+
+.party-approval-flow-comment-label {
+  flex: none;
+  color: var(--ink-secondary);
+  font-weight: 500;
+}
+
+.party-approval-flow-comment-text {
+  min-width: 0;
+}
+
+.party-approval-flow-empty {
+  padding: 18px 14px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  color: var(--ink-secondary);
+  text-align: center;
+}
+
+/* 审批详情：加分申请详情加载失败提示 */
+.party-approval-detail-alert {
+  margin-bottom: 16px;
+}
+
+/* 党员端成绩申报/成绩记录详情里的「审批意见」区块 */
+.party-declaration-records {
+  margin-top: 16px;
+}
+
+.party-declaration-records-title {
+  margin-bottom: 8px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* 党员端成绩申报：左侧表单 + 右侧加分细则（选择模板后展示，未选择时给出提示） */
+.party-declaration-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 24px;
+  align-items: start;
+}
+
+/* 成绩申报表单：申报类型 + 申请加分 并排（申请加分固定窄宽，置于右侧） */
+.party-declaration-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 16px;
+  align-items: start;
+  /* 与下方「申请理由」保持适度间距（不远不近，较默认 24px 略收紧） */
+  margin-bottom: 16px;
+}
+
+/* 常用申报理由：小标签式快捷按钮，点击直接填入申请理由 */
+.party-declaration-quick-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.party-declaration-quick-reasons-label {
+  color: var(--text-secondary, #8c8c8c);
+  font-size: 12px;
+}
+
+/* 行内两项取消表单默认下间距，改由行容器统一控制 */
+.party-declaration-row .ant-form-item {
+  margin-bottom: 0;
+}
+
+/* 行内控件撑满各自列宽 */
+.party-declaration-row .ant-select,
+.party-declaration-row .ant-input-number {
+  width: 100%;
+}
+
+.party-declaration-rules {
+  padding: 16px 18px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.02);
+}
+
+.party-declaration-rules-title {
+  margin-bottom: 12px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.party-declaration-rules-name {
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  opacity: 0.85;
+}
+
+.party-declaration-rules-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.party-declaration-rules-hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ink);
+  opacity: 0.6;
+}
+
+.party-declaration-rules-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  opacity: 0.75;
+}
+
+:root[data-theme='dark'] .party-declaration-rules {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+/* 右栏操作按钮：取消 / 驳回 / 确认通过统一右对齐 */
+.party-approval-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}

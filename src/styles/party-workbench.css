@@ -1,0 +1,478 @@
+/* 支部端：本支部概况（红色背景统计区，与学院端工作台保持一致） */
+.branch-overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 24px 40px;
+  padding: 18px 24px;
+  border-radius: 10px;
+  background: #fdecec;
+}
+
+.branch-overview-item {
+  min-width: 0;
+}
+
+.branch-overview-label {
+  font-size: 13px;
+  color: #8c8c8c;
+  margin-bottom: 8px;
+}
+
+.branch-overview-value {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+  color: #cf1322;
+}
+
+.branch-overview-unit {
+  font-size: 14px;
+  font-weight: 600;
+  font-style: normal;
+  margin-left: 2px;
+  color: inherit;
+}
+
+/*
+ * 工作台顶部统计区：左侧数据统计 + 右侧先锋等级占比饼图。
+ * 窄屏时上下堆叠，饼图占满宽度。
+ */
+.party-overview-layout {
+  display: flex;
+  /* 左右等高，饼图卡片与统计网格的上下边缘对齐 */
+  align-items: stretch;
+  gap: 24px;
+}
+
+.party-overview-stats {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/*
+ * 组织先锋指数概览（学校党委端「组织成员管理」成员表上方）：
+ * 与工作台总览共用同一套统计网格与饼图，这里只补外层留白与「统计下级组织」开关。
+ * 左右不留额外内边距：外层 .panel-card-body 已统一提供 20px 留白，
+ * 统计卡片与饼图卡片的左右边缘才能和下方成员表严格对齐。
+ */
+.party-pioneer-overview {
+  padding: 12px 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.party-pioneer-overview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 14px;
+}
+
+/* 标题在概览头部内不再单独留白，由头部统一控制与下方统计区的间距 */
+.party-pioneer-overview-header .academy-section-title {
+  margin: 0;
+}
+
+/* 「统计下级组织数据」开关：与标题同一行靠右，整块可点击 */
+.org-pioneer-overview-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/*
+ * 左右两侧等高：统计区撑满布局高度，统计网格再铺满统计区，
+ * 使左侧数据区与右侧饼图卡片的上下边缘严格对齐（统计项保持自然行高，多余空间留在网格底部）。
+ */
+.party-overview-layout .party-overview-stats {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 统计网格在左右布局中不再需要底部间距（学院端原为与下方区域留白），
+   并撑满统计区高度 */
+.party-overview-layout .branch-overview,
+.party-overview-layout .academy-overview,
+.party-overview-layout .school-overview {
+  flex: 1 1 auto;
+  align-content: start;
+  margin-bottom: 0;
+}
+
+/* 右侧让出一块饼图宽度后，统计列适当收窄以维持四列排布 */
+.party-overview-layout .branch-overview,
+.party-overview-layout .academy-overview {
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 20px 24px;
+}
+
+.party-grade-pie {
+  flex: 0 0 280px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 14px 18px 16px;
+  border: 1px solid rgba(151, 111, 80, 0.16);
+  border-radius: 10px;
+  background: #fffaf5;
+}
+
+.party-grade-pie-title {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--ink);
+}
+
+:root[data-theme='dark'] .party-grade-pie {
+  background: var(--card-bg);
+  border-color: var(--line);
+}
+
+.party-grade-donut-track {
+  stroke: rgba(151, 111, 80, 0.16);
+}
+
+:root[data-theme='dark'] .party-grade-donut-track {
+  stroke: var(--line);
+}
+
+/* 上圆下释：圆环居中，图例在下方逐行说明颜色含义 */
+.party-grade-pie-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.party-grade-donut {
+  flex: none;
+  width: 148px;
+  height: 148px;
+}
+
+.party-grade-donut-value {
+  font-size: 22px;
+  font-weight: 700;
+  fill: var(--ink);
+}
+
+.party-grade-donut-label {
+  font-size: 11px;
+  fill: var(--ink-secondary);
+}
+
+.party-grade-legend {
+  flex: none;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.party-grade-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+.party-grade-legend-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.party-grade-legend-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.party-grade-legend-count {
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.party-grade-legend-count em {
+  margin-left: 1px;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 400;
+}
+
+.party-grade-legend-percent {
+  flex: 0 0 44px;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 900px) {
+  .party-overview-layout {
+    flex-direction: column;
+  }
+
+  .party-grade-pie {
+    flex: 1 1 auto;
+  }
+}
+
+/* 支部端 / 党委学院端：待办事项 */
+.branch-todo-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.branch-todo-item {
+  border-radius: 10px;
+  background: var(--card-bg);
+  border: 1px solid var(--line);
+}
+
+/* 待办项整行可点击（跳转对应模块），内边距放在链接上使 hover 命中整行 */
+.branch-todo-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* 待办项 hover / 键盘聚焦反馈：提亮边框并加投影，提示可点击 */
+.branch-todo-item:hover,
+.branch-todo-item:focus-within {
+  border-color: var(--brand-light);
+  box-shadow: 0 4px 14px rgba(47, 84, 235, 0.14);
+}
+
+.branch-todo-label {
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.branch-todo-count {
+  font-size: 18px;
+  font-weight: 700;
+  color: #fa8c16;
+}
+
+.branch-todo-unit {
+  font-size: 13px;
+  font-weight: 400;
+  margin-left: 4px;
+  color: var(--ink-secondary);
+}
+
+/* 支部端：党员概览表格 */
+.branch-member-score {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.branch-member-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.branch-member-actions .anticon {
+  margin-left: 4px;
+  font-size: 10px;
+}
+
+/* 党委学院端：工作台 */
+.academy-section-title {
+  margin: 0 0 14px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.academy-overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 24px 40px;
+  padding: 18px 24px;
+  margin-bottom: 26px;
+  border-radius: 10px;
+  background: #fdecec;
+}
+
+.academy-overview-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.academy-overview-label {
+  font-size: 13px;
+  color: #8c8c8c;
+}
+
+.academy-overview-value {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+  color: #cf1322;
+}
+
+.academy-overview-unit {
+  margin-left: 2px;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.academy-rank-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 26px;
+}
+
+.academy-rank-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.03);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+/* 排名行可点击：悬停/键盘聚焦给出可跳转的反馈（点击跳转学院支部管理并定位该支部） */
+.academy-rank-row:hover {
+  background: rgba(0, 0, 0, 0.07);
+}
+
+.academy-rank-row:focus-visible {
+  /* 学院端主色 */
+  outline: 2px solid #1677ff;
+  outline-offset: 2px;
+}
+
+.academy-rank-name {
+  flex: none;
+  width: 120px;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+/* 排名条形轨道：只承载条形，宽度由父级 flex 平均分配，保证每行可用宽度一致 */
+.academy-rank-track {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 学院端各支部排名条形统一蓝色（与党委学校端总览一致），不按名次区分颜色 */
+.academy-rank-bar {
+  height: 14px;
+  border-radius: 3px;
+  background: #1677ff;
+}
+
+/* 分数文本独立成列并右对齐、定宽 + 等宽数字：
+   分数位数不同（如 70.035 与 70）时也不会挤压条形宽度 */
+.academy-rank-score {
+  flex: none;
+  width: 76px;
+  margin-left: 12px;
+  text-align: right;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+:root[data-theme='dark'] .branch-overview,
+:root[data-theme='dark'] .academy-overview {
+  background: rgba(207, 19, 34, 0.16);
+}
+
+:root[data-theme='dark'] .academy-rank-row {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+:root[data-theme='dark'] .academy-rank-row:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* 党委学校端：总览 */
+.school-section-title {
+  margin: 0 0 14px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* 学校端总览统计：四列排布，窄屏自动降为两列 */
+.school-overview {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px 24px;
+  padding: 18px 24px;
+  border-radius: 10px;
+  background: #fdf3d8;
+}
+
+@media (max-width: 900px) {
+  .school-overview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.school-overview-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.school-overview-label {
+  font-size: 13px;
+  color: #8c8c8c;
+}
+
+.school-overview-value {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+  color: #cf1322;
+}
+
+.school-overview-unit {
+  margin-left: 2px;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 600;
+}
+
+:root[data-theme='dark'] .school-overview {
+  background: rgba(250, 140, 22, 0.18);
+}

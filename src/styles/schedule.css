@@ -1,0 +1,396 @@
+/* ============ 我的课表（真实数据） ============ */
+
+.schedule-card {
+  max-width: unset;
+}
+
+.schedule-header {
+  flex-wrap: wrap;
+}
+
+.schedule-toolbar {
+  justify-content: flex-end;
+}
+
+.schedule-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--ink-secondary);
+  font-size: 13px;
+}
+
+.schedule-summary-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.schedule-summary-tags .ant-tag {
+  margin-inline-end: 0;
+}
+
+.schedule-updated-at {
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+}
+
+@media (max-width: 767px) {
+  .course-center-toolbar,
+  .schedule-toolbar,
+  .learning-toolbar {
+    justify-content: flex-start;
+  }
+
+  .course-center-toolbar > *,
+  .schedule-toolbar > * {
+    max-width: 100%;
+  }
+
+  .learning-credit-overview {
+    gap: 16px;
+    padding: 14px;
+  }
+
+  .learning-toolbar {
+    justify-content: space-between;
+  }
+
+  .learning-schedule-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* 顶部欢迎区：蓝色渐变，与校园项目主色一致 */
+.student-home-hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 24px 28px;
+  border-radius: 14px;
+  color: #fff;
+  background:
+    radial-gradient(140% 160% at 92% 0%, rgba(255, 255, 255, 0.24) 0%, transparent 52%),
+    linear-gradient(120deg, #1d39c4 0%, #2f54eb 52%, #597ef7 100%);
+  box-shadow: 0 12px 28px -16px rgba(29, 57, 196, 0.65);
+}
+
+.student-home-hero::after {
+  content: '';
+  position: absolute;
+  right: -70px;
+  bottom: -110px;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  pointer-events: none;
+}
+
+.student-home-hero-main {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+.student-home-hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
+.student-home-hero-title {
+  margin: 10px 0 6px;
+  color: #fff;
+  font-size: 24px;
+  line-height: 1.3;
+  font-weight: 700;
+}
+
+.student-home-hero-desc {
+  margin: 0;
+  max-width: 560px;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.student-home-hero-date {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.student-home .panel-card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.student-home .panel-card-title .anticon {
+  color: var(--workspace-accent, #2f54eb);
+}
+
+/* 常用功能 */
+.student-home-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.student-home-quick-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card-bg);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+
+.student-home-quick-card:hover {
+  border-color: var(--workspace-accent, #2f54eb);
+  box-shadow: 0 8px 20px -14px rgba(29, 57, 196, 0.5);
+  transform: translateY(-2px);
+}
+
+.student-home-quick-card:focus-visible {
+  outline: 2px solid var(--workspace-accent, #2f54eb);
+  outline-offset: 2px;
+}
+
+.student-home-quick-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--workspace-accent-soft, rgba(47, 84, 235, 0.08));
+  color: var(--workspace-accent, #2f54eb);
+  font-size: 18px;
+}
+
+.student-home-quick-label {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.student-home-quick-arrow {
+  flex: none;
+  color: var(--ink-secondary);
+  font-size: 12px;
+}
+
+/* 每日话题摘要 */
+.student-home-daily-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+}
+
+.student-home-daily-content {
+  margin: 0 0 14px;
+  padding: 14px 16px;
+  border-left: 3px solid var(--workspace-accent, #2f54eb);
+  border-radius: 0 10px 10px 0;
+  background: var(--workspace-accent-soft, rgba(47, 84, 235, 0.08));
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* 论坛预览 */
+.student-home-forum-summary,
+.student-forum-summary {
+  margin-bottom: 6px;
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+}
+
+.student-home-forum-list,
+.student-forum-list,
+.student-topic-answer-list,
+.student-forum-comment-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.student-home-forum-item,
+.student-forum-item {
+  display: block;
+  width: 100%;
+  padding: 14px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.student-home-forum-list > li:last-child .student-home-forum-item,
+.student-forum-list > li:last-child .student-forum-item {
+  border-bottom: 0;
+}
+
+.student-home-forum-item:hover,
+.student-forum-item:hover {
+  background: var(--workspace-accent-soft, rgba(47, 84, 235, 0.08));
+}
+
+.student-home-forum-item:focus-visible,
+.student-forum-item:focus-visible {
+  outline: 2px solid var(--workspace-accent, #2f54eb);
+  outline-offset: -2px;
+}
+
+.student-home-forum-meta,
+.student-forum-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+}
+
+.student-home-forum-author,
+.student-forum-author {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.student-home-forum-content,
+.student-forum-content {
+  margin: 0 0 4px;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.student-forum-content {
+  -webkit-line-clamp: 3;
+}
+
+.student-home-forum-reactions,
+.student-forum-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--ink-secondary);
+  font-size: 12px;
+}
+
+.student-forum-detail {
+  color: var(--workspace-accent, #2f54eb);
+  font-weight: 600;
+}
+
+.student-home-inline-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 77, 79, 0.25);
+  border-radius: 8px;
+  background: rgba(255, 77, 79, 0.06);
+  color: var(--ink-secondary);
+  font-size: 13px;
+}
+
+/* 常用功能选择弹窗 */
+.student-home-edit-desc {
+  margin: 0 0 8px;
+  color: var(--ink-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.student-home-edit-count {
+  margin-bottom: 12px;
+  color: var(--workspace-accent, #2f54eb);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.student-home-edit-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  width: 100%;
+}
+
+.student-home-edit-options .ant-checkbox-wrapper {
+  margin-inline-start: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.student-home-edit-options .ant-checkbox-wrapper:hover {
+  border-color: var(--workspace-accent, #2f54eb);
+  background: var(--workspace-accent-soft, rgba(47, 84, 235, 0.08));
+}
+
+.student-home-edit-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}

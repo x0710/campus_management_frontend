@@ -1,0 +1,240 @@
+/* 手机工作区：菜单改为抽屉，内容占满宽度，表格在自身区域滚动。 */
+@media (max-width: 767px) {
+  .workspace-page,
+  .login-page {
+    min-height: 100dvh;
+  }
+
+  /* 手机端取消固定视口：菜单改为抽屉，整页随内容滚动 */
+  .workspace-page {
+    height: auto;
+    overflow: visible;
+    display: block;
+  }
+
+  .workspace-body {
+    display: block;
+    overflow: visible;
+  }
+
+  .portal-header {
+    height: auto;
+    min-height: 56px;
+    padding: 8px 12px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .portal-header-left {
+    gap: 3px;
+    flex: 1 1 auto;
+  }
+
+  .workspace-mobile-menu-trigger {
+    order: -1;
+    width: 40px;
+    height: 40px;
+    flex: none;
+  }
+
+  .header-brand-name,
+  .header-username,
+  .feedback-nav-btn > span:not(.anticon):not(.ant-btn-icon) {
+    display: none;
+  }
+
+  .header-brand {
+    border-right: 0;
+    padding-right: 0;
+    margin-right: 0;
+  }
+
+  .header-school-logo {
+    width: auto;
+    max-width: min(26vw, 112px);
+    height: auto;
+  }
+
+  .header-right {
+    flex-wrap: wrap;
+    gap: 2px;
+    margin-left: auto;
+    max-width: 100%;
+  }
+
+  .feedback-nav-btn {
+    width: 36px;
+    padding-inline: 0;
+  }
+
+  .header-right .ant-btn {
+    min-width: 36px;
+    min-height: 36px;
+  }
+
+  .portal-switcher-name {
+    max-width: min(18vw, 84px);
+  }
+
+  .portal-switcher {
+    padding-inline: 4px;
+  }
+
+  .header-user {
+    margin-inline: 2px;
+  }
+
+  .workspace-body {
+    min-height: calc(100dvh - 56px);
+  }
+
+  .workspace-content {
+    width: 100%;
+    padding: 12px;
+    height: auto;
+    overflow: visible;
+  }
+
+  .workspace-content .panel-card,
+  .workspace-content .panel-card-body {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .panel-card-header,
+  .approval-toolbar,
+  .student-toolbar,
+  .party-approval-detail-header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .panel-card-header {
+    padding: 12px;
+  }
+
+  .panel-card-body {
+    padding: 12px;
+  }
+
+  .approval-toolbar > *,
+  .student-toolbar > *,
+  .panel-card-header .ant-space,
+  .panel-card-header .ant-input-affix-wrapper,
+  .panel-card-header .ant-select {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .workspace-content .ant-space {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
+  .workspace-content .ant-space-item {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .workspace-content .ant-table-content {
+    overflow-x: auto;
+  }
+
+  .workspace-content .ant-table-content > table {
+    min-width: 640px;
+  }
+
+  .workspace-content .ant-pagination {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .data-page-view,
+  .admin-org-view,
+  .org-explorer-page {
+    height: auto;
+    max-height: none;
+    min-height: 0;
+  }
+
+  .data-page-view > .panel-card > .panel-card-body.data-page-body,
+  .fill-tabs .ant-tabs-body-holder {
+    overflow: visible;
+  }
+
+  .data-scroll {
+    flex: 0 1 auto;
+    max-height: 65dvh;
+    overflow: auto;
+  }
+
+  .org-tree-card {
+    max-height: 34dvh;
+  }
+
+  .org-member-header,
+  .user-post-row,
+  .leave-form-grid,
+  .school-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .notice-popover {
+    width: min(320px, calc(100vw - 40px));
+  }
+
+  .login-page {
+    padding: 72px 16px 64px;
+  }
+
+  .login-heading h2 {
+    font-size: 23px;
+  }
+
+  .login-footer {
+    max-width: calc(100% - 32px);
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+.party-home button.party-record-item {
+  width: 100%;
+  text-align: start;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 767.98px) {
+  .party-home { gap: 12px; font-size: 16px; line-height: 1.55; overflow-wrap: anywhere; }
+  .party-home .party-profile { flex-wrap: wrap; padding: 12px 16px; gap: 2px 10px; }
+  .party-home .party-member-name { flex-basis: 100%; font-size: 22px; }
+  .party-home .party-member-name + .party-profile-separator { display: none; }
+  .party-home .party-branch-name, .party-home .party-parent-org { font-size: 16px; }
+  .party-home .party-index-card { padding: 14px 16px; }
+  .party-home .party-index-title, .party-home .party-index-gap, .party-home .party-index-grade,
+  .party-home .party-stat-label, .party-home .party-records-empty { font-size: 16px; }
+  .party-home .party-stats { gap: 6px; }
+  .party-home .party-stat { padding: 9px 10px; gap: 0; }
+  .party-home .party-home-tools { background: var(--card-bg); }
+  .party-home-tools .ant-collapse-header { min-height: 48px; align-items: center; font-size: 18px; font-weight: 600; }
+  .party-home-tools .ant-collapse-body { padding: 10px; }
+  .party-home-tools .party-declaration-layout, .party-home-tools .party-declaration-row { grid-template-columns: minmax(0, 1fr); }
+  .party-home-tools .ant-form-item-label > label, .party-home-tools .ant-input,
+  .party-home-tools .ant-select, .party-home-tools .ant-input-number-input,
+  .party-home-tools .ant-descriptions-item-label, .party-home-tools .ant-descriptions-item-content { font-size: 16px; }
+  .party-home-tools .ant-select, .party-home-tools .ant-input-number { width: 100%; min-height: 44px; }
+  .party-home .ant-btn, .party-home-notices .ant-pagination-item-link { min-height: 44px; font-size: 16px; }
+  .party-home .party-records-title, .party-home-notices h3 { font-size: 19px; margin: 4px 0 10px; }
+  .party-home .party-record-item { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 12px 14px; }
+  .party-home .party-record-act { grid-column: 1; grid-row: 1; font-size: 17px; font-weight: 600; }
+  .party-home .party-record-date { grid-column: 1 / -1; width: auto; font-size: 15px; }
+  .party-home .party-record-status { grid-column: 2; grid-row: 1; width: auto; }
+  .party-home .party-record-status .ant-tag { margin: 0; font-size: 15px; white-space: normal; }
+  .party-home-reason { grid-column: 1 / -1; color: var(--ink-secondary); font-size: 16px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .party-home .party-records > .ant-btn { margin-top: 8px; }
+  .party-home-notices .party-notif-head, .party-home-notices .party-notif-actions { flex-wrap: wrap; }
+  .party-home-notices .party-notif-body { font-size: 16px; line-height: 1.65; }
+  .party-home .party-record-item:focus-visible { outline: 2px solid var(--brand-light); outline-offset: 2px; }
+}

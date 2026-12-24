@@ -1,0 +1,222 @@
+/* ============ 工作端框架页 ============ */
+
+.workspace-page {
+  width: 100%;
+  height: 100vh;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--page-bg);
+}
+
+.workspace-body {
+  display: flex;
+  align-items: stretch;
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: unset !important;
+  /* 不能使用 margin: 0 auto：作为 flex 列的交叉轴项目时会把主体变成居中项，
+     侧栏随之被推到页面中间。固定布局下主体必须从左侧铺满。 */
+  margin: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.workspace-sider {
+  flex: none;
+  height: 100%;
+  overflow-y: auto;
+  background: var(--card-bg) !important;
+  border-right: 1px solid var(--line);
+  padding-bottom: 0;
+  display: flex !important;
+  flex-direction: column;
+}
+
+:root[data-theme='dark'] .workspace-sider .ant-menu,
+:root[data-theme='dark'] .workspace-sider {
+  background: var(--card-bg);
+}
+
+.workspace-sider > .ant-layout-sider-children {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.workspace-sider > .ant-layout-sider-children > .workspace-menu {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.workspace-sider-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 18px 14px;
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.workspace-sider-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.workspace-sider-icon {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 17px;
+}
+
+/* 侧栏底部收起/展开按钮区域 */
+.workspace-sider-footer {
+  margin-top: auto;
+  padding: 12px 8px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  justify-content: center;
+}
+
+.workspace-sider-toggle {
+  color: var(--ink-secondary);
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  transition: color 0.2s, background 0.2s;
+}
+
+.workspace-sider-toggle:hover {
+  color: var(--brand);
+  background: var(--brand-light);
+}
+
+/* 收起态：侧栏宽度压缩到 64px，标题只留图标，底部按钮居中对齐 */
+.workspace-sider.ant-layout-sider-collapsed .workspace-sider-title {
+  justify-content: center;
+  padding: 18px 0 14px;
+}
+
+.workspace-sider.ant-layout-sider-collapsed .workspace-sider-footer {
+  padding: 12px 0;
+}
+
+.workspace-sider.ant-layout-sider-collapsed .workspace-menu {
+  text-align: center;
+}
+
+/* 收起态下 antd Menu 的 group label 默认隐藏，保持一致 */
+.workspace-sider.ant-layout-sider-collapsed .ant-menu-item-group-title {
+  display: none;
+}
+
+.workspace-menu {
+  border-inline-end: none !important;
+  background: transparent;
+}
+
+/* 禁用菜单项（pending-api / planned）图标降饱和度 + 半透明，视觉区分于可点击项 */
+.workspace-menu .ant-menu-item-disabled .ant-menu-item-icon {
+  opacity: 0.55;
+  filter: grayscale(0.3);
+}
+
+.workspace-menu-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.workspace-menu-tag {
+  margin-inline-end: 0;
+  font-size: 11px;
+  line-height: 15px;
+  padding: 0 5px;
+}
+
+.workspace-content {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: block;
+  height: 100%;
+  padding: 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.workspace-placeholder {
+  width: 100%;
+  max-width: 560px;
+  margin: auto;
+  text-align: center;
+}
+
+.workspace-placeholder-icon {
+  font-size: 42px;
+  color: var(--brand-light);
+  margin-bottom: 14px;
+}
+
+.workspace-placeholder-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+
+.workspace-placeholder-desc {
+  margin: 0 0 28px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+.workspace-module-group {
+  text-align: left;
+  background: var(--card-bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px 18px;
+  margin-bottom: 14px;
+}
+
+.workspace-module-group-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+
+.workspace-module-group-hint {
+  margin: 0 0 12px;
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+}
+
+.workspace-placeholder-modules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.workspace-placeholder-tag {
+  font-size: 13px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  margin-inline-end: 0;
+}

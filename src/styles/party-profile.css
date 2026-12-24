@@ -1,0 +1,492 @@
+/* 党委团支部门户：首页（先锋指数概览，虚拟数据） */
+.party-view {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* 顶部：姓名 + 所属支部 */
+.party-profile {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 20px 24px;
+  background: var(--card-bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.party-member-name {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.party-branch-name {
+  font-size: 14px;
+  color: var(--ink-secondary);
+}
+
+.party-profile-separator {
+  font-size: 14px;
+  color: var(--ink-secondary);
+}
+
+/* 先锋指数卡片（淡黄底 + 红色数字 + 黑色文字） */
+.party-index-card {
+  padding: 24px;
+  border-radius: 12px;
+  background: #fffbe6;
+  border: 1px solid #ffe58f;
+  color: #1f2433;
+  overflow: hidden;
+}
+
+.party-index-title {
+  font-size: 14px;
+  color: #1f2433;
+  opacity: 0.75;
+  margin-bottom: 8px;
+}
+
+.party-index-main {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.party-index-score {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.party-index-value {
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1;
+  color: #cf1322;
+}
+
+.party-index-unit {
+  font-size: 16px;
+  color: #1f2433;
+}
+
+.party-index-grade {
+  font-size: 14px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  border: 1px solid #cf1322;
+  color: #cf1322;
+}
+
+.party-index-gap {
+  margin-top: 12px;
+  font-size: 13px;
+  color: #1f2433;
+  opacity: 0.8;
+}
+
+/*
+  夜间模式：先锋指数卡片换成「深红底 + 金色数字」配色。
+  亮色下的淡黄底（#fffbe6）在暗色环境中过亮刺眼，故整体反转为深红渐变、
+  数字与等级徽章改用柔和的暖金色（#ffc53d），保证对比度同时降低眩光。
+*/
+:root[data-theme='dark'] .party-index-card {
+  background: linear-gradient(135deg, #3a1418 0%, #241016 100%);
+  border-color: #5c2b30;
+  color: #f3e7e0;
+}
+
+:root[data-theme='dark'] .party-index-title {
+  color: #f3e7e0;
+  opacity: 0.7;
+}
+
+:root[data-theme='dark'] .party-index-value {
+  color: #ffc53d;
+}
+
+:root[data-theme='dark'] .party-index-unit {
+  color: #f3e7e0;
+}
+
+:root[data-theme='dark'] .party-index-grade {
+  border-color: #ffc53d;
+  color: #ffc53d;
+}
+
+:root[data-theme='dark'] .party-index-gap {
+  color: #f3e7e0;
+  opacity: 0.75;
+}
+
+/* 基础分 / 加分项 / 减分 三个小框 */
+.party-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.party-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 20px;
+  background: var(--card-bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.party-stat-label {
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+.party-stat-value {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* 成员详情成绩信息工具条：左侧分数汇总与右侧筛选/操作同一行，字重字号与右侧一致 */
+.party-score-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+
+.party-score-toolbar .approval-toolbar {
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+.party-score-summary {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  max-width: 100%;
+}
+
+.party-score-summary-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+/* 与创建日期、按钮文案保持同一字号，避免左右两侧一大一小 */
+.party-score-summary-label,
+.party-score-summary-value {
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.party-score-summary-label {
+  color: var(--ink-secondary);
+}
+
+.party-score-summary-value {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.party-score-summary-value-total {
+  color: var(--brand);
+}
+
+.party-score-summary-split {
+  width: 1px;
+  height: 12px;
+  background: var(--line);
+}
+
+/* 近期记录 */
+.party-records-title {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.party-records-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* 近期记录加载态 / 空态：沿用次要文字颜色，自动适配亮色与夜间模式 */
+.party-records-loading {
+  padding: 12px 0;
+}
+
+.party-records-empty {
+  margin: 0;
+  padding: 12px 0;
+  font-size: 14px;
+  color: var(--ink-secondary);
+}
+
+.party-record-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 20px;
+  background: var(--card-bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.party-record-date {
+  width: 56px;
+  flex: none;
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+.party-record-act {
+  flex: 1;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+/* 近期记录审核状态：固定宽度右对齐，加载中也保持布局稳定 */
+.party-record-status {
+  flex: none;
+  width: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+/* 通用：表头多选筛选触发器 */
+.table-filter-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.table-filter-icon {
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+/* 成绩列：加分（正数）绿色、减分（负数）红色 */
+.party-score-plus {
+  font-weight: 600;
+  color: #389e0d;
+}
+
+.party-score-minus {
+  font-weight: 600;
+  color: #cf1322;
+}
+
+:root[data-theme='dark'] .party-score-plus {
+  color: #73d13d;
+}
+
+:root[data-theme='dark'] .party-score-minus {
+  color: #ff7875;
+}
+
+/* 我的：页签内容容器 */
+.party-tab-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* 我的：加载 / 空状态占位容器 */
+.party-placeholder {
+  padding: 32px 0;
+}
+
+/* 我的：审批指南（审批模板列表 + 展开后的审批流程） */
+.party-guide-title {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* 我的/审批指南：模板详情中的「加分细则」（内容来自模板详情接口的 description） */
+.party-guide-rules {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.03);
+}
+
+.party-guide-rules-title {
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  opacity: 0.75;
+}
+
+.party-guide-rules-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+:root[data-theme='dark'] .party-guide-rules {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.party-guide-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  opacity: 0.75;
+}
+
+/* 审批指南：流程步骤统一样式
+   antd 6 的步骤描述类名为 ant-steps-item-content（不再是 -description），
+   且不同 status 下标题/描述/图标配色不同，这里统一覆盖为同一种深色样式 */
+.party-guide .ant-steps-item-title {
+  color: var(--ink) !important;
+  font-weight: 600 !important;
+}
+
+.party-guide .ant-steps-item-subtitle,
+.party-guide .ant-steps-item-content {
+  color: var(--ink) !important;
+  opacity: 0.75;
+}
+
+/* 所有步骤序号统一为中性底色 + 深色数字，不再区分「当前步 / 等待步」 */
+.party-guide .ant-steps-item .ant-steps-item-icon {
+  background: rgba(0, 0, 0, 0.06) !important;
+  border-color: transparent !important;
+  /* antd 6 把序号颜色挂在 .ant-steps-item-icon 上（active / process 分别是白色 / 主色），
+     这里连同内部序号一起强制为同一深色 */
+  color: var(--ink) !important;
+}
+
+:root[data-theme='dark'] .party-guide .ant-steps-item .ant-steps-item-icon {
+  background: rgba(255, 255, 255, 0.1) !important;
+}
+
+.party-guide .ant-steps-item .ant-steps-item-icon .ant-steps-icon,
+.party-guide .ant-steps-item .ant-steps-item-icon .ant-steps-item-icon-number {
+  color: var(--ink) !important;
+}
+
+/* 我的：消息通知 */
+.party-notif-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.party-notif-item {
+  padding: 14px 20px;
+  border-radius: 10px;
+  /* 与所在页签的白底区分开，避免通知“融进”背景板 */
+  background: var(--editor-bg);
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.party-notif-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.party-notif-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.party-notif-icon {
+  color: var(--brand);
+}
+
+.party-notif-time {
+  flex: none;
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+.party-notif-body {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--ink-secondary);
+}
+
+.party-notif-item-unread {
+  cursor: pointer;
+  /* 未读通知增加品牌色底与左侧强调条，和已读通知形成明显区分 */
+  background: linear-gradient(90deg, rgba(47, 84, 235, 0.12), rgba(47, 84, 235, 0.04));
+  border-color: rgba(47, 84, 235, 0.3);
+  border-left: 3px solid var(--brand);
+}
+
+.party-notif-item-unread:hover,
+.party-notif-item:hover {
+  border-color: var(--brand-light);
+  box-shadow: 0 2px 8px rgba(47, 84, 235, 0.12);
+}
+
+.party-notif-item-unread .party-notif-body {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* 消息通知分页：固定在右侧 */
+.party-notif-pagination {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.party-notif-unread-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 8px;
+  border-radius: 50%;
+  background: var(--brand);
+  vertical-align: 1px;
+}
+
+.party-notif-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 8px;
+}

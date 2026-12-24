@@ -1,0 +1,304 @@
+/* ============ 红金校园政务主题：登录后五端共享 ============ */
+
+.workspace-page {
+  --workspace-accent: #a61f27;
+  --workspace-accent-soft: rgba(180, 35, 43, 0.08);
+  --workspace-gold: #bd8a36;
+  color: var(--ink);
+  background:
+    linear-gradient(135deg, rgba(180, 35, 43, 0.035) 0, transparent 34%),
+    var(--page-bg);
+}
+
+/* 顶栏固定，不参与内容区滚动 */
+.workspace-page > .portal-header {
+  flex: none;
+}
+
+.portal-header {
+  height: 64px;
+  padding: 0 24px;
+  border-bottom: 1px solid rgba(189, 138, 54, 0.34);
+  background: var(--header-bg);
+  box-shadow: 0 3px 16px rgba(74, 35, 30, 0.07);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.header-brand {
+  gap: 12px;
+  padding-right: 18px;
+  border-right-color: rgba(189, 138, 54, 0.32);
+}
+
+.header-school-logo {
+  display: block;
+  width: auto;
+  height: 40px;
+  object-fit: contain;
+}
+
+.header-brand-name {
+  color: #5b2525;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+:root[data-theme='dark'] .header-brand-name {
+  color: #f0ddc5;
+}
+
+.portal-switcher {
+  border-radius: 6px;
+}
+
+.portal-switcher:hover {
+  border-color: rgba(180, 35, 43, 0.22);
+  background: var(--workspace-accent-soft);
+}
+
+.portal-switcher-icon {
+  color: var(--workspace-accent);
+}
+
+.feedback-nav-btn.ant-btn-primary {
+  border-color: #a61f27;
+  background: #a61f27;
+  box-shadow: none;
+}
+
+.workspace-body {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.workspace-sider {
+  background: rgba(255, 253, 250, 0.94) !important;
+  border-right-color: rgba(189, 138, 54, 0.28);
+  box-shadow: 5px 0 22px rgba(74, 35, 30, 0.045);
+}
+
+.workspace-sider-title {
+  position: relative;
+  gap: 12px;
+  min-height: 72px;
+  padding: 18px 16px 16px;
+  color: #6f2026 !important;
+}
+
+.workspace-sider-title::after {
+  content: '';
+  position: absolute;
+  right: 16px;
+  bottom: 0;
+  left: 16px;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(189, 138, 54, 0.65), transparent);
+}
+
+.workspace-sider-icon {
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgba(224, 190, 119, 0.68);
+  border-radius: 50%;
+  box-shadow: 0 5px 12px rgba(138, 27, 33, 0.16);
+}
+
+.workspace-sider-name {
+  letter-spacing: 0;
+}
+
+.workspace-menu {
+  padding: 12px 8px;
+}
+
+.workspace-menu.ant-menu-inline .ant-menu-item {
+  height: 42px;
+  margin: 3px 0;
+  border-radius: 6px;
+  color: #514846;
+}
+
+.workspace-menu.ant-menu-light .ant-menu-item:hover:not(.ant-menu-item-selected) {
+  color: #9e2028;
+  background: rgba(180, 35, 43, 0.055);
+}
+
+.workspace-menu.ant-menu-light .ant-menu-item-selected {
+  color: #981e27;
+  font-weight: 650;
+  background: linear-gradient(90deg, rgba(180, 35, 43, 0.13), rgba(189, 138, 54, 0.07));
+}
+
+.workspace-menu.ant-menu-light .ant-menu-item-selected::before {
+  content: '';
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  left: 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: #b4232b;
+}
+
+.workspace-sider-footer {
+  border-top-color: rgba(189, 138, 54, 0.24);
+}
+
+.workspace-sider-toggle:hover {
+  color: #a61f27;
+  background: rgba(180, 35, 43, 0.08);
+}
+
+.workspace-content {
+  padding: var(--workspace-padding);
+}
+
+.workspace-content .panel-card,
+.workspace-content .party-profile,
+.workspace-content .workspace-module-group {
+  border-color: rgba(151, 111, 80, 0.22);
+  border-radius: var(--panel-radius);
+  background: var(--card-bg);
+  box-shadow: 0 5px 18px rgba(74, 35, 30, 0.055);
+}
+
+.workspace-content .panel-card-header {
+  position: relative;
+  min-height: 54px;
+  padding: 14px 20px 14px 24px;
+  border-bottom-color: rgba(151, 111, 80, 0.17);
+  background: linear-gradient(90deg, rgba(180, 35, 43, 0.045), transparent 44%);
+}
+
+.workspace-content .panel-card-header::before {
+  content: '';
+  position: absolute;
+  top: 16px;
+  bottom: 16px;
+  left: 0;
+  width: 4px;
+  background: linear-gradient(#a91f27, #cc413b);
+}
+
+.workspace-content .panel-card-title,
+.workspace-content .academy-section-title,
+.workspace-content .school-section-title {
+  color: #5b2525;
+  font-weight: 650;
+}
+
+:root[data-theme='dark'] .workspace-content .panel-card-title,
+:root[data-theme='dark'] .workspace-content .academy-section-title,
+:root[data-theme='dark'] .workspace-content .school-section-title {
+  color: #f0ddc5;
+}
+
+.workspace-content .ant-btn-primary {
+  border-color: #a61f27;
+  background: #a61f27;
+  box-shadow: 0 4px 10px rgba(166, 31, 39, 0.14);
+}
+
+.workspace-content .ant-btn-primary:not(:disabled):hover {
+  border-color: #86171e;
+  background: #86171e;
+}
+
+.workspace-content .ant-input-affix-wrapper,
+.workspace-content .ant-input,
+.workspace-content .ant-select-selector,
+.workspace-content .ant-picker,
+.workspace-content .ant-input-number,
+.workspace-content .ant-btn {
+  border-radius: 6px;
+}
+
+.workspace-content .ant-table-wrapper .ant-table {
+  color: var(--ink);
+  background: transparent;
+}
+
+.workspace-content .ant-table-wrapper .ant-table-thead > tr > th {
+  color: #5f5150;
+  font-weight: 650;
+  background: #f7f1ed;
+  border-bottom-color: #e4d7ce;
+  /* 表头文字不逐字换行（代码要求 37）：中文可在任意字符间断行，列被压缩时
+     会出现「一排一个字」，统一禁止换行，列宽不足由表格横向滚动承担 */
+  white-space: nowrap;
+}
+
+.workspace-content .ant-table-wrapper .ant-table-tbody > tr > td {
+  border-bottom-color: rgba(151, 111, 80, 0.14);
+}
+
+.workspace-content .ant-table-wrapper .ant-table-tbody > tr:hover > td {
+  background: rgba(180, 35, 43, 0.045) !important;
+}
+
+.workspace-content .ant-tabs .ant-tabs-tab-active .ant-tabs-tab-btn,
+.workspace-content .ant-tabs .ant-tabs-tab:hover {
+  color: #a61f27;
+}
+
+.workspace-content .ant-tabs .ant-tabs-ink-bar {
+  background: #b4232b;
+}
+
+.branch-overview,
+.academy-overview,
+.school-overview {
+  border: 1px solid rgba(189, 138, 54, 0.23);
+  border-radius: 8px;
+  background: linear-gradient(110deg, #fff5ef, #fbf3e5);
+}
+
+.branch-overview-value,
+.academy-overview-value,
+.school-overview-value {
+  color: #a91f27;
+}
+
+.party-index-card {
+  border-color: rgba(189, 138, 54, 0.38);
+  border-radius: 8px;
+  background: linear-gradient(115deg, #fff6e3, #fffaf1);
+  box-shadow: 0 6px 18px rgba(129, 76, 25, 0.06);
+}
+
+.branch-todo-item,
+.academy-rank-row {
+  border-radius: 6px;
+}
+
+.branch-todo-item:hover,
+.branch-todo-item:focus-within {
+  border-color: rgba(180, 35, 43, 0.42);
+  box-shadow: 0 4px 14px rgba(138, 27, 33, 0.09);
+}
+
+:root[data-theme='dark'] .workspace-sider {
+  background: rgba(35, 29, 29, 0.96) !important;
+}
+
+:root[data-theme='dark'] .workspace-menu.ant-menu-inline .ant-menu-item {
+  color: #d8ccca;
+}
+
+:root[data-theme='dark'] .workspace-menu.ant-menu-light .ant-menu-item-selected {
+  color: #f2d7c9;
+  background: linear-gradient(90deg, rgba(210, 74, 67, 0.22), rgba(189, 138, 54, 0.1));
+}
+
+:root[data-theme='dark'] .workspace-content .ant-table-wrapper .ant-table-thead > tr > th {
+  color: #e5d5ce;
+  background: #302525;
+  border-bottom-color: #493737;
+}
+
+:root[data-theme='dark'] .branch-overview,
+:root[data-theme='dark'] .academy-overview,
+:root[data-theme='dark'] .school-overview {
+  background: linear-gradient(110deg, rgba(180, 35, 43, 0.15), rgba(189, 138, 54, 0.09));
+}

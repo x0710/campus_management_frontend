@@ -1,0 +1,709 @@
+/* 管理端：组织架构（左侧组织树卡片 + 右侧成员卡片，各自独立滚动，撑满工作区高度） */
+.admin-org-view {
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+  height: 100%;
+  min-height: 0;
+  /* 兜底：不超出视口可用高度（顶栏 56px + 内容区上下内边距 48px），
+     即使父容器高度不可确定也能保证卡片仅在内部滚动 */
+  max-height: calc(100vh - 104px);
+}
+
+/* 左侧组织树卡片 / 右侧成员卡片：各自为独立卡片框架（头部固定，卡片体内部滚动） */
+.org-tree-card {
+  width: 320px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+@media (min-width: 1200px) {
+  .org-admin-layout > .org-tree-card {
+    resize: horizontal;
+    min-width: 260px;
+    max-width: 45%;
+    overflow: hidden;
+  }
+}
+
+.org-drawer-body, .org-drawer-body .org-tree-card {
+  height: 100%;
+  width: 100%;
+  max-height: none;
+}
+
+.org-drawer-body .panel-card-body {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+}
+
+.org-drawer-body .panel-card-header { flex-wrap: wrap; gap: 8px; }
+.org-drawer-body .panel-card-title { display: none; }
+
+/* 组织架构卡片：窄面板中标题栏收紧，避免标题与刷新按钮之间出现大片空白带 */
+.workspace-content .panel-card.org-tree-card > .panel-card-header {
+  min-height: 44px;
+  padding: 10px 14px;
+}
+
+.workspace-content .panel-card.org-tree-card > .panel-card-header::before {
+  top: 10px;
+  bottom: 10px;
+}
+
+.org-members-card {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* 成员表：列被压缩到放不下时改为横向滚动，避免表头/单元格逐字换行（代码要求 37） */
+.org-members-card .ant-table-content {
+  overflow-x: auto;
+}
+
+/* 卡片头部固定不滚动；卡片体撑满剩余高度并各自滚动：
+   下滑只滚动本卡片内容，另一张卡片与其他区域不动；屏幕过小时可在卡片内上下/左右滑动 */
+.admin-org-view .panel-card-header {
+  flex: none;
+}
+
+.admin-org-view .panel-card-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* 复用组织成员浏览器的页面外层（如老师端班级管理，卡片上方另有提示条）：
+   撑满工作区高度，使内部组织/成员卡片各自滚动 */
+.org-explorer-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  height: 100%;
+  min-height: 0;
+}
+
+.org-explorer-page > .admin-org-view {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
+}
+
+/*
+ * 数据展示页固定布局（代码要求 23，与组织架构页一致，各门户通用）：
+ * 页面撑满工作区高度，卡片表头（标题 / 筛选 / 操作）固定不动，
+ * 仅卡片体（数据区）内部滚动，下滑时标题、搜索与按钮始终可见。
+ */
+.data-page-view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  /* 工作区已固定为视口高度（顶栏 + 侧栏不动，仅内容区滚动），
+     这里直接占满内容区高度：表头固定、仅卡片体内部滚动 */
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
+}
+
+.data-page-view > .panel-card {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.data-page-view > .panel-card > .panel-card-header {
+  flex: none;
+}
+
+.data-page-view > .panel-card > .panel-card-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* 卡片体内再分「固定工具条 + 可滚动数据区」时使用：避免卡片体本身再出现滚动条 */
+.data-page-view > .panel-card > .panel-card-body.data-page-body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* 问题上报页右侧联系信息卡片：左侧反馈列表占满剩余宽度，右侧固定展示图片与提示 */
+.data-page-view.feedback-layout {
+  flex-direction: row;
+  align-items: stretch;
+}
+
+.feedback-layout > .feedback-main-card {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.feedback-layout > .feedback-contact-card {
+  flex: 0 0 clamp(240px, 25%, 360px);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.feedback-contact-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  overflow: auto;
+}
+
+.feedback-contact-image {
+  width: 100%;
+  max-width: 440px;
+  height: auto;
+  max-height: 620px;
+  object-fit: contain;
+  flex-shrink: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.03);
+}
+
+.feedback-contact-hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink-secondary);
+  text-align: center;
+}
+
+.feedback-main-card > .panel-card-header {
+  flex-wrap: wrap;
+}
+
+.feedback-main-card .student-toolbar {
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.feedback-main-card .student-toolbar > * {
+  max-width: 100%;
+}
+
+.feedback-detail .ant-descriptions-item-content {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* 包含侧栏和内边距后，中等屏幕的剩余宽度不足以并排展示两张卡片。 */
+@media (max-width: 1200px) {
+  .data-page-view.feedback-layout {
+    flex-direction: column;
+    height: auto;
+    max-height: none;
+  }
+
+  .feedback-layout > .feedback-main-card {
+    flex: none;
+    min-height: 320px;
+  }
+
+  .feedback-layout > .feedback-contact-card {
+    flex: 0 0 auto;
+    max-height: 700px;
+  }
+}
+
+/* 带标签页的数据页：Tabs 撑满卡片体剩余高度，标签栏与筛选工具条固定，仅表格区域滚动 */
+.fill-tabs {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.fill-tabs .ant-tabs-nav {
+  flex: none;
+  margin-bottom: 12px;
+}
+
+/*
+ * antd 6 的 Tabs 结构为：.ant-tabs-nav + .ant-tabs-body-holder > .ant-tabs-body > .ant-tabs-content(-active)
+ * （旧版是 content-holder / tabpane，写旧类名不会生效，导致 Tab 内容按内容撑高、表格被裁切且无法滚动）
+ */
+.fill-tabs .ant-tabs-body-holder {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.fill-tabs .ant-tabs-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  width: 100%;
+}
+
+.fill-tabs .ant-tabs-content-active {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+}
+
+/* 页内固定工具条（搜索 / 新建按钮等） */
+.page-fixed-toolbar {
+  flex: none;
+  margin-bottom: 12px;
+}
+
+/* 可滚动数据区：表格（含分页）在此区域内滚动，工具条与底部操作保持不动 */
+.data-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+/* 组织树收起后：隐藏左侧组织树卡片，成员表自动占满整行 */
+.admin-org-view.is-tree-collapsed .org-tree-card {
+  display: none;
+}
+
+/* 成员表表头左侧：组织树收起/展开按钮 + 标题 */
+.org-members-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* 成员列表：当前组织平均成绩（含下级组织） */
+.org-average-score {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  margin-left: 8px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+.org-average-score strong {
+  margin-left: 4px;
+  font-size: 16px;
+  color: #cf1322;
+}
+
+.org-average-score em {
+  font-style: normal;
+}
+
+/* 成员表工具栏：姓名/工号搜索与查看方式在左，批量添加 / 导出 / 刷新在右 */
+.org-members-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 12px 20px 10px;
+}
+
+.org-members-search {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.org-members-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  /* 换行时按钮组仍靠右对齐 */
+  margin-left: auto;
+}
+
+/*
+ * 姓名搜索结果条：紧邻搜索框展示「共匹配 N 人 · 第 X 人」+ 上一个/下一个，
+ * 内联展示不遮挡成员表，定位命中成员时仍可查看当前组织的其他人。
+ */
+.member-search-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.member-search-nav-count {
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+/*
+ * 「单独查看匹配人员 / 在组织里面查看匹配人员」切换按钮：
+ * 放在搜索行最右侧，与结果条拉开距离；窄屏换行时仍靠右对齐。
+ */
+.member-search-mode-toggle {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+/*
+ * 管理端/学校端成员卡片表头：第一行「标题 + 操作按钮」，第二行「搜索框」。
+ * 表头本身固定（.admin-org-view .panel-card-header 为 flex: none），表格在卡片体内
+ * 独立滚动，因此下滑时组织标题与搜索框始终可见，不会跟着表格一起滚走。
+ */
+.org-member-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+/* 搜索行横跨整行，不再预留底部间距（已由表头 gap 控制） */
+.org-member-header > .org-member-actions {
+  grid-column: 1 / -1;
+}
+
+/* 组织概览/组织成员管理表头的操作按钮：窄屏时换行，避免按钮被压缩到不可读 */
+.org-member-header .approval-toolbar {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* 管理端/学校端组织成员搜索行：按学号/姓名搜索 + 结果条 */
+.org-member-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/*
+ * 「按 ID 搜索」命中的成员行：暖色高亮（夜间自动切换为深底浅字，避免刺眼）。
+ * 复合选择器 + !important 避免被 antd 表格的悬停/斑马纹底色覆盖。
+ */
+.org-members-card .org-member-row-hit > td,
+.org-members-card .org-member-row-hit:hover > td {
+  background: var(--member-hit-bg) !important;
+  color: var(--member-hit-ink) !important;
+  font-weight: 600;
+}
+
+/* 命中行左侧色条，翻页/横向滚动时也能一眼定位 */
+.org-members-card .org-member-row-hit > td:first-child {
+  box-shadow: inset 3px 0 0 var(--member-hit-ink);
+}
+
+/* 「添加任职组织」表单（用于 UserEditPanel 的用户详情弹窗）：
+   组织 / 身份各占一半宽度，工作地点与按钮单独一行，避免输入框拉满弹窗 */
+.org-add-member {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  margin-bottom: 12px;
+}
+
+.org-add-member-uid,
+.org-add-member-pos {
+  width: 100%;
+  min-width: 0;
+}
+
+.org-add-member-row {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.org-add-member-place {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 窄屏（手机）时恢复单列，每个控件独占一行 */
+@media (max-width: 576px) {
+  .org-add-member {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 组织成员表：所属组织标签组（可换行，标签间留间距） */
+.org-member-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* 管理端：用户编辑 */
+.user-edit-actions {
+  text-align: right;
+}
+
+.user-edit-label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.user-edit-roles {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.user-edit-roles-select {
+  flex: 1;
+  min-width: 0;
+}
+
+.user-posts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.user-post-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 40px;
+  gap: 8px;
+  align-items: center;
+}
+
+.user-post-row .ant-form-item {
+  margin-bottom: 0;
+}
+
+.admin-search {
+  width: 200px;
+}
+
+/* 角色权限分配弹窗：权限编码用等宽字体；数据范围单元格内下拉与自定义输入纵向排列 */
+.rbac-perm-code {
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-size: 13px;
+}
+
+.rbac-scope-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rbac-search-count {
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+/* 已分配权限常驻区：搜索时依然可见，超长可滚动，亮色/夜间均用主题变量 */
+.rbac-assigned {
+  display: flex;
+  /*
+   * 禁止被 flex 压缩：父级是纵向 flex 容器，若允许收缩（原 flex: 0 1 auto），
+   * 下方表格会把它挤成只剩一行高，导致已分配权限无法完整查看。
+   * 改为固定占位，超过 max-height 时由自身滚动。
+   */
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding: 8px 10px;
+  max-height: 200px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--editor-bg);
+}
+
+/* 收起时只保留标题行，不再占用 200px 以内的滚动高度 */
+.rbac-assigned.is-collapsed {
+  max-height: none;
+  overflow: visible;
+}
+
+.rbac-assigned-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rbac-assigned-label {
+  font-size: 13px;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+.rbac-assigned-toggle {
+  flex: none;
+  height: auto;
+  padding: 0;
+  font-size: 13px;
+}
+
+.rbac-assigned-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/*
+ * 窄屏（分屏 / 窗口很窄）改为上下堆叠：组织树在上、成员表在下。
+ *
+ * 注意不能再用百分比限高（原 max-height: 45% 会失效）：
+ * .admin-org-view 的高度实际来自 max-height（父链上的 height: 100% 已退化为 auto），
+ * 百分比 max-height 会被当作 none 忽略，于是组织树按内容撑到上千像素，
+ * 成员卡片又被 flex-shrink 压成一条缝，结果只能看到并滚动组织树。
+ *
+ * 因此这里给父容器一个确定的视口高度，组织树用视口单位限高（超出在卡内滚动），
+ * 成员卡片拿剩余高度：两块卡片始终同时可见，各自在卡内滚动。
+ */
+@media (max-width: 1100px) {
+  .admin-org-view {
+    flex-direction: column;
+    /* 窄屏不再把两块卡片压进一屏：改为按内容撑开、整页滚动，
+       让组织树和成员/下级组织表都有足够高度 */
+    height: auto;
+    max-height: none;
+  }
+  .org-tree-card {
+    width: 100%;
+    /* 组织树最多占约六成视口高，超出时树在卡片内滚动 */
+    flex: none;
+    max-height: 58vh;
+  }
+  .org-members-card {
+    /* 成员/下级组织表保留一整块可读高度，页面整体上下滚动 */
+    flex: none;
+    height: 76vh;
+    min-height: 460px;
+  }
+  /* 上方还有提示条的复用页（老师端班级管理）：同样给出确定高度，
+     使内部「组织树 + 成员表」能按剩余空间分配高度 */
+  .org-explorer-page {
+    height: calc(100vh - 104px);
+    max-height: calc(100vh - 104px);
+  }
+  .user-post-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/*
+ * 学校端总览滚动：本页自身作为滚动容器，左侧菜单固定不动，右侧内容整体上滑。
+ * 容器高度 = 一屏可用高度（顶栏 56px + 内容区上下内边距 48px），
+ * 组织概览区域也取同样高度，因此最多只能滚到统计卡片完全移出、
+ * 组织概览（标题 + 组织树 + 下级统计表）占满整屏的位置。
+ */
+.school-overview-view {
+  height: calc(100vh - 104px);
+  max-height: calc(100vh - 104px);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* 固定高度的滚动容器内子项不收缩：最大滚动距离恰为上方统计卡片高度 */
+.school-overview-view > * {
+  flex: none;
+}
+
+/* 组织概览区域：与滚动容器等高，作为最后一个滚动目标 */
+.school-org-region {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 104px);
+  min-height: 0;
+}
+
+.school-org-region > .school-section-title {
+  flex: none;
+}
+
+/* 组织概览卡片占据区域剩余高度（标题下方），内部组织树 / 统计表各自滚动 */
+.school-org-section {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.school-org-section > .admin-org-view {
+  height: 100%;
+  max-height: 100%;
+}
+
+/* 窄屏：组织树与成员表在区域内部上下堆叠，区域随内容撑开（页面整体滚动） */
+@media (max-width: 1100px) {
+  .school-org-region {
+    height: auto;
+    min-height: 0;
+  }
+  .school-org-section > .admin-org-view {
+    height: auto;
+    max-height: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .leave-form-grid {
+    grid-template-columns: 1fr;
+  }
+  .user-post-row {
+    grid-template-columns: 1fr;
+  }
+  .party-declaration-layout {
+    grid-template-columns: 1fr;
+  }
+  /* 窄屏下申报类型与申请加分改为上下排列，避免两列各自过窄 */
+  .party-declaration-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 1080px) {
+  .portal-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .header-username {
+    display: none;
+  }
+
+  .header-brand-name {
+    display: none;
+  }
+
+  .portal-switcher-name {
+    max-width: 96px;
+  }
+
+  .header-brand {
+    border-right: none;
+    padding-right: 0;
+  }
+
+  .portal-main {
+    padding: 24px 16px 40px;
+  }
+
+  .portal-grid {
+    grid-template-columns: 1fr;
+  }
+
+}

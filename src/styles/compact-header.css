@@ -1,0 +1,9 @@
+@media (max-width: 479px) {
+  .portal-header .portal-switcher-icon { display: none; }
+  .portal-header .header-user { min-height: 36px; min-width: 36px; justify-content: center; }
+  .portal-header .header-school-logo { max-width: 22vw; }
+}
+
+@media (max-width: 359px) {
+  .portal-header .header-brand:has(+ .portal-switcher) { display: none; }
+}
