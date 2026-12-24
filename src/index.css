@@ -1,6 +1,11 @@
+@import './styles/login.css';
+
 /** 全局样式 */
 
 :root {
+  --workspace-padding: clamp(16px, 1.7vw, 24px);
+  --panel-radius: 10px;
+  --panel-gap: 16px;
   --brand-deep: #7f151d;
   --brand: #b4232b;
   --brand-light: #d24a43;
@@ -110,255 +115,6 @@ h3 {
 
 .portal-redirect-text {
   color: var(--ink-secondary);
-}
-
-/* ============ 登录页 ============ */
-
-/* 整屏背景板：图片与版式由项目展示配置决定（src/config/branding/），
-   --login-bg-image 在启动时按当前项目写入；缺省回退党建项目设计图。
-   桌面端登录框落在纪念碑右侧的留白区，避免遮挡画面主体。 */
-.login-page {
-  position: relative;
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 72px 24px 80px;
-  background: var(--login-bg-image, url('/login-party.avif')) center center / cover no-repeat;
-}
-
-/* 登录页左上角校名标识：叠加在背景板之上，保持原始宽高比 */
-.login-brand {
-  position: absolute;
-  top: 32px;
-  left: 42px;
-  z-index: 10;
-  height: 84px;
-  width: auto;
-  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.35));
-}
-
-.login-top-actions {
-  position: absolute;
-  top: 16px;
-  right: 24px;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 6px;
-  border-radius: 8px;
-  background: rgba(15, 23, 42, 0.36);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  backdrop-filter: blur(8px);
-}
-
-/* 背景为照片，操作按钮固定用白色图标，避免浅色主题下看不清 */
-.login-top-actions .ant-btn {
-  color: #fff;
-}
-
-:root[data-theme='dark'] .login-top-actions {
-  background: rgba(26, 29, 40, 0.75);
-  border-color: var(--line);
-}
-
-/* 暖白宣纸质感与朱红、鎏金细节呼应背景中的井冈山主题；
-   具体配色由项目配置提供，校园项目替换为冷白玻璃 + 品牌蓝。 */
-.login-panel {
-  position: absolute;
-  top: 50%;
-  left: 68.5%;
-  transform: translate(-50%, -50%);
-  z-index: 1;
-  width: min(360px, calc(100vw - 32px));
-  padding: 30px 32px 26px;
-  overflow: hidden;
-  background: var(--login-panel-bg);
-  border: 1px solid var(--login-panel-border);
-  border-radius: 8px;
-  box-shadow: var(--login-panel-shadow);
-  backdrop-filter: blur(12px) saturate(112%);
-  -webkit-backdrop-filter: blur(12px) saturate(112%);
-}
-
-/* 校园项目：实景照片主体在左，登录小窗固定在右下角留白区；宽屏时随宽度适度上移 */
-.login-page--campus .login-panel {
-  top: auto;
-  left: auto;
-  right: clamp(16px, 2.5vw, 40px);
-  bottom: max(clamp(20px, 4vh, 48px), min(calc((100vw - 1280px) * 0.55), 10vh));
-  transform: none;
-}
-
-.login-panel::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 4px;
-  background: var(--login-bar-bg);
-}
-
-/* 夜间登录小窗：背景与描边来自项目配置的暗色变量 */
-
-.login-panel-inner {
-  width: 100%;
-}
-
-/* 登录框内的系统名称：随项目变化，突出「先锋指数 / 校园一体化管理系统」 */
-.login-app-name {
-  margin: 0 0 6px;
-  text-align: center;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  color: var(--login-app-name-ink);
-}
-
-.login-logo {
-  width: 50px;
-  height: 50px;
-  margin: 0 auto 18px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 24px;
-  color: var(--login-logo-ink);
-  background: var(--login-logo-bg);
-  border: 2px solid var(--login-logo-border);
-  box-shadow: var(--login-logo-shadow);
-}
-
-.login-heading h2 {
-  margin: 0 0 8px;
-  font-size: 24px;
-  font-weight: 700;
-  color: var(--login-heading-ink);
-}
-
-.login-heading p {
-  margin: 0 0 24px;
-  font-size: 14px;
-  color: var(--ink-secondary);
-}
-
-.login-panel .ant-input-affix-wrapper {
-  border-color: var(--login-input-border);
-  border-radius: 6px;
-  background: var(--login-input-bg);
-  box-shadow: none;
-}
-
-.login-panel .ant-input-affix-wrapper:hover,
-.login-panel .ant-input-affix-wrapper-focused {
-  border-color: var(--login-input-hover);
-  box-shadow: var(--login-input-hover-shadow);
-}
-
-.login-panel .ant-btn-primary {
-  border-color: var(--login-btn-border);
-  border-radius: 6px;
-  background: var(--login-btn-bg);
-  box-shadow: var(--login-btn-shadow);
-}
-
-.login-panel .ant-btn-primary:hover {
-  border-color: var(--login-btn-hover-border) !important;
-  background: var(--login-btn-hover-bg) !important;
-}
-
-.login-panel .ant-checkbox-checked .ant-checkbox-inner {
-  border-color: var(--login-check);
-  background: var(--login-check);
-}
-
-.login-panel > .login-panel-inner > .ant-btn:not(.ant-btn-primary) {
-  border-color: var(--login-alt-btn-border);
-  border-radius: 6px;
-  color: var(--login-alt-btn-ink);
-  background: var(--login-alt-btn-bg);
-}
-
-/* 夜间标题色由配置里的 --login-heading-ink 覆盖，这里无需单独写死 */
-
-.login-alert {
-  margin-bottom: 20px;
-}
-
-.field-icon {
-  color: #9aa3b5;
-}
-
-.remember-item {
-  margin-bottom: 8px;
-}
-
-.submit-item {
-  margin-bottom: 0;
-}
-
-.login-tips {
-  margin-top: 20px;
-  text-align: center;
-  font-size: 12.5px;
-  color: #9aa3b5;
-}
-
-.login-footer {
-  position: absolute;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 12.5px;
-  white-space: nowrap;
-  color: var(--login-footer-ink);
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
-}
-
-/* 校园端中等宽度下缩小小窗，保证右下角落点仍避开画面主体 */
-@media (min-width: 921px) and (max-width: 1279px) {
-  .login-page--campus .login-panel {
-    transform: scale(0.85);
-    transform-origin: bottom right;
-  }
-}
-
-/* 矮屏时缩小并贴近底部，避免上移后压到画面主体 */
-@media (min-width: 921px) and (max-height: 760px) {
-  .login-page--campus .login-panel {
-    bottom: 16px;
-    transform: scale(0.85);
-    transform-origin: bottom right;
-  }
-}
-
-@media (max-width: 920px) {
-  /* 窄屏背景主体不再可避让，小窗回归居中并取满可用宽度 */
-  .login-page {
-    justify-content: center;
-    padding: 64px 16px 72px;
-  }
-
-  .login-brand {
-    top: 16px;
-    left: 18px;
-    height: 48px;
-  }
-
-  .login-panel,
-  .login-page--campus .login-panel {
-    position: relative;
-    top: auto;
-    left: auto;
-    right: auto;
-    bottom: auto;
-    transform: none;
-    padding: 28px 22px 26px;
-    border-radius: 8px;
-  }
 }
 
 /* ============ 登录成功过渡页 ============ */
@@ -1161,14 +917,14 @@ h3 {
 }
 
 .workspace-content {
-  padding: 24px 28px 32px;
+  padding: var(--workspace-padding);
 }
 
 .workspace-content .panel-card,
 .workspace-content .party-profile,
 .workspace-content .workspace-module-group {
   border-color: rgba(151, 111, 80, 0.22);
-  border-radius: 8px;
+  border-radius: var(--panel-radius);
   background: var(--card-bg);
   box-shadow: 0 5px 18px rgba(74, 35, 30, 0.055);
 }

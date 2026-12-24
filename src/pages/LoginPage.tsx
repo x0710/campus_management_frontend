@@ -148,10 +148,6 @@ export default function LoginPage() {
       {/* 登录小窗：桌面端位于纪念碑右侧留白区，窄屏回归居中 */}
       <main className="login-panel">
         <div className="login-panel-inner">
-          <div className="login-logo">
-            <SafetyCertificateOutlined />
-          </div>
-
           <p className="login-app-name">{appNameOf(locale)}</p>
 
           <div className="login-heading">
@@ -181,7 +177,7 @@ export default function LoginPage() {
             }}
           >
             <Form.Item
-              name="username"
+              name="username" label={t('login.username')}
               rules={[
                 { required: true, whitespace: true, message: t('login.userRequired') },
                 { max: 64, message: t('login.userTooLong') },
@@ -189,16 +185,14 @@ export default function LoginPage() {
             >
               <Input
                 prefix={<UserOutlined className="field-icon" />}
-                placeholder={t('login.username')}
                 autoComplete="username"
                 allowClear
               />
             </Form.Item>
 
-            <Form.Item name="password" rules={[{ required: true, message: t('login.passRequired') }]}>
+            <Form.Item name="password" label={t('login.password')} rules={[{ required: true, message: t('login.passRequired') }]}>
               <Input.Password
                 prefix={<LockOutlined className="field-icon" />}
-                placeholder={t('login.password')}
                 autoComplete="current-password"
                 /* 自动预填的密码不提供明文切换；手动输入后允许查看，复制 / 剪切始终阻止。 */
                 visibilityToggle={passwordEdited || !rememberedPassword}

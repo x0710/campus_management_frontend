@@ -19,6 +19,7 @@ import {
   DoubleLeftOutlined,
   DoubleRightOutlined,
   MenuOutlined,
+  LockOutlined,
 } from '@ant-design/icons'
 import { Button, Drawer, Grid, Layout, Menu, Tag, Tooltip } from 'antd'
 import type { MenuProps } from 'antd'
@@ -71,7 +72,10 @@ function PortalWorkspaceContent() {
   const portalAccess = usePortalAccess(portal?.key)
 
   // 侧栏收起状态：持久化到 settings store（localStorage）
-  const sidebarCollapsed = useSettingsStore((s) => s.sidebarCollapsed)
+  const desktopCollapsed = useSettingsStore((s) => s.sidebarCollapsed)
+  const [tabletCollapsed, setTabletCollapsed] = useState(true)
+  const isTablet = screens.md && screens.xl === false
+  const sidebarCollapsed = isTablet ? tabletCollapsed : desktopCollapsed
   const setSidebarCollapsed = useSettingsStore((s) => s.setSidebarCollapsed)
 
   // 侧栏只展示未隐藏的模块；hiddenFromMenu 的模块（如党员端「我的」）仍可通过路由访问
@@ -176,7 +180,7 @@ function PortalWorkspaceContent() {
     if (pendingModules.length > 0) {
       groups.push({
         key: 'group-api-pending',
-        type: 'group',
+        icon: <LockOutlined />,
         label: t('portal.groupApiPending'),
         children: pendingModules.map(lockedItem),
       })
@@ -184,7 +188,7 @@ function PortalWorkspaceContent() {
     if (plannedModules.length > 0) {
       groups.push({
         key: 'group-planned',
-        type: 'group',
+        icon: <LockOutlined />,
         label: t('portal.groupPlanned'),
         children: plannedModules.map(lockedItem),
       })
@@ -279,7 +283,9 @@ function PortalWorkspaceContent() {
                 type="text"
                 className="workspace-sider-toggle"
                 icon={sidebarCollapsed ? <DoubleRightOutlined /> : <DoubleLeftOutlined />}
-                onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+                aria-label={sidebarCollapsed ? t('portal.expand') : t('portal.collapse')}
+                aria-expanded={!sidebarCollapsed}
+                onClick={() => (isTablet ? setTabletCollapsed : setSidebarCollapsed)(!sidebarCollapsed)}
               />
             </Tooltip>
           </div>

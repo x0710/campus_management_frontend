@@ -1,0 +1,204 @@
+/* ============ 登录页 ============ */
+
+/* 整屏背景板：图片与版式由项目展示配置决定（src/config/branding/），
+   --login-bg-image 在启动时按当前项目写入；缺省回退党建项目设计图。
+   桌面端登录框落在纪念碑右侧的留白区，避免遮挡画面主体。 */
+.login-page {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 68px clamp(32px, 8vw, 180px) 64px;
+  background: linear-gradient(90deg, transparent 30%, rgba(16, 26, 45, .24)), var(--login-bg-image, url('/login-party.avif')) center center / cover no-repeat;
+}
+
+/* 登录页左上角校名标识：叠加在背景板之上，保持原始宽高比 */
+.login-brand {
+  position: absolute;
+  top: 32px;
+  left: 42px;
+  z-index: 10;
+  height: 84px;
+  width: auto;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.35));
+}
+
+.login-top-actions {
+  position: absolute;
+  top: 16px;
+  right: 24px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.36);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(8px);
+}
+
+/* 背景为照片，操作按钮固定用白色图标，避免浅色主题下看不清 */
+.login-top-actions .ant-btn {
+  color: #fff;
+}
+
+:root[data-theme='dark'] .login-top-actions {
+  background: rgba(26, 29, 40, 0.75);
+  border-color: var(--line);
+}
+
+/* 暖白宣纸质感与朱红、鎏金细节呼应背景中的井冈山主题；
+   具体配色由项目配置提供，校园项目替换为冷白玻璃 + 品牌蓝。 */
+.login-panel {
+  position: relative;
+  z-index: 1;
+  width: min(392px, calc(100vw - 32px));
+  padding: 30px 32px 26px;
+  overflow: hidden;
+  background: var(--login-panel-bg);
+  border: 1px solid var(--login-panel-border);
+  border-radius: 14px;
+  box-shadow: var(--login-panel-shadow);
+  backdrop-filter: blur(12px) saturate(112%);
+  -webkit-backdrop-filter: blur(12px) saturate(112%);
+}
+
+.login-panel::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  background: var(--login-bar-bg);
+}
+
+/* 夜间登录小窗：背景与描边来自项目配置的暗色变量 */
+
+.login-panel-inner {
+  width: 100%;
+}
+
+/* 登录框内的系统名称：随项目变化，突出「先锋指数 / 校园一体化管理系统」 */
+.login-app-name {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--login-app-name-ink);
+}
+
+.login-heading h2 {
+  margin: 0 0 8px;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--login-heading-ink);
+}
+
+.login-heading p {
+  margin: 0 0 18px;
+  font-size: 14px;
+  color: var(--ink-secondary);
+}
+
+.login-panel .ant-input-affix-wrapper {
+  border-color: var(--login-input-border);
+  border-radius: 6px;
+  background: var(--login-input-bg);
+  box-shadow: none;
+}
+
+.login-panel .ant-input-affix-wrapper:hover,
+.login-panel .ant-input-affix-wrapper-focused {
+  border-color: var(--login-input-hover);
+  box-shadow: var(--login-input-hover-shadow);
+}
+
+.login-panel .ant-btn-primary {
+  border-color: var(--login-btn-border);
+  border-radius: 6px;
+  background: var(--login-btn-bg);
+  box-shadow: var(--login-btn-shadow);
+}
+
+.login-panel .ant-btn-primary:hover {
+  border-color: var(--login-btn-hover-border) !important;
+  background: var(--login-btn-hover-bg) !important;
+}
+
+.login-panel .ant-checkbox-checked .ant-checkbox-inner {
+  border-color: var(--login-check);
+  background: var(--login-check);
+}
+
+.login-panel > .login-panel-inner > .ant-btn:not(.ant-btn-primary) {
+  border-color: var(--login-alt-btn-border);
+  border-radius: 6px;
+  color: var(--login-alt-btn-ink);
+  background: var(--login-alt-btn-bg);
+}
+
+/* 夜间标题色由配置里的 --login-heading-ink 覆盖，这里无需单独写死 */
+
+.login-alert {
+  margin-bottom: 20px;
+}
+
+.field-icon {
+  color: #9aa3b5;
+}
+
+.remember-item {
+  margin-bottom: 8px;
+}
+
+.login-panel .submit-item {
+  margin-bottom: 12px;
+}
+
+.login-tips {
+  margin: 18px 0 0;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+}
+
+.login-footer {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12.5px;
+  white-space: nowrap;
+  color: var(--login-footer-ink);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+}
+
+.login-panel .ant-form-item:not(.remember-item, .submit-item) {
+  margin-bottom: 16px;
+}
+
+.login-panel .ant-form-item-label {
+  padding-bottom: 4px;
+}
+
+@media (max-width: 920px) {
+  /* 窄屏背景主体不再可避让，小窗回归居中并取满可用宽度 */
+  .login-page {
+    justify-content: center;
+    padding: 64px 16px 72px;
+  }
+
+  .login-brand {
+    top: 16px;
+    left: 18px;
+    height: min(48px, 13vw);
+  }
+
+  .login-panel {
+    padding: 28px 22px 26px;
+    border-radius: 8px;
+  }
+}
