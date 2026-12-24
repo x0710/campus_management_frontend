@@ -25,6 +25,7 @@ import { Button, Drawer, Grid, Layout, Menu, Tag, Tooltip } from 'antd'
 import type { MenuProps } from 'antd'
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router'
+import { ModuleFinder } from '../../components/ModuleDirectory'
 import PortalHeader from '../../components/PortalHeader'
 import PageLoading from '../../components/PageLoading'
 import ImportPreviewBanner from '../../components/ImportPreviewBanner'
@@ -216,7 +217,7 @@ function PortalWorkspaceContent() {
   return (
     <div className={`workspace-page portal-${portal.key}`}>
       <PortalHeader
-        left={isMobile ? <Button
+        left={<>{isMobile && <Button
           type="text"
           className="workspace-mobile-menu-trigger"
           icon={<MenuOutlined />}
@@ -224,7 +225,7 @@ function PortalWorkspaceContent() {
           aria-expanded={mobileMenuOpen}
           aria-controls="workspace-mobile-menu"
           onClick={() => setMobileMenuOpen(true)}
-        /> : undefined}
+        />}<ModuleFinder key={portal.key} portal={portal} /></>}
       />
       <Drawer
         title={name}

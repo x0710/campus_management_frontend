@@ -11,6 +11,8 @@ interface SettingsState {
   locale: Locale
   theme: ThemeMode
   /** 左侧菜单是否收起（持久化到 localStorage，跨门户与刷新保持） */
+  favorites: Record<string, string[]>
+  toggleFavorite: (scope: string, key: string) => void
   sidebarCollapsed: boolean
   setLocale: (locale: Locale) => void
   setTheme: (theme: ThemeMode) => void
@@ -24,6 +26,12 @@ export const useSettingsStore = create<SettingsState>()(
       locale: 'zh',
       theme: 'system',
       sidebarCollapsed: false,
+      favorites: {},
+      toggleFavorite: (scope, key) => set(state => {
+        const keys = state.favorites[scope] ?? []
+        const next = keys.includes(key) ? keys.filter(item => item !== key) : [...keys, key]
+        return { favorites: { ...state.favorites, [scope]: next } }
+      }),
       setLocale: (locale) => set({ locale }),
       setTheme: (theme) => set({ theme }),
       setSidebarCollapsed: (collapsed) => set({ sidebarCollapsed: collapsed }),

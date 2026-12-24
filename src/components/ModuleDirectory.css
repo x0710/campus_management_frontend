@@ -1,0 +1,44 @@
+.module-home .panel-card-header {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.module-home .panel-card-header > span,
+.module-home p {
+  color: var(--ink-secondary);
+  font-size: 14px;
+}
+.module-home p { margin: 0 0 12px; }
+.module-directory > .ant-input-affix-wrapper { max-width: 440px; }
+.module-links {
+  display: grid;
+  gap: 10px;
+  margin-top: var(--panel-gap);
+  max-height: 55dvh;
+  overflow: auto;
+}
+.module-home .module-links {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+  max-height: none;
+}
+.module-tile {
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--panel-radius);
+  background: var(--card-bg);
+}
+.module-tile:hover, .module-tile:focus-within { border-color: var(--brand); }
+.module-tile a {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 12px;
+  padding: 12px 8px;
+  color: var(--ink);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.module-home .module-tile a { padding-block: 22px; }
+.module-tile a .anticon { font-size: 20px; color: var(--brand); }
+.module-tile [aria-pressed="true"] { color: #c48a11; }

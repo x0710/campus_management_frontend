@@ -220,6 +220,7 @@ export const PORTALS: PortalDef[] = [
     gradient: 'linear-gradient(135deg, #08979c 0%, #36cfc9 100%)',
     accent: '#08979c',
     modules: [
+      { key: 'workbench', status: 'ready', icon: <HomeOutlined /> },
       { key: 'archive_m1', status: 'ready', icon: <DollarOutlined /> },
       { key: 'archive_m2', status: 'planned', icon: <BookOutlined /> },
       { key: 'archive_m4', status: 'planned', icon: <FormOutlined /> },
@@ -245,6 +246,7 @@ export const PORTALS: PortalDef[] = [
     gradient: 'linear-gradient(135deg, #722ed1 0%, #b37feb 100%)',
     accent: '#722ed1',
     modules: [
+      { key: 'workbench', status: 'ready', icon: <HomeOutlined /> },
       { key: 'leader_m2', status: 'planned', icon: <LineChartOutlined /> },
       { key: 'leader_m3', status: 'ready', icon: <ApartmentOutlined /> },
       { key: 'leader_m4', status: 'ready', icon: <BellOutlined /> },
@@ -262,6 +264,7 @@ export const PORTALS: PortalDef[] = [
     gradient: 'linear-gradient(135deg, #6f1820 0%, #a93435 100%)',
     accent: '#821c24',
     modules: [
+      { key: 'workbench', status: 'ready', icon: <HomeOutlined /> },
       { key: 'admin_m1', status: 'ready', icon: <TeamOutlined /> },
       { key: 'admin_m2', status: 'ready', icon: <SafetyCertificateOutlined /> },
       { key: 'admin_m3', status: 'ready', icon: <ApartmentOutlined /> },

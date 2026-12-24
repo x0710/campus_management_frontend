@@ -341,3 +341,16 @@ test('首次登录改密请求传递暂存登录密码作为 old_password', asyn
     useAuthStore.setState(previous)
   }
 })
+
+test('门户收藏按账号与门户隔离，取消收藏不影响其他范围', async () => {
+  const { useSettingsStore } = await import('../src/store/settings.ts')
+  const { toggleFavorite } = useSettingsStore.getState()
+  toggleFavorite('admin/a', 'admin_m1')
+  toggleFavorite('admin/b', 'admin_m1')
+  toggleFavorite('archive/a', 'archive_m7')
+  toggleFavorite('admin/a', 'admin_m1')
+  const { favorites } = useSettingsStore.getState()
+  assert.deepEqual(favorites['admin/a'], [])
+  assert.deepEqual(favorites['admin/b'], ['admin_m1'])
+  assert.deepEqual(favorites['archive/a'], ['archive_m7'])
+})

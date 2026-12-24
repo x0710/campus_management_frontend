@@ -18,6 +18,7 @@ import {
   type PortalKey,
   type PortalModule,
 } from '../../config/portals'
+import Workbench from '../../components/ModuleDirectory'
 import PageLoading from '../../components/PageLoading'
 import { usePortalAccess } from '../../hooks/usePortalAccess'
 import {
@@ -201,6 +202,9 @@ const MODULE_VIEWS: Partial<Record<`${PortalKey}:${string}`, ComponentType>> = {
   'leader:leader_m7': LeaderAnnouncementManageView,
   'leader:leader_m8': ApprovalTemplateManageView,
   'leader:leader_m9': RewardingManageView,
+  'admin:workbench': Workbench,
+  'leader:workbench': Workbench,
+  'archive:workbench': Workbench,
   'admin:admin_m1': UsersAdminView,
   'admin:admin_m2': RolesAdminView,
   'admin:admin_m3': AdminOrgAdminView,
