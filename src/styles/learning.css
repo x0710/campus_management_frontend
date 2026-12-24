@@ -189,3 +189,10 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 16px;
 }
+
+@media (max-width: 767px) {
+  .learning-center-body .ant-tabs-tab + .ant-tabs-tab { margin-inline-start: 16px; }
+  .learning-toolbar > .ant-select { flex: 1 1 108px; min-width: 0; }
+  .learning-toolbar > .ant-input-affix-wrapper { flex: 1 1 65%; }
+  .learning-center-body .ant-space-item { min-width: 0; }
+}

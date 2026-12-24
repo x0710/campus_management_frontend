@@ -109,3 +109,9 @@ export function formatElapsed(from: string, locale: Locale, now: Date = new Date
   if (days === 0) return locale === 'zh' ? `${months} 个月` : `${months} month(s)`
   return locale === 'zh' ? `${months} 个月 ${days} 天` : `${months} month(s) ${days} day(s)`
 }
+
+/** Unix 秒 → 本地时间 */
+export function formatUnix(value: number | null | undefined, locale: 'zh' | 'en'): string {
+  if (!value) return '—'
+  return formatDateTime(new Date(value * 1000).toISOString(), locale)
+}
