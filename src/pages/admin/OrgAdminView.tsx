@@ -24,7 +24,9 @@ import {
   Alert,
   App as AntdApp,
   Button,
+  Drawer,
   Dropdown,
+  Grid,
   Form,
   Input,
   Modal,
@@ -249,7 +251,10 @@ export default function OrgAdminView({
   const selectedId = useUiStateStore((s) => s.selectedOrgIds[uiKey] ?? null)
   const setSelectedId = useUiStateStore((s) => s.setSelectedOrgId)
   // 左侧组织树的收起状态（按模块 key 记忆，跨路由返回仍保持）
-  const treeCollapsed = useUiStateStore((s) => s.collapsedOrgTrees[uiKey] ?? false)
+  const useTreeDrawer = Grid.useBreakpoint().xl === false
+  const [treeOpen, setTreeOpen] = useState(false)
+  const desktopTreeCollapsed = useUiStateStore((s) => s.collapsedOrgTrees[uiKey] ?? false)
+  const treeCollapsed = useTreeDrawer ? !treeOpen : desktopTreeCollapsed
   const setTreeCollapsed = useUiStateStore((s) => s.setOrgTreeCollapsed)
   // 已展开的树节点（按模块 key 记忆，切走再回来仍保持刚刚查看的展开状态）
   const storedExpandedKeys = useUiStateStore((s) => s.expandedOrgTreeKeys[uiKey])
@@ -688,6 +693,7 @@ export default function OrgAdminView({
       search.hitUid !== null ||
       search.matchOnly
     if (hasSearchState) search.clear()
+    if (useTreeDrawer && keys.length) setTreeOpen(false)
     setNewMember((s) => ({ ...s, position: '' }))
     setSelectedId(uiKey, keys.length ? Number(keys[0]) : null)
   }
@@ -1113,51 +1119,66 @@ export default function OrgAdminView({
     ],
   )
 
-  return (
-    <div className={`admin-org-view${treeCollapsed ? ' is-tree-collapsed' : ''}`}>
-      <OrganizationTreePanel
-        title={t('adminOrg.treeTitle')}
-        actions={
-          <div className="approval-toolbar org-tree-toolbar">
-            <Button
-              size="small"
-              icon={<PlusOutlined />}
-              onClick={() => openCreate()}
-            >
-              {t('adminOrg.newOrg')}
-            </Button>
-            {/* 批量添加新成员：进入填报辅助页（组织 / 身份 / 系统角色对照表 + 样表说明） */}
-            {showBulkAdd && (
-              <HoverTooltip title={t('adminOrg.bulkAddHint')}>
-                <Button
-                  size="small"
-                  icon={<TeamOutlined />}
-                  onClick={() =>
-                    navigate(`${getPortalPath(portalKey)}/${BULK_ADD_MEMBERS_ROUTE}?from=${uiKey}`)
-                  }
-                >
-                  {t('adminOrg.bulkAddMembers')}
-                </Button>
-              </HoverTooltip>
-            )}
-            <HoverTooltip title={t('common.refresh')}>
-              <Button size="small" icon={<ReloadOutlined />} onClick={() => void loadOrgs(true)} />
+  const treePanel = (
+    <OrganizationTreePanel
+      title={t('adminOrg.treeTitle')}
+      actions={
+        <div className="approval-toolbar org-tree-toolbar">
+          <Button
+            size="small"
+            icon={<PlusOutlined />}
+            onClick={() => openCreate()}
+          >
+            {t('adminOrg.newOrg')}
+          </Button>
+          {/* 批量添加新成员：进入填报辅助页（组织 / 身份 / 系统角色对照表 + 样表说明） */}
+          {showBulkAdd && (
+            <HoverTooltip title={t('adminOrg.bulkAddHint')}>
+              <Button
+                size="small"
+                icon={<TeamOutlined />}
+                onClick={() =>
+                  navigate(`${getPortalPath(portalKey)}/${BULK_ADD_MEMBERS_ROUTE}?from=${uiKey}`)
+                }
+              >
+                {t('adminOrg.bulkAddMembers')}
+              </Button>
             </HoverTooltip>
-          </div>
-        }
-        loading={orgsLoading}
-        error={orgsError}
-        search={orgSearch}
-        onSearch={setOrgSearch}
-        treeData={treeData}
-        expandedKeys={expandedKeys}
-        selectedId={highlightedOrgId}
-        onExpand={(keys: React.Key[]) => {
-          search.setFocusKeys(keys)
-          setOrgTreeExpanded(uiKey, keys.map((k) => Number(k)))
-        }}
-        onSelect={onSelectTree}
-      />
+          )}
+          <HoverTooltip title={t('common.refresh')}>
+            <Button size="small" icon={<ReloadOutlined />} onClick={() => void loadOrgs(true)} />
+          </HoverTooltip>
+        </div>
+      }
+      loading={orgsLoading}
+      error={orgsError}
+      onRetry={() => void loadOrgs(true)}
+      search={orgSearch}
+      onSearch={setOrgSearch}
+      treeData={treeData}
+      expandedKeys={expandedKeys}
+      selectedId={highlightedOrgId}
+      onExpand={(keys: React.Key[]) => {
+        search.setFocusKeys(keys)
+        setOrgTreeExpanded(uiKey, keys.map((k) => Number(k)))
+      }}
+      onSelect={onSelectTree}
+    />
+  )
+
+  return (
+    <div className={`admin-org-view org-admin-layout${treeCollapsed ? ' is-tree-collapsed' : ''}`}>
+      {useTreeDrawer ? (
+        <Drawer
+          title={t('adminOrg.treeTitle')}
+          placement="left"
+          open={treeOpen}
+          onClose={() => setTreeOpen(false)}
+          styles={{ wrapper: { width: 'min(420px, 94vw)' }, body: { padding: 12 } }}
+        >
+          <div className="org-drawer-body">{treePanel}</div>
+        </Drawer>
+      ) : treePanel}
 
       <section className="panel-card org-members-card">
         {/* 表头固定：标题 + 操作按钮在第一行，搜索框在第二行；
@@ -1177,7 +1198,8 @@ export default function OrgAdminView({
                   treeCollapsed ? t('memberDetail.expandTree') : t('memberDetail.collapseTree')
                 }
                 icon={treeCollapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
-                onClick={() => setTreeCollapsed(uiKey, !treeCollapsed)}
+                aria-expanded={!treeCollapsed}
+                onClick={() => useTreeDrawer ? setTreeOpen(true) : setTreeCollapsed(uiKey, !treeCollapsed)}
               />
             </HoverTooltip>
             <h3 className="panel-card-title">
@@ -1316,7 +1338,13 @@ export default function OrgAdminView({
               showCodes={showCodes}
             />
           ) : !selectedOrg ? (
-            <Alert type="info" showIcon title={t('adminOrg.selectHint')} />
+            <Alert type="info" showIcon title={t('adminOrg.selectHint')}
+              action={treeCollapsed && (
+                <Button size="small" onClick={() => useTreeDrawer ? setTreeOpen(true) : setTreeCollapsed(uiKey, false)}>
+                  {t('adminOrg.treeTitle')}
+                </Button>
+              )}
+            />
           ) : (
             <>
               {/* 先锋指数概览：与二级党委端工作台一致（左侧数据统计 + 右侧等级占比饼图），

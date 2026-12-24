@@ -593,6 +593,17 @@ h3 {
   background: var(--card-bg);
 }
 
+.workspace-sider > .ant-layout-sider-children {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.workspace-sider > .ant-layout-sider-children > .workspace-menu {
+  flex: 1;
+  overflow-y: auto;
+}
+
 .workspace-sider-title {
   display: flex;
   align-items: center;
@@ -1691,6 +1702,30 @@ a.applicant-profile-link:active {
   flex-direction: column;
   min-height: 0;
 }
+
+@media (min-width: 1200px) {
+  .org-admin-layout > .org-tree-card {
+    resize: horizontal;
+    min-width: 260px;
+    max-width: 45%;
+    overflow: hidden;
+  }
+}
+
+.org-drawer-body, .org-drawer-body .org-tree-card {
+  height: 100%;
+  width: 100%;
+  max-height: none;
+}
+
+.org-drawer-body .panel-card-body {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+}
+
+.org-drawer-body .panel-card-header { flex-wrap: wrap; gap: 8px; }
+.org-drawer-body .panel-card-title { display: none; }
 
 /* 组织架构卡片：窄面板中标题栏收紧，避免标题与刷新按钮之间出现大片空白带 */
 .workspace-content .panel-card.org-tree-card > .panel-card-header {

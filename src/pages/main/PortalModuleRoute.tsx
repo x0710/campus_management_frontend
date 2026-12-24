@@ -18,7 +18,6 @@ import {
   type PortalKey,
   type PortalModule,
 } from '../../config/portals'
-import Workbench from '../../components/ModuleDirectory'
 import PageLoading from '../../components/PageLoading'
 import { usePortalAccess } from '../../hooks/usePortalAccess'
 import {
@@ -28,6 +27,7 @@ import {
   SCHOOL_COLLEGE_PARENT_ORG_ID,
 } from '../../config/organization'
 import { useT } from '../../i18n'
+const Workbench = lazy(() => import('./Workbench'))
 const AnnouncementsView = lazy(() => import('./AnnouncementsView'))
 const StudentApplyCenterView = lazy(() => import('../student/StudentApplyCenterView'))
 const StudentProfileView = lazy(() => import('../student/StudentProfileView'))

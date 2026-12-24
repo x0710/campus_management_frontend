@@ -872,7 +872,7 @@ const messages = {
     adminOrg: {
       treeTitle: '组织架构',
       detailTitle: '组织详情',
-      selectHint: '请在左侧选择一个组织查看详情与成员',
+      selectHint: '请从组织架构中选择一个组织，查看详情与成员',
       newOrg: '新建组织',
       newSubOrg: '新建下级',
       editOrg: '编辑',
@@ -3115,7 +3115,7 @@ const messages = {
     adminOrg: {
       treeTitle: 'Organization',
       detailTitle: 'Organization detail',
-      selectHint: 'Select an organization on the left to view its detail and members',
+      selectHint: 'Select an organization to view its details and members',
       newOrg: 'New organization',
       newSubOrg: 'Sub-organization',
       editOrg: 'Edit',

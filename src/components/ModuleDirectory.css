@@ -42,3 +42,15 @@
 .module-home .module-tile a { padding-block: 22px; }
 .module-tile a .anticon { font-size: 20px; color: var(--brand); }
 .module-tile [aria-pressed="true"] { color: #c48a11; }
+
+.module-home { display: grid; gap: var(--panel-gap); grid-template-columns: minmax(0, 1fr); }
+.workbench-notice {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 0;
+}
+.workbench-notice + .workbench-notice { border-top: 1px solid var(--line); }
+.workbench-notice > span:not(.ant-tag) { flex: 1 1 200px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.workbench-notice time { color: var(--ink-secondary); font-size: 13px; margin-left: auto; }

@@ -2,15 +2,14 @@ import { SearchOutlined, StarFilled, StarOutlined } from '@ant-design/icons'
 import { Button, Empty, Input, Modal, Tooltip } from 'antd'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { getPortal, type PortalDef } from '../config/portals'
+import type { PortalDef } from '../config/portals'
 import { getPortalPath } from '../config/routes'
-import { usePortalParams } from '../hooks/usePortalParams'
 import { useT } from '../i18n'
 import { useAuthStore } from '../store/auth'
 import { useSettingsStore } from '../store/settings'
 import './ModuleDirectory.css'
 
-function Directory({ portal, close }: { portal: PortalDef; close?: () => void }) {
+export function Directory({ portal, close }: { portal: PortalDef; close?: () => void }) {
   const t = useT()
   const navigate = useNavigate()
   const username = useAuthStore(s => s.username)
@@ -84,25 +83,5 @@ export function ModuleFinder({ portal }: { portal: PortalDef }) {
         <Directory portal={portal} close={() => setOpen(false)} />
       </Modal>
     </>
-  )
-}
-
-export default function Workbench() {
-  const { portalKey } = usePortalParams()
-  const portal = getPortal(portalKey)
-  const t = useT()
-  const locale = useSettingsStore(s => s.locale)
-  if (!portal) return null
-  return (
-    <section className="panel-card module-home">
-      <header className="panel-card-header">
-        <h2 className="panel-card-title">{t(`portal.${portal.key}_name`)} · {t('portal.workbench')}</h2>
-        <span>{new Date().toLocaleDateString(locale, { dateStyle: 'full' })}</span>
-      </header>
-      <div className="panel-card-body">
-        <p>{t('portal.pinHint')}</p>
-        <Directory portal={portal} />
-      </div>
-    </section>
   )
 }
