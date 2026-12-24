@@ -38,6 +38,10 @@ export interface ViolationQuery extends PageQuery, CreatedDateAliasQuery {
   /** 按类别筛选 */
   category?: string
   severity?: ViolationSeverity
+  /** 学年起始年份（如 2026 表示 2026—2027 学年） */
+  academic_year?: number
+  /** 组织 ID，包含所有下级组织 */
+  organization_id?: number
   /** 发生时间起始（含，RFC3339） */
   start_date?: string
   /** 发生时间截止（含，RFC3339） */

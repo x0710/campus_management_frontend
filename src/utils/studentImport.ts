@@ -112,7 +112,7 @@ function resolveNameCodeOption(
  * @param date 日期（必填）
  * @returns string 日期文本
  */
-function formatBusinessDate(date: Date): string {
+export function formatBusinessDate(date: Date): string {
   return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}号`
 }
 

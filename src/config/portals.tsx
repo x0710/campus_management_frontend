@@ -223,8 +223,10 @@ export const PORTALS: PortalDef[] = [
       { key: 'workbench', status: 'ready', icon: <HomeOutlined /> },
       { key: 'archive_m1', status: 'ready', icon: <DollarOutlined /> },
       { key: 'archive_m2', status: 'planned', icon: <BookOutlined /> },
-      { key: 'archive_m4', status: 'planned', icon: <FormOutlined /> },
-      { key: 'archive_m5', status: 'planned', icon: <BellOutlined /> },
+      // 学业成绩管理（学生档案 academic 记录）
+      { key: 'archive_m4', status: 'ready', icon: <FormOutlined /> },
+      // 学生处分管理（违纪记录）
+      { key: 'archive_m5', status: 'ready', icon: <BellOutlined /> },
       { key: 'archive_m6', status: 'planned', icon: <CalendarOutlined /> },
       // 综合查询：学生信息与日常记录
       { key: 'archive_m7', status: 'ready', icon: <ReadOutlined /> },
@@ -235,9 +237,20 @@ export const PORTALS: PortalDef[] = [
       { key: 'archive_m11', status: 'planned', icon: <CheckCircleOutlined /> },
       { key: 'archive_m12', status: 'planned', icon: <CalendarOutlined /> },
       { key: 'archive_m13', status: 'planned', icon: <CheckCircleOutlined /> },
-      { key: 'archive_m14', status: 'planned', icon: <CalendarOutlined /> },
+      // 学生资助工作（资助发放）
+      { key: 'archive_m14', status: 'ready', icon: <CalendarOutlined /> },
       { key: 'archive_m15', status: 'planned', icon: <CalendarOutlined /> },
-      { key: 'archive_m16', status: 'planned', icon: <CheckCircleOutlined /> },
+      // 学生获奖评优（获奖记录）
+      { key: 'archive_m16', status: 'ready', icon: <CheckCircleOutlined /> },
+      // 以下为从学生档案综合导入/综合查询拆出的独立管理页面
+      { key: 'archive_m17', status: 'ready', icon: <IdcardOutlined /> },
+      { key: 'archive_m19', status: 'ready', icon: <UserOutlined /> },
+      { key: 'archive_m20', status: 'ready', icon: <LineChartOutlined /> },
+      { key: 'archive_m22', status: 'ready', icon: <HeartOutlined /> },
+      { key: 'archive_m23', status: 'ready', icon: <StarOutlined /> },
+      { key: 'archive_m24', status: 'ready', icon: <CheckCircleOutlined /> },
+      { key: 'archive_m25', status: 'ready', icon: <TeamOutlined /> },
+      { key: 'archive_m26', status: 'ready', icon: <ToolOutlined /> },
     ],
   },
   {
@@ -268,6 +281,7 @@ export const PORTALS: PortalDef[] = [
       { key: 'admin_m1', status: 'ready', icon: <TeamOutlined /> },
       { key: 'admin_m2', status: 'ready', icon: <SafetyCertificateOutlined /> },
       { key: 'admin_m3', status: 'ready', icon: <ApartmentOutlined /> },
+      { key: 'admin_m4', status: 'ready', icon: <ApartmentOutlined /> },
       { key: 'admin_m5', status: 'ready', icon: <AuditOutlined /> },
     ],
   },

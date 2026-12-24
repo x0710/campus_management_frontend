@@ -1,30 +1,32 @@
 /**
  * 领导端 / 资料端：奖学金及补助管理（分页查询 + 新增 + 查看详情 + 编辑 + 删除）。
  * 接口：
- * - GET    /api/rewardings  分页查询（权限 rewarding.read，支持 uid/project/keyword/金额区间/时间区间筛选）
+ * - GET    /api/rewardings  分页查询（权限 rewarding.read，支持 uids/project/keyword/金额区间/时间区间筛选）
  * - POST   /api/rewardings  创建（权限 rewarding.create）
  * - GET    /api/rewardings/{id}  详情（权限 rewarding.read）
  * - PATCH  /api/rewardings/{id}  更新（权限 rewarding.update）
  * - DELETE /api/rewardings/{id}  删除（权限 rewarding.delete）
  * 列表查询走会话缓存，手动刷新与增删改后使用 force 强制刷新（代码要求 5、13）。
- * 交互：工具栏支持关键词搜索、学号精确筛选、金额区间与创建时间区间筛选；
+ * 交互：工具栏支持项目名称关键词搜索、输入学号或姓名解析为学生后按用户 ID 筛选、金额区间筛选；
  * 双击表格任意一行或「详情」按钮查看详情，详情弹窗内可切换到编辑模式，
  * 编辑保存后弹窗回到详情态并刷新列表（代码要求 13、14）。
- * 表单弹窗为可复用组件 RewardingFormModal（新增/编辑/详情三模式共用）。
+ * 表单弹窗为可复用组件 RewardingFormModal（新增/编辑/详情三模式共用）；
+ * 页头「批量导入」打开 RewardingBulkImportModal（模板下载 + xlsx 解析 + 逐条创建），
+ * 导入结束后强制刷新列表（force=true）。
  */
 
+import type { ReactNode } from 'react'
 import DataTransfer from '../../components/transfer/DataTransfer'
+import CreatedDateFilter from '../../components/CreatedDateFilter'
+import type { CreatedDateQuery } from '../../api/types/common'
 import { rewards } from '../../utils/transfer/academic'
 import { allPages } from '../../utils/transfer/exportRows'
 import { useRequestSequence } from '../../composables/useRequestSequence'
-import CreatedDateFilter from '../../components/CreatedDateFilter'
-import type { CreatedDateQuery } from '../../api/types/common'
 import { isEntryActionTarget } from '../../utils/entryInteraction'
-import { DeleteOutlined, EyeOutlined, PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
+import { DeleteOutlined, EyeOutlined, ImportOutlined, PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
 import {
   App as AntdApp,
   Button,
-  DatePicker,
   Input,
   InputNumber,
   Popconfirm,
@@ -32,15 +34,16 @@ import {
   Tooltip,
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import type { Dayjs } from 'dayjs'
 import axios from 'axios'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { deleteRewarding, queryRewardings } from '../../api/rewardings'
+import { queryStudents } from '../../api/students'
 import type { RewardingDto } from '../../api/types/rewardings'
 import { extractErrorReason } from '../../api/common'
 import RewardingFormModal, {
   type RewardingFormMode,
 } from '../../components/RewardingFormModal'
+import RewardingBulkImportModal from '../../components/RewardingBulkImportModal'
 import ErrorState from '../../components/ErrorState'
 import { useErrorFeedback } from '../../composables/useErrorFeedback'
 import {
@@ -48,7 +51,6 @@ import {
   REWARDING_AMOUNT_MIN_YUAN,
   REWARDING_AMOUNT_STEP_YUAN,
   REWARDING_PAGE_SIZE,
-  REWARDING_UID_MIN,
 } from '../../config/rewarding'
 import { useT } from '../../i18n'
 import { formatPaginationTotal } from '../../utils/pagination'
@@ -57,49 +59,72 @@ import { formatDateTime } from '../../utils/datetime'
 import { formatCentsAsYuan } from '../../utils/money'
 import { useUserNames } from '../../composables/useUserNames'
 
-const { RangePicker } = DatePicker
-
 /** 弹窗状态：关闭 / 新增 / 编辑 / 查看详情（后两者携带记录 ID） */
 interface ModalState {
   mode: RewardingFormMode
   rewardingId?: number
 }
 
-/** 筛选栏：输入值保存在本组件内，点击「搜索」才回调父组件，避免每次键入触发整张列表重渲染 */
+/** 筛选栏：输入值保存在本组件内，点击「搜索」才回调父组件，避免每次键入触发整张列表重渲染；与页头按钮同排展示 */
 function RewardingFilterBar({
+  resolving,
+  onRefresh,
+  onCreate,
+  onBulkImport,
+  children,
   onApply,
 }: {
+  /** 学号/姓名解析为学生的请求进行中 */
+  resolving: boolean
+  /** 刷新列表（绕过会话缓存） */
+  onRefresh: () => void
+  /** 打开新增弹窗 */
+  onCreate: () => void
+  /** 打开批量导入弹窗 */
+  onBulkImport: () => void
+  children: ReactNode
   onApply: (
-    uid: number | null,
+    studentKeyword: string,
+    projectKeyword: string,
     amountMin: number | null,
     amountMax: number | null,
-    dateRange: [Dayjs, Dayjs] | null,
   ) => void
 }) {
   const t = useT()
-  const [uid, setUid] = useState<number | null>(null)
+  const [studentKeyword, setStudentKeyword] = useState('')
+  const [projectKeyword, setProjectKeyword] = useState('')
   const [amountMin, setAmountMin] = useState<number | null>(null)
   const [amountMax, setAmountMax] = useState<number | null>(null)
-  const [dateRange, setDateRange] = useState<[Dayjs, Dayjs] | null>(null)
+
+  const submit = () => onApply(studentKeyword, projectKeyword, amountMin, amountMax)
 
   return (
-    <div
-      className="approval-toolbar"
-      style={{ flexWrap: 'wrap', rowGap: 10, marginBottom: 16 }}
-    >
-      <Tooltip title={t('rewarding.filterUidHint')}>
-        <InputNumber
-          style={{ width: 150 }}
-          precision={0}
-          min={REWARDING_UID_MIN}
-          value={uid}
-          placeholder={t('rewarding.filterUidPlaceholder')}
-          onChange={(v: number | null) => setUid(v)}
+    <div className="approval-toolbar rewarding-filter-bar">
+      <Tooltip title={t('rewarding.filterStudentHint')}>
+        <Input
+          allowClear
+          className="rewarding-filter-student"
+          maxLength={50}
+          value={studentKeyword}
+          placeholder={t('rewarding.filterStudentPlaceholder')}
+          onChange={(event) => setStudentKeyword(event.target.value)}
+          onPressEnter={submit}
+        />
+      </Tooltip>
+      <Tooltip title={t('rewarding.searchPlaceholder')}>
+        <Input
+          allowClear
+          className="rewarding-filter-project"
+          maxLength={50}
+          value={projectKeyword}
+          placeholder={t('rewarding.searchPlaceholder')}
+          onChange={(event) => setProjectKeyword(event.target.value)}
+          onPressEnter={submit}
         />
       </Tooltip>
       <Tooltip title={t('rewarding.filterAmountMinHint')}>
         <InputNumber
-          style={{ width: 140 }}
+          className="rewarding-filter-amount"
           prefix="¥"
           step={REWARDING_AMOUNT_STEP_YUAN}
           precision={2}
@@ -112,7 +137,7 @@ function RewardingFilterBar({
       </Tooltip>
       <Tooltip title={t('rewarding.filterAmountMaxHint')}>
         <InputNumber
-          style={{ width: 140 }}
+          className="rewarding-filter-amount"
           prefix="¥"
           step={REWARDING_AMOUNT_STEP_YUAN}
           precision={2}
@@ -123,26 +148,29 @@ function RewardingFilterBar({
           onChange={(v: number | null) => setAmountMax(v)}
         />
       </Tooltip>
-      <Tooltip title={t('rewarding.filterDateHint')}>
-        <RangePicker
-          style={{ width: 260 }}
-          value={dateRange}
-          onChange={(dates) =>
-            setDateRange(
-              dates && dates[0] && dates[1] ? [dates[0], dates[1]] : null,
-            )
-          }
-        />
-      </Tooltip>
       <Tooltip title={t('rewarding.searchHint')}>
         <Button
           type="primary"
+          className="rewarding-filter-submit"
           icon={<SearchOutlined />}
-          onClick={() => onApply(uid, amountMin, amountMax, dateRange)}
+          loading={resolving}
+          onClick={submit}
         >
           {t('rewarding.search')}
         </Button>
       </Tooltip>
+      <Button icon={<ReloadOutlined />} onClick={onRefresh}>
+        {t('common.refresh')}
+      </Button>
+      <Tooltip title={t('rewarding.bulkImportHint')}>
+        <Button icon={<ImportOutlined />} onClick={onBulkImport}>
+          {t('rewarding.bulkImport')}
+        </Button>
+      </Tooltip>
+      {children}
+      <Button type="primary" icon={<PlusOutlined />} onClick={onCreate}>
+        {t('rewarding.createTitle')}
+      </Button>
     </div>
   )
 }
@@ -161,16 +189,17 @@ export default function RewardingManageView() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [page, setPage] = useState(1)
-  const [createdDates, setCreatedDates] = useState<CreatedDateQuery>({})
   const [total, setTotal] = useState(0)
-  const [keyword, setKeyword] = useState('')
   // 已应用的筛选条件（点击「搜索」后才提交，避免输入过程中频繁触发请求）
+  // studentUids 为 null 表示不按学生筛选；为空数组表示没有匹配学生（直接展示空列表）
   const [applied, setApplied] = useState<{
-    uid: number | null
+    studentUids: number[] | null
+    project: string
     amountMin: number | null
     amountMax: number | null
-    dateRange: [Dayjs, Dayjs] | null
-  }>({ uid: null, amountMin: null, amountMax: null, dateRange: null })
+  }>({ studentUids: null, project: '', amountMin: null, amountMax: null })
+  /** 学号/姓名解析学生请求进行中 */
+  const [resolving, setResolving] = useState(false)
   // 列表重载令牌：seq 变化触发重新加载，force=true 时绕过会话缓存（手动刷新）
   const [reload, setReload] = useState<{ seq: number; force: boolean }>({
     seq: 0,
@@ -179,31 +208,42 @@ export default function RewardingManageView() {
 
   const [modal, setModal] = useState<ModalState | null>(null)
   const [deletingId, setDeletingId] = useState<number | null>(null)
+  /** 批量导入弹窗开关 */
+  const [bulkOpen, setBulkOpen] = useState(false)
 
   /** 统一错误提示：带 HTTP 状态码与中文原因（代码要求 9） */
   const reportError = useErrorFeedback()
 
+  const [createdDates, setCreatedDates] = useState<CreatedDateQuery>({})
   const filters = useMemo(() => ({
     ...createdDates,
-    ...(keyword.trim() ? { keyword: keyword.trim() } : {}),
-    ...(applied.uid !== null ? { uid: applied.uid } : {}),
+    ...(applied.studentUids ? { uids: applied.studentUids.join(',') } : {}),
+    ...(applied.project ? { project: applied.project } : {}),
     ...(applied.amountMin !== null ? { amount_min: Math.round(applied.amountMin * 100) } : {}),
     ...(applied.amountMax !== null ? { amount_max: Math.round(applied.amountMax * 100) } : {}),
-    ...(applied.dateRange
-      ? {
-          from_at: applied.dateRange[0].startOf('day').toISOString(),
-          to_at: applied.dateRange[1].endOf('day').toISOString(),
-        }
-      : {}),
-  }), [createdDates, keyword, applied])
+  }), [applied, createdDates])
+  const noMatches = applied.studentUids?.length === 0
   const requests = useRequestSequence()
   const load = useCallback(async () => {
+    // 学号/姓名没有匹配到学生时直接展示空列表，不请求记录接口
+    if (noMatches) {
+      requests.invalidate()
+      setRows([])
+      setTotal(0)
+      setLoading(false)
+      setError(null)
+      return
+    }
     const isCurrent = requests.begin()
     setLoading(true)
     setError(null)
     try {
       const res = await queryRewardings(
-        { ...filters, page, page_size: REWARDING_PAGE_SIZE },
+        {
+          page,
+          page_size: REWARDING_PAGE_SIZE,
+          ...filters,
+        },
         reload.force,
       )
       if (!isCurrent()) return
@@ -218,24 +258,41 @@ export default function RewardingManageView() {
     } finally {
       if (isCurrent()) setLoading(false)
     }
-  }, [page, filters, reload.seq, reload.force, t, requests])
+  }, [page, filters, noMatches, reload.seq, reload.force, t, requests])
 
   useEffect(() => {
     void load()
   }, [load])
 
-  /** 点击「搜索」：接收筛选栏提交的条件并回到第一页 */
+  /** 点击「搜索」：把学号/姓名解析为学生用户 ID，再连同项目名称与金额区间回到第一页 */
+  const searches = useRequestSequence()
   const applyFilters = useCallback(
-    (
-      uid: number | null,
+    async (
+      studentKeyword: string,
+      projectKeyword: string,
       amountMin: number | null,
       amountMax: number | null,
-      dateRange: [Dayjs, Dayjs] | null,
     ) => {
-      setApplied({ uid, amountMin, amountMax, dateRange })
+      const isCurrent = searches.begin()
+      const kw = studentKeyword.trim()
+      let studentUids: number[] | null = null
+      setResolving(!!kw)
+      if (kw) {
+        try {
+          const students = await allPages(p => queryStudents({ ...p, keyword: kw }))(isCurrent)
+          if (!isCurrent()) return
+          studentUids = students.map(student => student.user_id)
+        } catch (err) {
+          if (isCurrent()) reportError(err)
+          return
+        } finally {
+          if (isCurrent()) setResolving(false)
+        }
+      }
+      setApplied({ studentUids, project: projectKeyword.trim(), amountMin, amountMax })
       setPage(1)
     },
-    [],
+    [reportError, searches],
   )
 
   /** 删除记录：成功后失效列表缓存并强制刷新列表（代码要求 13） */
@@ -354,43 +411,23 @@ export default function RewardingManageView() {
   return (
     <div className="data-page-view">
       <section className="panel-card">
-        <header className="panel-card-header">
+        <header className="panel-card-header rewarding-page-header">
           <h3 className="panel-card-title">{t('rewarding.title')}</h3>
-          <div className="approval-toolbar">
+          <RewardingFilterBar
+            resolving={resolving}
+            onRefresh={() => setReload((r) => ({ seq: r.seq + 1, force: true }))}
+            onCreate={() => setModal({ mode: 'create' })}
+            onBulkImport={() => setBulkOpen(true)}
+            onApply={applyFilters}
+          >
             <DataTransfer spec={rewards} fields={{ id: '记录 ID', ...rewards.fields, created_at: '创建时间' }}
-              rows={allPages(p => queryRewardings({ ...filters, ...p }, true))}
-              onImported={() => setReload(r => ({ seq: r.seq + 1, force: true }))} />
-            <CreatedDateFilter value={createdDates} onChange={(next) => { setPage(1); setCreatedDates(next) }} />
-            <Input.Search
-              allowClear
-              className="admin-search"
-              placeholder={t('rewarding.searchPlaceholder')}
-              onSearch={(v: string) => {
-                setPage(1)
-                setKeyword(v)
-              }}
-            />
-            <Button
-              icon={<ReloadOutlined />}
-              onClick={() => setReload((r) => ({ seq: r.seq + 1, force: true }))}
-            >
-              {t('common.refresh')}
-            </Button>
-            <Button
-              type="primary"
-              icon={<PlusOutlined />}
-              onClick={() => setModal({ mode: 'create' })}
-            >
-              {t('rewarding.createTitle')}
-            </Button>
-          </div>
+              disabled={loading || resolving || !!error}
+              rows={noMatches ? [] : allPages(p => queryRewardings({ ...filters, ...p }, true))} />
+            <CreatedDateFilter value={createdDates} onChange={dates => { setPage(1); setCreatedDates(dates) }} />
+          </RewardingFilterBar>
         </header>
-        {/* 筛选条固定在卡片体内顶部，仅表格区域滚动（代码要求 23） */}
+        {/* 表格区域独立滚动（代码要求 23） */}
         <div className="panel-card-body data-page-body">
-          <div className="page-fixed-toolbar">
-            <RewardingFilterBar onApply={applyFilters} />
-          </div>
-
           <div className="data-scroll">
             {error ? (
               <ErrorState
@@ -449,6 +486,16 @@ export default function RewardingManageView() {
               : null,
           )
           setReload((r) => ({ seq: r.seq + 1, force: false }))
+        }}
+      />
+
+      <RewardingBulkImportModal
+        open={bulkOpen}
+        onClose={() => setBulkOpen(false)}
+        onImported={() => {
+          // 批量创建已逐条失效列表缓存，这里强制刷新确保看到最新数据
+          setReload((r) => ({ seq: r.seq + 1, force: true }))
+          setBulkOpen(false)
         }}
       />
     </div>

@@ -273,15 +273,20 @@ function RecordTable<T extends object>({
 export default function StudentArchiveTabs({
   uid,
   basicInfo,
+  visibleTabKeys,
 }: {
   /** 学生用户 ID（非学号） */
   uid: number
   /** 基本信息页签内容；不传则不展示基本信息页签 */
   basicInfo?: ReactNode
+  /** 仅展示指定页签（管理页按类别拆页时使用）；不传则展示全部页签 */
+  visibleTabKeys?: string[]
 }) {
   const t = useT()
   const locale = useSettingsStore((state) => state.locale)
-  const [activeTab, setActiveTab] = useState(basicInfo !== undefined ? 'basic' : 'academic')
+  const [activeTab, setActiveTab] = useState(
+    visibleTabKeys?.[0] ?? (basicInfo !== undefined ? 'basic' : 'academic'),
+  )
 
   const academicColumns = useMemo<ColumnsType<StudentAcademicSummary>>(
     () => [
@@ -829,7 +834,7 @@ export default function StudentArchiveTabs({
               />
             ) : null,
         },
-      ]}
+      ].filter((item) => !visibleTabKeys || visibleTabKeys.includes(String(item.key)))}
     />
   )
 }

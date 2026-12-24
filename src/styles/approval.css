@@ -90,6 +90,35 @@
   justify-content: flex-end;
 }
 
+/* 奖学金及补助：标题与筛选、操作按钮合并到同一行，窄屏自动换行 */
+.rewarding-page-header {
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+
+.rewarding-filter-bar {
+  margin-left: auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.rewarding-filter-student {
+  width: 180px;
+}
+
+.rewarding-filter-project {
+  width: 160px;
+}
+
+.rewarding-filter-amount {
+  width: 120px;
+}
+
+.rewarding-filter-submit {
+  min-width: 88px;
+}
+
 /* 教师端成绩视图：页头工具条（组织筛选 + 刷新） */
 .student-toolbar {
   display: flex;

@@ -12,6 +12,12 @@
  * 交互约定：关键词只在回车或点击搜索按钮时提交，禁止逐字请求（代码要求 26）；
  * 分页每页最多 100 行，并展示总数、页码与每页条数（代码要求 12）。
  */
+import { listOrgMemberUids } from '../../api/organizations'
+import type { OrganizationInfo } from '../../api/types/organizations'
+import OrgScopeLayout from '../../components/studentArchive/OrgScopeLayout'
+import { createScopedStudentQuery } from '../../utils/studentScope'
+import { useQueryResult } from '../../hooks/useQueryResult'
+import { inScope } from '../../utils/transfer/workbook'
 import DataTransfer from '../../components/transfer/DataTransfer'
 import { records } from '../../utils/transfer/academic'
 import { withDetails } from '../../utils/transfer/exportRows'
@@ -123,7 +129,12 @@ function renderGender(value: string | null, t: TranslateFn): string {
  * 资料端「学生信息 / 日常记录」视图。
  * @returns 类型：Element
  */
-export default function StudentRecordsView() {
+function RecordsPane({ org, scopeUids, activeTab, setActiveTab }: {
+  org: OrganizationInfo | null
+  scopeUids?: number[]
+  activeTab: string
+  setActiveTab: (tab: string) => void
+}) {
   const t = useT()
   const locale = useSettingsStore((state) => state.locale)
   const { message } = AntdApp.useApp()
@@ -131,17 +142,20 @@ export default function StudentRecordsView() {
   const navigate = useNavigate()
   const { portalKey } = usePortalParams<{ portalKey: string }>()
 
-  // ============ Tab 切换 ============
-  const [activeTab, setActiveTab] = useState('students')
-
   // ============ 学生信息 Tab ============
   const [studentKeyword, setStudentKeyword] = useState('')
   const [studentStatus, setStudentStatus] = useState<StudentStatus | 'all'>('all')
 
-  const studentList = usePaginated<StudentInfo, StudentQuery>(queryStudents, {
+  const studentQuery = useMemo(() => scopeUids ? createScopedStudentQuery(scopeUids) : queryStudents, [scopeUids])
+  const studentFilters = {
     ...(studentKeyword.trim() ? { keyword: studentKeyword.trim() } : {}),
     ...(studentStatus === 'all' ? {} : { status: studentStatus }),
-  })
+  }
+  const studentList = usePaginated<StudentInfo, StudentQuery>(studentQuery, studentFilters)
+  // 组织查询已在内存中筛选全量名单，导出时只拉取一次。
+  const exportStudents = scopeUids
+    ? async () => (await studentQuery({ ...studentFilters, page: 1, page_size: Math.max(1, scopeUids.length) }, true)).data
+    : studentList.exportRows
 
   // 学生档案弹窗：null 表示关闭
   const [studentDetailNo, setStudentDetailNo] = useState<string | null>(null)
@@ -154,7 +168,14 @@ export default function StudentRecordsView() {
   const recordFromAt = recordDateRange?.[0].startOf('day').toISOString()
   const recordToAt = recordDateRange?.[1].endOf('day').toISOString()
 
-  const recordList = usePaginated<DailyRecordInfo, DailyRecordQuery>(queryRecords, {
+  const memberIds = useMemo(() => scopeUids && new Set(scopeUids), [scopeUids])
+  const recordList = usePaginated<DailyRecordInfo, DailyRecordQuery>((query, force) => {
+    if (scopeUids?.length === 0) {
+      return Promise.resolve({ data: [], total: 0, page: query.page ?? 1, page_size: query.page_size ?? 100, total_pages: 0 })
+    }
+    return queryRecords(query, force)
+  }, {
+    ...(scopeUids ? { uids: scopeUids.join(',') } : {}),
     ...(recordKeyword.trim() ? { keyword: recordKeyword.trim() } : {}),
     ...(recordNature ? { nature: recordNature } : {}),
     ...(recordFromAt ? { from_at: recordFromAt } : {}),
@@ -596,7 +617,7 @@ export default function StudentRecordsView() {
           setStudentStatus('all')
           applyStudentSearch('')
         }}>{t('common.resetFilters')}</Button>
-        <DataTransfer name={['学生信息', 'Students']} rows={studentList.exportRows}
+        <DataTransfer name={['学生信息', 'Students']} rows={exportStudents}
           fields={{ student_no: '学号', user_id: '用户 ID', name: '姓名', gender: '性别', status: '学籍状态', created_at: '创建时间' }} />
         <Tooltip title={t('studentImport.entryHint')}>
           <Button
@@ -692,7 +713,7 @@ export default function StudentRecordsView() {
           setRecordDateRange(null)
           applyRecordSearch('')
         }}>{t('common.resetFilters')}</Button>
-        <DataTransfer spec={records} onImported={recordList.refresh}
+        <DataTransfer spec={memberIds ? inScope(records, 'user_id', memberIds) : records} onImported={recordList.refresh}
           fields={{ id: '记录 ID', ...records.fields, recorder_name: '记录人', created_at: '创建时间' }}
           rows={withDetails(recordList.exportRows, row => getRecord(row.id))} />
         <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
@@ -743,10 +764,9 @@ export default function StudentRecordsView() {
   )
 
   return (
-    <div className="data-page-view">
-      <section className="panel-card">
+    <>
         <header className="panel-card-header">
-          <h3 className="panel-card-title">{t('studentRecords.title')}</h3>
+          <h3 className="panel-card-title">{t('studentRecords.title')}{org && <Tag>{org.name}</Tag>}</h3>
           <div className="approval-toolbar">
             {activeTab === 'students' ? studentDisplay.controls : recordDisplay.controls}
             <Button
@@ -780,7 +800,6 @@ export default function StudentRecordsView() {
             ]}
           />
         </div>
-      </section>
 
       {/* 学生档案：行双击打开；基本信息 + 8 类档案记录页签 */}
       <StudentArchiveModal
@@ -922,6 +941,12 @@ export default function StudentRecordsView() {
               { required: true, message: t('studentRecords.userIdRequired') },
               {
                 validator: (_, value: number | null) =>
+                  !value || !memberIds || memberIds.has(value) || editor?.mode === 'edit'
+                    ? Promise.resolve()
+                    : Promise.reject(new Error(locale === 'zh' ? '该学生不在当前组织内' : 'Student outside this organization')),
+              },
+              {
+                validator: (_, value: number | null) =>
                   value === null || value === undefined || (Number.isInteger(value) && value >= RECORD_USER_ID_MIN)
                     ? Promise.resolve()
                     : Promise.reject(new Error(t('studentRecords.userIdInvalid'))),
@@ -973,6 +998,21 @@ export default function StudentRecordsView() {
         </Form>
       </Modal>
 
+    </>
+  )
+}
+
+export default function StudentRecordsView() {
+  const [activeTab, setActiveTab] = useState('students')
+  const [org, setOrg] = useState<OrganizationInfo | null>(null)
+  const query = useCallback(async () => org ? listOrgMemberUids(org.id, true) : undefined, [org])
+  const { data, loading, error, refresh } = useQueryResult(query)
+  return (
+    <div className="data-page-view">
+      <OrgScopeLayout selectedOrgId={org?.id ?? null} onSelectOrg={setOrg}>
+        {loading ? <Spin /> : error ? <ErrorState message={error} onRetry={refresh} /> :
+          <RecordsPane key={org?.id ?? 'all'} org={org} activeTab={activeTab} setActiveTab={setActiveTab} scopeUids={org ? data ?? [] : undefined} />}
+      </OrgScopeLayout>
     </div>
   )
 }

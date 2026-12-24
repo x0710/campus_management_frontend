@@ -125,6 +125,24 @@ export async function queryOrgMembers(
 }
 
 /**
+ * 拉取某个组织全部直接成员的（去重）用户 ID，供资料端按组织筛选数据使用。
+ * 组织成员接口无「递归下级」参数，因此只统计该组织本身的成员。
+ * @param orgId 类型：number；默认值：无；是否必填：必填
+ * @param force 类型：boolean；默认值：无；是否必填：可选
+ * @returns 类型：Promise<number[]>；该组织无成员时返回空数组
+ */
+export async function listOrgMemberUids(orgId: number, force?: boolean): Promise<number[]> {
+  const pageSize = 100
+  const uids = new Set<number>()
+  for (let page = 1; ; page += 1) {
+    const res = await queryOrgMembers(orgId, { page, page_size: pageSize }, force)
+    for (const member of res.data) uids.add(member.user_id)
+    if (page >= res.total_pages) break
+  }
+  return [...uids]
+}
+
+/**
  * POST /api/organizations/member-counts 批量统计组织成员人数（取代旧的
  * GET /api/organizations/{org_id}/member-counts，旧接口已下线）。
  *

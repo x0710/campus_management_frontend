@@ -29,8 +29,8 @@ import {
   REWARDING_AMOUNT_MIN_YUAN,
   REWARDING_AMOUNT_STEP_YUAN,
   REWARDING_PROJECT_MAX_LENGTH,
-  REWARDING_UID_MIN,
 } from '../config/rewarding'
+import StudentSelect from './studentArchive/StudentSelect'
 import { useT } from '../i18n'
 import { useSettingsStore } from '../store/settings'
 import { formatDateTime } from '../utils/datetime'
@@ -220,15 +220,10 @@ export default function RewardingFormModal({
         <Form form={form} layout="vertical">
           <Form.Item
             name="uid"
-            label={t('rewarding.fieldUid')}
-            rules={[{ required: true, message: t('rewarding.uidRequired') }]}
+            label={t('studentArchiveManage.studentField')}
+            rules={[{ required: true, message: t('studentArchiveManage.studentRequired') }]}
           >
-            <InputNumber
-              style={{ width: '100%' }}
-              precision={0}
-              min={REWARDING_UID_MIN}
-              placeholder={t('rewarding.uidPlaceholder')}
-            />
+            <StudentSelect placeholder={t('studentArchiveManage.studentSearchPlaceholder')} />
           </Form.Item>
           <Form.Item
             name="project"

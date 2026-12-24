@@ -95,6 +95,46 @@ export interface StudentFinancialAid {
   source_key: string
 }
 
+/** 全校资助记录行（GET /api/financial-aids 返回项，附带学生信息） */
+export interface FinancialAidRow extends StudentFinancialAid {
+  user_id: number
+  student_no: string
+  name: string | null
+}
+
+/** GET /api/financial-aids 查询参数 */
+export interface FinancialAidListQuery extends PageQuery {
+  /** 学年起始年份，如 2026 表示 2026—2027 学年 */
+  academic_year?: number
+  /** 按姓名或学号模糊搜索 */
+  keyword?: string
+  /** 按资助项目名称模糊搜索 */
+  project?: string
+  /** 组织 ID，包含所有下级组织 */
+  organization_id?: number
+}
+
+/** 全校困难认定行（GET /api/hardships 返回项，附带学生信息） */
+export interface HardshipRow extends StudentHardship {
+  user_id: number
+  student_no: string
+  name: string | null
+}
+
+/** GET /api/hardships 查询参数 */
+export interface HardshipListQuery extends PageQuery {
+  /** 学年起始年份，如 2026 表示 2026—2027 学年 */
+  academic_year?: number
+  /** 按姓名或学号模糊搜索 */
+  keyword?: string
+  /** 精确匹配困难等级 */
+  hardship_level?: string
+  /** 是否重点保障 */
+  priority_support?: boolean
+  /** 组织 ID，包含所有下级组织 */
+  organization_id?: number
+}
+
 /** 公益服务（GET /api/students/{uid}/volunteers 返回项） */
 export interface StudentVolunteer {
   id: number

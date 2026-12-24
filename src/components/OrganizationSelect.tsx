@@ -7,7 +7,7 @@ import type { OrganizationInfo } from '../api/types/organizations'
 import { extractErrorReason } from '../api/common'
 import { useT } from '../i18n'
 import ErrorState from './ErrorState'
-import { collectOrgSubtree } from '../utils/orgTree'
+import { collectOrgSubtree, excludePartyOrgTree } from '../utils/orgTree'
 
 interface Props {
   rootOrgId?: number
@@ -31,7 +31,7 @@ export default function OrganizationSelect({ rootOrgId, ...props }: Props) {
       setError(null)
       try {
         const items = await listAllOrganizations(attempt > 0)
-        if (!cancelled) setOrganizations(items)
+        if (!cancelled) setOrganizations(excludePartyOrgTree(items, rootOrgId))
       } catch (err) {
         if (!cancelled) setError(extractErrorReason(err, t))
       } finally {
