@@ -1,0 +1,31 @@
+.record-cards { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.record-card {
+  border: 1px solid var(--line);
+  border-radius: var(--panel-radius);
+  background: var(--card-bg);
+  overflow: hidden;
+}
+.record-card dl { margin: 0; padding: 12px 14px; }
+.record-card dl > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 0;
+  overflow-wrap: anywhere;
+}
+.record-card dt { color: var(--ink-secondary); }
+.record-card dd { text-align: end; margin: 0; min-width: 0; }
+.record-card dd .ant-tag { margin: 0; }
+.record-card .ant-btn { min-height: 36px; }
+.record-detail {
+  width: 100%;
+  min-height: 44px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--page-bg);
+  border: 0;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+}
+.record-detail:focus-visible { outline-offset: -3px; }

@@ -15,6 +15,7 @@
 import { useRequestSequence } from '../../composables/useRequestSequence'
 import CreatedDateFilter from '../../components/CreatedDateFilter'
 import type { CreatedDateQuery } from '../../api/types/common'
+import { resolveLeaveApplicants } from '../../utils/leaveApplicants'
 import { isEntryActionTarget } from '../../utils/entryInteraction'
 import { ReloadOutlined } from '@ant-design/icons'
 import {
@@ -24,10 +25,9 @@ import {
   Input,
   Modal,
   Select,
-  Table,
   Tag,
 } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
+import ResponsiveTable, { type ListColumn } from '../../components/ResponsiveTable'
 import axios from 'axios'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -117,20 +117,8 @@ export default function LeaveApprovalView() {
       setHasMore(list.length === DEFAULT_TABLE_PAGE_SIZE)
       // 逐个审批实例取对应请假单：既拿到申请人（姓名列），也据此屏蔽非请假业务的审批
       // （如 business_type=party 的党建审批，后端按实例查请假单返回 404）。
-      const details = await Promise.allSettled(
-        list.map((step) => getLeaveByApproval(step.instance_id)),
-      )
-      if (!isCurrent()) return
-      setRows(
-        list.flatMap((step, index): LeaveApprovalRow[] => {
-          const detail = details[index]
-          if (detail?.status === 'fulfilled') {
-            return [{ ...step, applicant_id: detail.value.user_id }]
-          }
-          // 非请假业务（party 等）直接不展示；其它异常保留行，姓名列显示占位
-          return isNotFound(detail?.reason) ? [] : [{ ...step, applicant_id: null }]
-        }),
-      )
+      const nextRows = await resolveLeaveApplicants(list, getLeaveByApproval, isNotFound, isCurrent)
+      if (isCurrent()) setRows(nextRows)
     } catch (err) {
       if (!isCurrent()) return
       if (axios.isAxiosError(err) && err.response?.status === 401) {
@@ -195,7 +183,7 @@ export default function LeaveApprovalView() {
   )
   const applicantNames = useUserNames(applicantIds)
 
-  const columns = useMemo<ColumnsType<LeaveApprovalRow>>(
+  const columns = useMemo<ListColumn<LeaveApprovalRow>[]>(
     () => [
       { title: t('approval.colNo'), dataIndex: 'id', key: 'id', width: 78 },
       {
@@ -243,6 +231,7 @@ export default function LeaveApprovalView() {
       {
         title: t('approval.colAction'),
         key: 'action',
+        fixed: 'right',
         width: 132,
         render: (_, record) => {
           if (!isActionable(record.status)) return <span className="cell-sub">—</span>
@@ -275,7 +264,7 @@ export default function LeaveApprovalView() {
         },
       },
     ],
-    [t, locale, action, commentForm, applicantNames],
+    [t, locale, applicantNames],
   )
 
   // 裸数组无 total：满页时假定可能还有下一页
@@ -311,11 +300,13 @@ export default function LeaveApprovalView() {
               onRetry={() => void load()}
             />
           ) : (
-            <Table<LeaveApprovalRow>
+            <ResponsiveTable<LeaveApprovalRow>
               rowKey="id"
               loading={loading}
               columns={columns}
               dataSource={rows}
+              scroll={{ x: 800 }}
+              onDetail={record => navigate(`${basePath}/leave-approvals/${record.id}?instance=${record.instance_id}`)}
               locale={{ emptyText: t('common.noData') }}
               onRow={(record) => ({
                 onDoubleClick: (event) => {

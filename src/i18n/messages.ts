@@ -10,6 +10,12 @@ import { featureMessages } from './featureMessages'
 const messages = {
   zh: {
     common: {
+      viewDetails: '查看详情',
+      resetFilters: '重置',
+      tableSettings: '表格设置',
+      compact: '紧凑',
+      normal: '默认',
+      spacious: '宽松',
       appName: '',
       appNameEn: 'Campus Manager',
       loading: '加载中…',
@@ -2243,6 +2249,12 @@ const messages = {
 
   en: {
     common: {
+      viewDetails: 'View details',
+      resetFilters: 'Reset',
+      tableSettings: 'Table settings',
+      compact: 'Compact',
+      normal: 'Default',
+      spacious: 'Spacious',
       appName: 'Campus Manager',
       appNameEn: 'Campus Manager',
       loading: 'Loading…',

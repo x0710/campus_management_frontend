@@ -31,12 +31,12 @@ import {
   Popconfirm,
   Select,
   Spin,
-  Table,
   Tabs,
   Tag,
   Tooltip,
 } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
+import { useTableDisplay } from '../../components/useTableDisplay'
+import ResponsiveTable, { type ListColumn } from '../../components/ResponsiveTable'
 import dayjs from 'dayjs'
 import type { Dayjs } from 'dayjs'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -414,11 +414,13 @@ export default function StudentRecordsView() {
   }
 
   /** 学生表格列：学号、姓名、性别、状态、创建时间（行点击查看详情） */
-  const studentColumns: ColumnsType<StudentInfo> = [
+  const studentColumns: ListColumn<StudentInfo>[] = [
     {
       title: t('studentRecords.studentNo'),
       dataIndex: 'student_no',
       key: 'student_no',
+      render: (no: string) => <Button type="link" size="small" onClick={() => openStudentDetail(no)}>{no}</Button>,
+      fixed: 'left',
       width: 150,
     },
     {
@@ -457,11 +459,13 @@ export default function StudentRecordsView() {
   ]
 
   /** 记录表格列：记录 ID、学生用户 ID、性质、发生时间、记录人姓名、创建时间 + 操作 */
-  const recordColumns: ColumnsType<DailyRecordInfo> = [
+  const recordColumns: ListColumn<DailyRecordInfo>[] = [
     {
       title: t('studentRecords.recordId'),
       dataIndex: 'id',
       key: 'id',
+      render: (id: number) => <Button type="link" size="small" onClick={() => openRecordDetail(id)}>{id}</Button>,
+      fixed: 'left',
       width: 100,
     },
     {
@@ -505,6 +509,7 @@ export default function StudentRecordsView() {
     {
       title: t('studentRecords.actions'),
       key: 'actions',
+      fixed: 'right',
       width: 170,
       render: (_, record) => (
         // 阻止行点击：操作按钮不触发详情弹窗
@@ -537,6 +542,11 @@ export default function StudentRecordsView() {
     },
   ]
 
+  const studentDisplay = useTableDisplay(studentColumns)
+  const recordDisplay = useTableDisplay(recordColumns)
+  const [studentSearchKey, resetStudentSearch] = useState(0)
+  const [recordSearchKey, resetRecordSearch] = useState(0)
+
   /** 学生状态筛选选项（「全部」复用 common.all，其余按配置枚举顺序） */
   const studentStatusOptions = useMemo(
     () => [
@@ -564,6 +574,7 @@ export default function StudentRecordsView() {
     <>
       <div className="approval-toolbar page-fixed-toolbar student-records-toolbar">
         <Input.Search
+          key={studentSearchKey}
           allowClear
           enterButton={t('common.search')}
           className="admin-search"
@@ -577,6 +588,11 @@ export default function StudentRecordsView() {
           options={studentStatusOptions}
           onChange={applyStudentStatus}
         />
+        <Button onClick={() => {
+          resetStudentSearch(key => key + 1)
+          setStudentStatus('all')
+          applyStudentSearch('')
+        }}>{t('common.resetFilters')}</Button>
         <Tooltip title={t('studentImport.entryHint')}>
           <Button
             type="primary"
@@ -593,13 +609,14 @@ export default function StudentRecordsView() {
         {studentList.error ? (
           <ErrorState message={studentList.error} onRetry={() => studentList.refresh()} />
         ) : (
-          <Table<StudentInfo>
+          <ResponsiveTable<StudentInfo>
             rowKey="student_no"
             loading={studentList.loading}
-            columns={studentColumns}
+            {...studentDisplay.props}
             dataSource={studentList.data}
             locale={{ emptyText: t('common.noData') }}
-            scroll={{ x: 720 }}
+            sticky
+            onDetail={row => openStudentDetail(row.student_no)}
             onRow={(record: StudentInfo) => ({
               onDoubleClick: (event) => {
                 if (isEntryActionTarget(event.target)) return
@@ -636,6 +653,7 @@ export default function StudentRecordsView() {
     <>
       <div className="approval-toolbar page-fixed-toolbar student-records-toolbar">
         <Input.Search
+          key={recordSearchKey}
           allowClear
           enterButton={t('common.search')}
           className="admin-search"
@@ -663,6 +681,12 @@ export default function StudentRecordsView() {
             )
           }
         />
+        <Button onClick={() => {
+          resetRecordSearch(key => key + 1)
+          setRecordNature(undefined)
+          setRecordDateRange(null)
+          applyRecordSearch('')
+        }}>{t('common.resetFilters')}</Button>
         <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
           {t('studentRecords.newRecord')}
         </Button>
@@ -671,13 +695,14 @@ export default function StudentRecordsView() {
         {recordList.error ? (
           <ErrorState message={recordList.error} onRetry={() => recordList.refresh()} />
         ) : (
-          <Table<DailyRecordInfo>
+          <ResponsiveTable<DailyRecordInfo>
             rowKey="id"
             loading={recordList.loading}
-            columns={recordColumns}
+            {...recordDisplay.props}
             dataSource={recordList.data}
             locale={{ emptyText: t('common.noData') }}
-            scroll={{ x: 1000 }}
+            sticky
+            onDetail={row => openRecordDetail(row.id)}
             onRow={(record: DailyRecordInfo) => ({
               onDoubleClick: (event) => {
                 if (isEntryActionTarget(event.target)) return
@@ -715,6 +740,7 @@ export default function StudentRecordsView() {
         <header className="panel-card-header">
           <h3 className="panel-card-title">{t('studentRecords.title')}</h3>
           <div className="approval-toolbar">
+            {activeTab === 'students' ? studentDisplay.controls : recordDisplay.controls}
             <Button
               icon={<ReloadOutlined />}
               loading={

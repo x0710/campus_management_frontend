@@ -16,8 +16,8 @@
 import { getPortalPath } from '../../config/routes'
 import { usePortalParams } from '../../hooks/usePortalParams'
 import { ReloadOutlined } from '@ant-design/icons'
-import { Alert, Button, Col, Row, Select, Statistic, Table, Tag } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
+import { Alert, Button, Col, Row, Select, Statistic, Tag } from 'antd'
+import ResponsiveTable, { type ListColumn } from '../../components/ResponsiveTable'
 import axios from 'axios'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
@@ -174,7 +174,7 @@ export default function TeacherWorkbenchView() {
 
   const approvePath = `${getPortalPath(portalKey)}/teacher_m2`
 
-  const columns = useMemo<ColumnsType<ApprovalInstanceStep>>(
+  const columns = useMemo<ListColumn<ApprovalInstanceStep>[]>(
     () => [
       {
         title: t('approval.colInstanceId'),
@@ -208,6 +208,7 @@ export default function TeacherWorkbenchView() {
       {
         title: t('teacherWorkbench.todoAction'),
         key: 'action',
+        fixed: 'right',
         width: 110,
         render: () => (
           <Link to={approvePath}>{t('teacherWorkbench.todoHandle')}</Link>
@@ -277,7 +278,7 @@ export default function TeacherWorkbenchView() {
           {todosError ? (
             <ErrorState message={todosError} onRetry={refresh} />
           ) : (
-            <Table<ApprovalInstanceStep>
+            <ResponsiveTable<ApprovalInstanceStep>
               rowKey="id"
               size="small"
               loading={todosLoading}

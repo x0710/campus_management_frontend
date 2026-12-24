@@ -72,3 +72,9 @@
     width: 100%;
   }
 }
+
+@media (max-width: 767px) {
+  .student-records-toolbar .ant-picker-range { width: 100%; min-width: 0; }
+  .student-records-toolbar .ant-select { flex: 1 1 120px; }
+  .data-scroll:has(.record-cards) { max-height: none; overflow: visible; }
+}
