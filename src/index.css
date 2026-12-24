@@ -207,6 +207,10 @@ h3 {
 }
 
 .header-user {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  padding: 4px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -4595,6 +4599,7 @@ a.applicant-profile-link:active {
   }
 
   .portal-header-left {
+    gap: 3px;
     flex: 1 1 auto;
   }
 
@@ -4619,8 +4624,8 @@ a.applicant-profile-link:active {
 
   .header-school-logo {
     width: auto;
-    max-width: 112px;
-    height: 30px;
+    max-width: min(26vw, 112px);
+    height: auto;
   }
 
   .header-right {
@@ -4641,7 +4646,7 @@ a.applicant-profile-link:active {
   }
 
   .portal-switcher-name {
-    max-width: 84px;
+    max-width: min(18vw, 84px);
   }
 
   .portal-switcher {
@@ -5950,3 +5955,14 @@ a.applicant-profile-link:active {
   }
 }
 
+
+
+@media (max-width: 479px) {
+  .portal-header .portal-switcher-icon { display: none; }
+  .portal-header .header-user { min-height: 36px; min-width: 36px; justify-content: center; }
+  .portal-header .header-school-logo { max-width: 22vw; }
+}
+
+@media (max-width: 359px) {
+  .portal-header .header-brand:has(+ .portal-switcher) { display: none; }
+}

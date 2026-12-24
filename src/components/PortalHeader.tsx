@@ -4,6 +4,8 @@ import ThemeMenu from './ThemeMenu'
 import { getPortalPath, getPortalKeyFromPathname, CAMPUS_PATH, LOGIN_PATH, migrateLegacyPath } from '../config/routes'
 import {
   DownOutlined,
+  GlobalOutlined,
+  SkinOutlined,
   KeyOutlined,
   LogoutOutlined,
   QuestionCircleOutlined,
@@ -16,6 +18,7 @@ import {
   Button,
   Dropdown,
   Form,
+  Grid,
   Input,
   Modal,
   Tooltip,
@@ -74,6 +77,9 @@ export default function PortalHeader({ left }: PortalHeaderProps) {
   const clearAuth = useAuthStore((s) => s.clearAuth)
   const originalAuth = useAuthStore((s) => s.originalAuth)
   const locale = useSettingsStore((s) => s.locale)
+  const compact = Grid.useBreakpoint().lg === false
+  const theme = useSettingsStore(s => s.theme)
+  const setTheme = useSettingsStore(s => s.setTheme)
   const setLocale = useSettingsStore((s) => s.setLocale)
 
   // 真实姓名：登录态只带账户名，姓名需经 GET /api/users/me 获取（走会话缓存，不重复请求）
@@ -233,6 +239,21 @@ export default function PortalHeader({ left }: PortalHeaderProps) {
     navigate(LOGIN_PATH, { replace: true })
   }
 
+  const reportIssue = () => navigate(`${getPortalPath(currentPortalKey ?? DEFAULT_PORTAL_KEY)}/feedback`)
+  const accountItems: MenuProps['items'] = compact ? [
+    { key: 'account', label: displayName, disabled: true },
+    ...(userMenuItems ?? []),
+    { key: 'report', icon: <QuestionCircleOutlined />, label: t('common.reportIssue'), onClick: reportIssue },
+    { key: 'locale', icon: <GlobalOutlined />, label: locale === 'zh' ? 'English' : '中文',
+      onClick: () => setLocale(locale === 'zh' ? 'en' : 'zh') },
+    { key: 'theme', icon: <SkinOutlined />, label: t('common.theme'),
+      children: (['system', 'light', 'dark'] as const).map(mode => ({
+        key: mode, label: t(`common.${mode}Theme`), onClick: () => setTheme(mode),
+      })) },
+    { type: 'divider' },
+    { key: 'logout', icon: <LogoutOutlined />, label: t('common.logout'), danger: true, onClick: handleLogout },
+  ] : userMenuItems
+
   return (
     <header className="portal-header">
       <div className="portal-header-left">
@@ -275,18 +296,18 @@ export default function PortalHeader({ left }: PortalHeaderProps) {
       </div>
 
       <div className="header-right">
-        <Tooltip title={t('common.reportIssueHint')}>
+        {!compact && <Tooltip title={t('common.reportIssueHint')}>
           <Button
             type="primary"
             className="feedback-nav-btn"
             aria-label={t('common.reportIssue')}
             icon={<QuestionCircleOutlined />}
-            onClick={() => navigate(`${getPortalPath(currentPortalKey ?? DEFAULT_PORTAL_KEY)}/feedback`)}
+            onClick={reportIssue}
           >
             {t('common.reportIssue')}
           </Button>
-        </Tooltip>
-        <ThemeMenu />
+        </Tooltip>}
+        {!compact && <ThemeMenu />}
         <PortalNoticeBell />
 
         {originalAuth && (
@@ -298,7 +319,7 @@ export default function PortalHeader({ left }: PortalHeaderProps) {
             {t('adminUsers.restoreAccount', { name: originalAuth.username })}
           </Button>
         )}
-        <Dropdown
+        {!compact && <Dropdown
           trigger={['click']}
           menu={{
             items: localeItems,
@@ -310,14 +331,17 @@ export default function PortalHeader({ left }: PortalHeaderProps) {
           <Button type="text" className="lang-btn">
             {locale === 'zh' ? '中' : 'EN'}
           </Button>
-        </Dropdown>
+        </Dropdown>}
 
         <Dropdown
           trigger={['click']}
           menu={{
-            items: userMenuItems,
-            selectedKeys:
-              profilePath && location.pathname === profilePath ? ['my-profile'] : [],
+            items: accountItems,
+            triggerSubMenuAction: 'click',
+            selectedKeys: [
+              ...(compact ? [theme] : []),
+              ...(profilePath && location.pathname === profilePath ? ['my-profile'] : []),
+            ],
             onClick: ({ key }: { key: string }) => {
               if (key === 'my-profile') {
                 if (profilePath) navigate(profilePath)
@@ -329,7 +353,7 @@ export default function PortalHeader({ left }: PortalHeaderProps) {
             },
           }}
         >
-          <div className="header-user">
+          <button type="button" className="header-user" aria-label={displayName || username || t('password.menuLabel')}>
             <Avatar size="small" style={{ backgroundColor: '#2f54eb' }} icon={<UserOutlined />} />
             <Tooltip
               /* 悬停提示放慢出现速度（默认 0.1s 过快，鼠标扫过就弹出） */
@@ -342,10 +366,10 @@ export default function PortalHeader({ left }: PortalHeaderProps) {
             >
               <span className="header-username">{displayName}</span>
             </Tooltip>
-          </div>
+          </button>
         </Dropdown>
 
-        <Tooltip title={t('common.logout')}>
+        {!compact && <Tooltip title={t('common.logout')}>
           <Button
             type="text"
             danger
@@ -353,7 +377,7 @@ export default function PortalHeader({ left }: PortalHeaderProps) {
             icon={<LogoutOutlined />}
             onClick={handleLogout}
           />
-        </Tooltip>
+        </Tooltip>}
       </div>
 
       <Modal
