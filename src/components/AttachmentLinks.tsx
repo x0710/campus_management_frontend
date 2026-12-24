@@ -10,8 +10,8 @@
  *
  * 样式沿用 antd 主题 token，自动适配亮色与夜间模式。
  */
-import { Image, Space, Spin, Typography, theme } from 'antd'
-import { useEffect, useRef, useState } from 'react'
+import { Button, Image, Space, Spin, Typography, theme } from 'antd'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { normalizeFileUrl } from '../config/api'
 import { fetchFileBlobByUrl } from '../api/file'
 import { fileExtension, parseFileUrl } from '../utils/filePreview'
@@ -70,24 +70,19 @@ function AttachmentItem({
   const [loadFailed, setLoadFailed] = useState(false)
   /** 附件加载失败的具体原因（链接缺少令牌等），优先于通用文案 */
   const [errorText, setErrorText] = useState<string | null>(null)
-  // 签发函数由父组件内联传入，用 ref 保存，避免函数身份变化触发重复请求
-  const freshUrlRef = useRef(getFreshUrl)
-  freshUrlRef.current = getFreshUrl
+  const [attempt, setAttempt] = useState(0)
+  // 父页面更新时使用最新的签发函数，不重复获取已经展示的附件。
+  const sign = useEffectEvent((id: number) => getFreshUrl?.(id))
   const fileId = parseFileUrl(url).id
 
   useEffect(() => {
     let cancelled = false
     let objectUrl: string | null = null
-    setLoading(true)
-    setLoadFailed(false)
-    setErrorText(null)
-    setDisplayUrl(isFileApiUrl(url) ? null : url)
     const run = async () => {
-      // 先按需重新签发链接，避免沿用已过期的令牌
-      let target = url
-      if (freshUrlRef.current && fileId !== undefined) {
-        target = normalizeFileUrl(await freshUrlRef.current(fileId))
-      }
+      const signed = fileId === undefined ? undefined : await sign(fileId)
+      if (cancelled) return
+      const target = signed === undefined ? url : normalizeFileUrl(signed)
+      if (!target) throw new Error('Empty attachment URL')
       if (!isFileApiUrl(target)) {
         if (!cancelled) setDisplayUrl(target)
         return
@@ -95,7 +90,7 @@ function AttachmentItem({
       // 文件接口必须带业务接口签发的 token；缺令牌时直接给出明确原因，避免无意义的 401
       if (!parseFileUrl(target).token) {
         if (!cancelled) {
-          setErrorText(t('common.attachmentTokenMissing'))
+          setErrorText('common.attachmentTokenMissing')
           setLoadFailed(true)
         }
         return
@@ -116,7 +111,7 @@ function AttachmentItem({
       cancelled = true
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
-  }, [url, fileId, t])
+  }, [url, fileId, attempt])
 
   if (loading) {
     return (
@@ -130,10 +125,14 @@ function AttachmentItem({
   if (loadFailed || (!displayUrl && !isFileApiUrl(url))) {
     return (
       <Space orientation="vertical" size={4} align="center">
-        <Text type="danger">{errorText ?? t('common.attachmentLoadFailed')}</Text>
-        <TypographyLink onClick={() => onPreview(url, index)} title={url}>
-          {`${t('common.attachment')} ${index + 1}`}
-        </TypographyLink>
+        <Text type="danger">{t(errorText ?? 'common.attachmentLoadFailed')}</Text>
+        <Button size="small" onClick={() => {
+          setImageFailed(false)
+          setErrorText(null)
+          setLoadFailed(false)
+          setLoading(true)
+          setAttempt(n => n + 1)
+        }}>{t('common.retry')} · {t('common.attachment')} {index + 1}</Button>
       </Space>
     )
   }

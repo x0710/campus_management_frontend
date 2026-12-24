@@ -25,11 +25,12 @@ import {
   Skeleton,
   Space,
   Statistic,
-  Table,
   Tag,
   Timeline,
 } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
+import ResponsiveTable, { type ListColumn } from './ResponsiveTable'
+import { useTableDisplay } from './useTableDisplay'
+import { useQueryResult } from '../hooks/useQueryResult'
 import axios from 'axios'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { extractErrorReason } from '../api/common'
@@ -47,7 +48,6 @@ import type {
   RepairAction,
   RepairDetail,
   RepairQuery,
-  RepairQueueSummary,
   RepairStatus,
   RepairTicket,
 } from '../api/types/repairs'
@@ -144,38 +144,11 @@ export default function RepairTicketsPanel({ mode }: Props) {
   })
 
   // ---------- 受理队列统计 ----------
-  const [summary, setSummary] = useState<RepairQueueSummary | null>(null)
-  const [summaryLoading, setSummaryLoading] = useState(false)
-  const [summaryError, setSummaryError] = useState<string | null>(null)
-  const summaryRequest = useRef(0)
-
-  /**
-   * 加载受理队列统计（仅 queue 模式请求）。
-   * @param force 类型：boolean；默认值：false；是否必填：可选
-   * @returns 类型：Promise<void>
-   */
-  const loadSummary = useCallback(
-    async (force = false): Promise<void> => {
-      if (mode !== 'queue') return
-      const requestId = ++summaryRequest.current
-      setSummaryLoading(true)
-      setSummaryError(null)
-      try {
-        const data = await getRepairQueueSummary(force)
-        if (requestId === summaryRequest.current) setSummary(data)
-      } catch (err) {
-        if (requestId !== summaryRequest.current) return
-        if (!isUnauthorized(err)) setSummaryError(extractErrorReason(err, t))
-      } finally {
-        if (requestId === summaryRequest.current) setSummaryLoading(false)
-      }
-    },
-    [mode, t],
-  )
-
-  useEffect(() => {
-    void loadSummary()
-  }, [loadSummary])
+  const querySummary = useCallback(async (force: boolean) =>
+    mode === 'queue' ? getRepairQueueSummary(force) : null, [mode])
+  const {
+    data: summary, loading: summaryLoading, error: summaryError, refresh: refreshSummary,
+  } = useQueryResult(querySummary)
 
   // 筛选后总页数变少时回到最后一页，避免停留在已不存在的页码
   useEffect(() => {
@@ -190,12 +163,6 @@ export default function RepairTicketsPanel({ mode }: Props) {
   const [detailLoading, setDetailLoading] = useState(false)
   const [detailError, setDetailError] = useState<string | null>(null)
   const detailRequest = useRef(0)
-
-  // 附件短链（5 分钟有效，不做缓存，每次打开详情重新签发）
-  const [attachmentUrls, setAttachmentUrls] = useState<string[]>([])
-  const [attachmentLoading, setAttachmentLoading] = useState(false)
-  const [attachmentError, setAttachmentError] = useState<string | null>(null)
-  const attachmentRequest = useRef(0)
 
   /**
    * 加载工单详情。
@@ -221,39 +188,6 @@ export default function RepairTicketsPanel({ mode }: Props) {
     [t],
   )
 
-  // 详情变化后换取附件短链；使用 allSettled，单个附件失败不影响其他附件展示
-  useEffect(() => {
-    if (!detail) return
-    const requestId = ++attachmentRequest.current
-    setAttachmentUrls([])
-    setAttachmentError(null)
-    if (detail.attachment_ids.length === 0) return
-    setAttachmentLoading(true)
-    void (async () => {
-      const results = await Promise.allSettled(
-        detail.attachment_ids.map((fileId) =>
-          getRepairAttachmentLink(detail.id, fileId),
-        ),
-      )
-      if (requestId !== attachmentRequest.current) return
-      const urls = results
-        .filter((result): result is PromiseFulfilledResult<string> =>
-          result.status === 'fulfilled',
-        )
-        .map((result) => result.value)
-        .filter((url) => url.trim() !== '')
-      setAttachmentUrls(urls)
-      const failure = results.find((result) => result.status === 'rejected')
-      if (failure && failure.status === 'rejected' && !isUnauthorized(failure.reason)) {
-        setAttachmentError(extractErrorReason(failure.reason, t))
-      }
-      setAttachmentLoading(false)
-    })()
-    return () => {
-      attachmentRequest.current += 1
-    }
-  }, [detail, t])
-
   /**
    * 打开详情弹窗（代码要求 14：点击表格行查看详情）。
    * @param id 类型：number；默认值：无；是否必填：必填
@@ -264,9 +198,6 @@ export default function RepairTicketsPanel({ mode }: Props) {
     setDetailOpen(true)
     setDetail(null)
     setDetailError(null)
-    setAttachmentUrls([])
-    setAttachmentError(null)
-    setAttachmentLoading(false)
     void loadDetail(id)
   }
 
@@ -276,14 +207,10 @@ export default function RepairTicketsPanel({ mode }: Props) {
    */
   const closeDetail = (): void => {
     detailRequest.current += 1
-    attachmentRequest.current += 1
     setDetailOpen(false)
     setDetailId(null)
     setDetail(null)
     setDetailError(null)
-    setAttachmentUrls([])
-    setAttachmentError(null)
-    setAttachmentLoading(false)
   }
 
   // ---------- 新建报修 ----------
@@ -381,7 +308,7 @@ export default function RepairTicketsPanel({ mode }: Props) {
       setAction(null)
       closeDetail()
       refresh()
-      if (mode === 'queue') void loadSummary(true)
+      if (mode === 'queue') refreshSummary()
     } catch (err) {
       if (!isUnauthorized(err)) message.error(extractErrorReason(err, t))
     } finally {
@@ -402,13 +329,15 @@ export default function RepairTicketsPanel({ mode }: Props) {
     if (!detail) return
     const comment = values.comment.trim()
     if (!comment) return
+    const request = detailRequest.current
     setCommentSubmitting(true)
     try {
       await addRepairComment(detail.id, { comment })
       message.success(t('repair.commentSuccess'))
+      refresh()
+      if (request !== detailRequest.current) return
       commentForm.resetFields()
       await loadDetail(detail.id, true)
-      refresh()
     } catch (err) {
       if (!isUnauthorized(err)) message.error(extractErrorReason(err, t))
     } finally {
@@ -417,17 +346,20 @@ export default function RepairTicketsPanel({ mode }: Props) {
   }
 
   // ---------- 表格列 ----------
-  const columns: ColumnsType<RepairTicket> = [
+  const columns: ListColumn<RepairTicket>[] = [
     {
       title: t('repair.colId'),
       dataIndex: 'id',
       key: 'id',
-      width: 84,
+      fixed: 'left',
+      width: 108,
+      render: (id: number) => <Button type="link" size="small" onClick={() => openDetail(id)}>#{id}</Button>,
     },
     {
       title: t('repair.colTitle'),
       dataIndex: 'title',
       key: 'title',
+      width: 240,
       ellipsis: true,
       render: (value: string) => <span title={value}>{value}</span>,
     },
@@ -477,6 +409,7 @@ export default function RepairTicketsPanel({ mode }: Props) {
     },
   ]
 
+  const display = useTableDisplay(columns)
   const detailActions = detail ? getRepairActions(detail.status, mode) : []
 
   return (
@@ -518,11 +451,12 @@ export default function RepairTicketsPanel({ mode }: Props) {
             loading={loading}
             onClick={() => {
               refresh()
-              if (mode === 'queue') void loadSummary(true)
+              if (mode === 'queue') refreshSummary()
             }}
           >
             {t('common.refresh')}
           </Button>
+          {display.controls}
           {mode === 'mine' && (
             <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
               {t('repair.create')}
@@ -538,7 +472,7 @@ export default function RepairTicketsPanel({ mode }: Props) {
             {summaryError ? (
               <ErrorState
                 message={summaryError}
-                onRetry={() => void loadSummary(true)}
+                onRetry={() => refreshSummary()}
                 style={{ marginBottom: 12 }}
               />
             ) : (
@@ -566,16 +500,17 @@ export default function RepairTicketsPanel({ mode }: Props) {
           <ErrorState message={error} onRetry={() => refresh()} />
         ) : (
           <div className="repair-table-area">
-            <Table<RepairTicket>
+            <ResponsiveTable<RepairTicket>
               rowKey="id"
               loading={loading}
-              columns={columns}
+              {...display.props}
               dataSource={rows}
               locale={{
                 emptyText:
                   mode === 'mine' ? t('repair.emptyMine') : t('repair.emptyQueue'),
               }}
-              scroll={{ x: 1000 }}
+              sticky
+              onDetail={row => openDetail(row.id)}
               onRow={(record) => ({
                 onDoubleClick: (event) => {
                   if (isEntryActionTarget(event.target)) return
@@ -686,7 +621,7 @@ export default function RepairTicketsPanel({ mode }: Props) {
           />
         ) : detail ? (
           <>
-            <Descriptions column={2} bordered size="small">
+            <Descriptions column={{ xs: 1, sm: 2 }} bordered size="small">
               <Descriptions.Item label={t('repair.colStatus')}>
                 <Tag color={REPAIR_STATUS_COLOR[detail.status]}>
                   {getRepairStatusLabel(detail.status, t)}
@@ -722,27 +657,13 @@ export default function RepairTicketsPanel({ mode }: Props) {
 
             <section className="repair-detail-section">
               <h4 className="repair-section-title">{t('repair.attachments')}</h4>
-              {attachmentLoading ? (
-                <Skeleton active paragraph={{ rows: 2 }} title={false} />
-              ) : attachmentError ? (
-                <ErrorState
-                  message={attachmentError}
-                  onRetry={() => {
-                    // 重新打开同一详情即可重新签发短时链接
-                    if (detailId !== null) void loadDetail(detailId, true)
-                  }}
-                />
-              ) : (
-                <AttachmentLinks
-                  urls={attachmentUrls}
-                  emptyText={t('repair.noAttachments')}
-                  getFreshUrl={
-                    detail
-                      ? (fileId) => getRepairAttachmentLink(detail.id, fileId)
-                      : undefined
-                  }
-                />
-              )}
+              {/* 只传文件标识，由每个附件独立换取短链，避免预签发后再次签发。 */}
+              <AttachmentLinks
+                key={detail.id}
+                urls={detail.attachment_ids.map(id => `/api/files/${id}`)}
+                emptyText={t('repair.noAttachments')}
+                getFreshUrl={fileId => getRepairAttachmentLink(detail.id, fileId)}
+              />
             </section>
 
             <section className="repair-detail-section">

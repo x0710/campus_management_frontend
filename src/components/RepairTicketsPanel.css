@@ -152,3 +152,11 @@
     width: auto;
   }
 }
+
+@media (max-width: 767px) {
+  .repair-toolbar .repair-search { flex-basis: 100%; }
+  .repair-summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .repair-summary-card { padding: 8px; overflow-wrap: anywhere; }
+  .repair-summary-card .ant-statistic-content { font-size: 20px; }
+  .repair-table-area { overflow: visible; }
+}
